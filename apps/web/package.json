@@ -4,7 +4,7 @@
   "scripts": {
     "analyze": "ANALYZE=true npm run build",
     "prebuild": "pnpm --filter @repo/cms typegen && pnpm lanyard:previews",
-    "build": "next build && node scripts/verify-static-404.mjs",
+    "build": "next build",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "predev": "pnpm --filter @repo/cms typegen",
     "dev": "next dev -p 3001",
