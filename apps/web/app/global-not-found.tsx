@@ -10,7 +10,9 @@ import { GlobalNotFoundContent } from "./global-not-found-content";
 
 const messages = { en: en.web.errors, ja: ja.web.errors, zh: zh.web.errors };
 
-export const metadata: Metadata = { title: en.web.errors.notFoundTitle };
+export const metadata: Metadata = {
+  title: messages[defaultLocale].notFoundTitle,
+};
 
 export default function GlobalNotFound() {
   return (
