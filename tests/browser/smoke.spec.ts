@@ -141,21 +141,27 @@ test("unknown article URLs return a real 404", async ({ request }) => {
   }
 });
 
-test("an unmatched portfolio URL offers localized keyboard recovery", async ({
-  page,
-}) => {
-  const response = await page.goto("/ja/missing-portfolio-page");
-  expect(response?.status()).toBe(404);
-  const heading = page.getByRole("heading", { name: "ページが見つかりません" });
-  const home = page.getByRole("link", { name: "ホームに戻る" });
+for (const [locale, dictionary] of Object.entries(dictionaries)) {
+  test(`unmatched ${locale} URLs use the standalone 404 with keyboard recovery`, async ({
+    page,
+  }) => {
+    const response = await page.goto(`/${locale}/missing-portfolio-page/test`);
+    expect(response?.status()).toBe(404);
+    const { errors } = dictionary.web;
+    const heading = page.getByRole("heading", { name: errors.notFoundTitle });
+    const home = page.getByRole("link", { name: errors.home });
 
-  await expect(heading).toBeFocused();
-  await expect(home).toHaveAttribute("href", "/ja");
-  await page.keyboard.press("Tab");
-  await expect(home).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/ja");
-});
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    await expect(page.getByRole("banner")).toHaveCount(0);
+    await expect(page.getByRole("contentinfo")).toHaveCount(0);
+    await expect(heading).toBeFocused();
+    await expect(home).toHaveAttribute("href", `/${locale}`);
+    await page.keyboard.press("Tab");
+    await expect(home).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(`/${locale}`);
+  });
+}
 
 for (const collection of ["blog", "projects"]) {
   test(`homepage ${collection} links open full pages and support browser back`, async ({

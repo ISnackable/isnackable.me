@@ -46,7 +46,11 @@ function localFilesRewrites() {
 let nextConfig: NextConfig = {
   ...config,
   images: { ...config.images, qualities: [60, 75] },
-  experimental: { ...config.experimental, optimizePackageImports: ["three"] },
+  experimental: {
+    ...config.experimental,
+    globalNotFound: true,
+    optimizePackageImports: ["three"],
+  },
   outputFileTracingIncludes: {
     "/*": ["./generated/lanyard/previews.json"],
     "/\\[locale\\]/resume/pdf": [
