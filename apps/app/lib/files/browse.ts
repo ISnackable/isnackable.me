@@ -1,7 +1,13 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { addAbortListener } from "node:events";
 import { after } from "next/server";
-import { isPublishedFile, listFolderEntries, resolveEntry } from "./access";
+import {
+  isPublishedFile,
+  listFolderEntries,
+  oneDrivePathKey,
+  resolveEntry,
+} from "./access";
 import { openPublishedDrive, type PublishedDrive } from "./connection";
 import { readCursor, sealCursor } from "./cursor";
 import { FilesError } from "./errors";
@@ -11,6 +17,7 @@ import type { BrowsePage } from "./types";
 const browseFreshSeconds = 15;
 const browseStaleSeconds = 15;
 const browseLifetimeSeconds = browseFreshSeconds + browseStaleSeconds;
+const pendingFirstPages = new Map<string, Promise<BrowsePage>>();
 
 interface BrowseSnapshot {
   readonly freshUntil: number;
@@ -56,7 +63,7 @@ async function readBrowsePage(
   drive: PublishedDrive,
   path: readonly string[],
   cursor: string | null,
-  signal: AbortSignal
+  signal?: AbortSignal
 ): Promise<BrowsePage> {
   // The configured root ID lets us fetch its children while verifying the root.
   const [item, rootPage] = await Promise.all([
@@ -94,19 +101,12 @@ async function readBrowsePage(
   };
 }
 
-export async function browseFiles(
+async function readFirstPage(
+  drive: PublishedDrive,
   path: readonly string[],
-  cursor: string | null,
-  signal: AbortSignal
+  key: string
 ) {
-  const drive = await openPublishedDrive();
-  if (cursor !== null) {
-    return await readBrowsePage(drive, path, cursor, signal);
-  }
-
   const redis = requireFilesRedis();
-  const hash = createHash("sha256").update(path.join("/"));
-  const key = `files:browse:v2:${drive.connectionId}:${hash.digest("hex")}`;
   const cached = await redis.get<BrowseSnapshot>(key).catch(() => null);
   const now = Date.now();
   if (cached && now < cached.freshUntil + browseStaleSeconds * 1000) {
@@ -120,9 +120,43 @@ export async function browseFiles(
     return cached.page;
   }
 
-  const page = await readBrowsePage(drive, path, null, signal);
+  const page = await readBrowsePage(drive, path, null);
   await redis
     .set(key, snapshot(page), { ex: browseLifetimeSeconds, nx: true })
     .catch(() => undefined);
   return page;
+}
+
+export async function browseFiles(
+  path: readonly string[],
+  cursor: string | null,
+  signal: AbortSignal
+) {
+  signal.throwIfAborted();
+  const drive = await openPublishedDrive();
+  signal.throwIfAborted();
+  if (cursor !== null) {
+    return await readBrowsePage(drive, path, cursor, signal);
+  }
+
+  const hash = createHash("sha256").update(oneDrivePathKey(path)).digest("hex");
+  const key = `files:browse:v2:${drive.connectionId}:${hash}`;
+  let pending = pendingFirstPages.get(key);
+  if (!pending) {
+    pending = readFirstPage(drive, path, key).finally(() => {
+      pendingFirstPages.delete(key);
+    });
+    pendingFirstPages.set(key, pending);
+  }
+
+  // Cancel the wait for this request while other callers can reuse the lookup.
+  let listener: ReturnType<typeof addAbortListener> | undefined;
+  const aborted = new Promise<never>((_, reject) => {
+    listener = addAbortListener(signal, () => reject(signal.reason));
+  });
+  try {
+    return await Promise.race([pending, aborted]);
+  } finally {
+    listener?.[Symbol.dispose]();
+  }
 }

@@ -1,9 +1,9 @@
 import type { init } from "@sentry/nextjs";
 
-// Keep the v10 collection and tracing behavior when upgrading the SDK.
 export const sentryDefaults: Parameters<typeof init>[0] = {
   attachStacktrace: false,
   traceLifecycle: "static",
+  tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1,
   dataCollection: {
     userInfo: false,
     cookies: false,

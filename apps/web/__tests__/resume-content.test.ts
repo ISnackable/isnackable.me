@@ -45,15 +45,21 @@ test("the résumé query preserves a missing issuer instead of substituting Orga
 
 test("the web résumé uses only Display name, with a generic placeholder when it is empty", () => {
   const missing = renderToStaticMarkup(
-    createElement(StandardResume, { profile, locale: "en" })
+    createElement(StandardResume, {
+      profile,
+      pdfHref: "/en/resume/pdf?revision=current",
+    })
   );
   expect(missing).toContain(en.web.resume.placeholderName);
   expect(missing).not.toContain(profile.firstName);
   expect(missing).not.toContain(profile.lastName);
+  expect(missing).toContain(
+    'href="/en/resume/pdf?revision=current" rel="nofollow"'
+  );
   const authored = renderToStaticMarkup(
     createElement(StandardResume, {
       profile: { ...profile, displayName: "Résumé identity" },
-      locale: "en",
+      pdfHref: "/en/resume/pdf?preview=1",
     })
   );
   expect(authored).toContain("Résumé identity");

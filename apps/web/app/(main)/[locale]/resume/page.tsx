@@ -3,9 +3,11 @@ import { urlFor } from "@repo/cms/content/images";
 import { routing } from "@repo/internationalization";
 import { stegaClean } from "@sanity/client/stega";
 import type { Metadata } from "next";
+import { draftMode } from "next/headers";
 import { notFound } from "next/navigation";
 import { getPortfolioLocale } from "@/i18n/locale";
 import { createWebMetadata } from "@/lib/metadata";
+import { resumePdfHref } from "@/lib/routes";
 import { StandardResume } from "./components/standard-resume";
 
 export function generateStaticParams() {
@@ -18,7 +20,10 @@ export const generateMetadata = async (): Promise<Metadata> =>
 const ResumePage = async () => {
   const locale = await getPortfolioLocale();
 
-  const profile = await resume.get(locale);
+  const [profile, { isEnabled: isPreview }] = await Promise.all([
+    resume.get(locale),
+    draftMode(),
+  ]);
 
   if (!(profile?._id && profile.firstName && profile.lastName)) {
     notFound();
@@ -40,9 +45,13 @@ const ResumePage = async () => {
         .auto("format")
         .url()
     : null;
+  const pdfHref = resumePdfHref(
+    locale,
+    isPreview ? { preview: true } : { revision: profile._updatedAt }
+  );
 
   return (
-    <StandardResume locale={locale} photoUrl={photoUrl} profile={profile} />
+    <StandardResume pdfHref={pdfHref} photoUrl={photoUrl} profile={profile} />
   );
 };
 

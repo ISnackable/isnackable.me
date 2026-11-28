@@ -31,24 +31,19 @@ async function getLocalizedPost(
     return null;
   }
 
-  try {
-    const { data } = await cachedSanity({
-      ...(await getDynamicFetchOptions(options)),
-      query: LEGAL_PAGE_QUERY,
-      params: { slug, locale, defaultLocale },
-      tags: [`legalPage:${slug}`, "legalPage", "translation.metadata"],
-    });
-    return data
-      ? {
-          ...data,
-          content: cleanArticleModules(data.content),
-          translations: stegaClean(data.translations),
-        }
-      : null;
-  } catch (error) {
-    unstable_rethrow(error);
-    return null;
-  }
+  const { data } = await cachedSanity({
+    ...(await getDynamicFetchOptions(options)),
+    query: LEGAL_PAGE_QUERY,
+    params: { slug, locale, defaultLocale },
+    tags: [`legalPage:${slug}`, "legalPage", "translation.metadata"],
+  });
+  return data
+    ? {
+        ...data,
+        content: cleanArticleModules(data.content),
+        translations: stegaClean(data.translations),
+      }
+    : null;
 }
 
 export const legal = {

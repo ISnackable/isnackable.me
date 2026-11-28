@@ -70,27 +70,20 @@ export const blog = {
       return null;
     }
 
-    try {
-      const { data } = await cachedSanity({
-        ...(await getDynamicFetchOptions(options)),
-        query: POST_QUERY,
-        params: { slug, locale },
-        // Slug-specific tag for surgical invalidation, plus the
-        // referenced-content tags so author edits refresh
-        // this post too.
-        tags: [`post:${slug}`, "post", "author", "translation.metadata"],
-      });
-      return data
-        ? {
-            ...data,
-            content: cleanArticleModules(data.content),
-            translations: stegaClean(data.translations),
-          }
-        : null;
-    } catch (error) {
-      unstable_rethrow(error);
-      return null;
-    }
+    const { data } = await cachedSanity({
+      ...(await getDynamicFetchOptions(options)),
+      query: POST_QUERY,
+      params: { slug, locale },
+      // Author and translation edits can also invalidate this post.
+      tags: [`post:${slug}`, "post", "author", "translation.metadata"],
+    });
+    return data
+      ? {
+          ...data,
+          content: cleanArticleModules(data.content),
+          translations: stegaClean(data.translations),
+        }
+      : null;
   },
 
   /** Most recent posts for the homepage blog section. */
