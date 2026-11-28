@@ -276,11 +276,33 @@ test.describe("portfolio sharing metadata", () => {
 });
 
 test("robots and sitemap expose valid site URLs", async ({ request }) => {
-  for (const route of ["/robots.txt", "/sitemap.xml"]) {
-    // biome-ignore lint/performance/noAwaitInLoops: Keep smoke checks serial and easy to diagnose.
-    const response = await request.get(route);
-    expect(response.status()).toBe(200);
-    expect(await response.text()).not.toContain("https://http");
-    expect(await response.text()).not.toContain("undefined");
+  const [robots, sitemap] = await Promise.all([
+    request.get("/robots.txt"),
+    request.get("/sitemap.xml"),
+  ]);
+  expect(robots.status()).toBe(200);
+  expect(sitemap.status()).toBe(200);
+  const [directives, urls] = await Promise.all([robots.text(), sitemap.text()]);
+  for (const body of [directives, urls]) {
+    expect(body).not.toContain("https://http");
+    expect(body).not.toContain("undefined");
   }
+
+  expect(directives.split("\n")).toEqual(
+    expect.arrayContaining([
+      "User-Agent: *",
+      "Allow: /",
+      "Disallow: /api/",
+      "Disallow: /studio",
+      "Disallow: /monitoring",
+      "Disallow: /files",
+      "Disallow: /resume/pdf",
+      "Disallow: /en/files",
+      "Disallow: /en/resume/pdf",
+      "Disallow: /ja/files",
+      "Disallow: /ja/resume/pdf",
+      "Disallow: /zh/files",
+      "Disallow: /zh/resume/pdf",
+    ])
+  );
 });

@@ -45,25 +45,24 @@ beforeEach(() => {
   });
 });
 
-test("rate limited PDF requests stop before reading CMS content or compiling", async () => {
-  secure.mockResolvedValue(
-    Response.json({ error: "rate-limited" }, { status: 429 })
-  );
-  const request = new NextRequest("https://example.com/en/resume/pdf");
+test.each([403, 429])(
+  "PDF requests denied with %i stop before reading CMS content or compiling",
+  async (status) => {
+    secure.mockResolvedValue(new Response(null, { status }));
+    const request = new NextRequest("https://example.com/en/resume/pdf");
 
-  const response = await GET(request, {
-    params: Promise.resolve({ locale: "en" }),
-  });
+    const response = await GET(request, {
+      params: Promise.resolve({ locale: "en" }),
+    });
 
-  expect(secure).toHaveBeenCalledExactlyOnceWith(
-    expect.arrayContaining(["CATEGORY:PREVIEW"]),
-    request,
-    { requestsPerMinute: 10 }
-  );
-  expect(response.status).toBe(429);
-  expect(getResume).not.toHaveBeenCalled();
-  expect(compileTypstProject).not.toHaveBeenCalled();
-});
+    expect(secure).toHaveBeenCalledExactlyOnceWith([], request, {
+      requestsPerMinute: 10,
+    });
+    expect(response.status).toBe(status);
+    expect(getResume).not.toHaveBeenCalled();
+    expect(compileTypstProject).not.toHaveBeenCalled();
+  }
+);
 
 test("preview PDF exports inherit the selected perspective and cannot be publicly cached", async () => {
   draftMode.mockResolvedValue({ isEnabled: true });

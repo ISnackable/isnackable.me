@@ -12,6 +12,7 @@ import {
 } from "@repo/internationalization/locales";
 import { createMetadata, openGraphLocale } from "@repo/seo/metadata";
 import type { Metadata } from "next";
+import { localizedPath, routes } from "./routes";
 import { siteUrl } from "./site-url";
 
 export type SeoRoute =
@@ -34,7 +35,7 @@ interface SeoContent {
 
 function sectionLinks(path: string) {
   return Object.fromEntries(
-    locales.map((locale) => [locale, `/${locale}${path}`])
+    locales.map((locale) => [locale, localizedPath(locale, path)])
   );
 }
 
@@ -46,7 +47,7 @@ async function getSectionSeo(
     pages.get(kind, locale, publishedSeo),
     getPortfolioDictionary(locale),
   ]);
-  const suffix = kind === "home" ? "" : `/${kind}`;
+  const suffix = kind === "home" ? "" : routes[kind];
   return {
     title:
       document?.seo?.title ||
@@ -56,7 +57,7 @@ async function getSectionSeo(
     image: document?.seo?.image?.asset?.url,
     imageAlt: document?.seo?.image?.alt,
     noIndex: document?.seo?.noIndex,
-    path: `/${locale}${suffix}`,
+    path: localizedPath(locale, suffix),
     languages: sectionLinks(suffix),
   };
 }
@@ -71,7 +72,7 @@ async function getResumeSeo(locale: Locale): Promise<SeoContent | null> {
     return null;
   }
   const name = [profile.firstName, profile.lastName].join(" ");
-  const path = `/${locale}/resume`;
+  const path = localizedPath(locale, routes.resume);
   return {
     title: dictionary.web.resume.meta.title.replace("{name}", name),
     description:
@@ -81,8 +82,9 @@ async function getResumeSeo(locale: Locale): Promise<SeoContent | null> {
     languages: {
       ...Object.fromEntries(
         languages
-          .filter((entry) => isLocale(entry.language))
-          .map((entry) => [entry.language, `/${entry.language}/resume`])
+          .map(({ language }) => language)
+          .filter(isLocale)
+          .map((language) => [language, localizedPath(language, routes.resume)])
       ),
       [locale]: path,
     },

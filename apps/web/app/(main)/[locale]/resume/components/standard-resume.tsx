@@ -37,6 +37,7 @@ import {
 import { motion, useReducedMotion, type Variants } from "motion/react";
 import { Image } from "next-sanity/image";
 import { type ReactNode, useState } from "react";
+import { localizedPath, routes } from "@/lib/routes";
 
 type SectionKey =
   | "professional"
@@ -578,8 +579,6 @@ export function StandardResume({
     SIDEBAR_SECTIONS.includes(s)
   );
 
-  const pdfHref = `/${locale}/resume/pdf`;
-
   return (
     <main className="portfolio-content site-shell content-page">
       <motion.div
@@ -676,7 +675,8 @@ export function StandardResume({
                   buttonVariants({ variant: "default", size: "sm" }),
                   "w-full gap-2"
                 )}
-                href={pdfHref}
+                href={localizedPath(locale, routes.resumePdf)}
+                rel="nofollow"
               >
                 <DownloadIcon className="size-4" />
                 {t("downloadPdf")}

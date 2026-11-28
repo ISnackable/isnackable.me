@@ -6,6 +6,7 @@ import { config, withAnalyzer } from "@repo/next-config";
 import { withSentry } from "@repo/observability/next-config";
 import type { NextConfig } from "next";
 import { env } from "@/env";
+import { routes } from "@/lib/routes";
 
 const studioRewrites = [
   {
@@ -53,7 +54,7 @@ let nextConfig: NextConfig = {
   },
   outputFileTracingIncludes: {
     "/*": ["./generated/lanyard/previews.json"],
-    "/\\[locale\\]/resume/pdf": [
+    [`/\\[locale\\]${routes.resumePdf}`]: [
       // Typst loads the compiler binary from its package directory at runtime.
       "../../node_modules/.pnpm/@myriaddreamin+typst-ts-web-compiler@*/node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler_bg.wasm",
     ],

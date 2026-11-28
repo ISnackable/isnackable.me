@@ -2,7 +2,6 @@ import { resume } from "@repo/cms";
 import { getPortfolioDictionary } from "@repo/internationalization/dictionaries";
 import { log } from "@repo/observability/log";
 import { secure } from "@repo/security";
-import { publicContentBots } from "@repo/security/bots";
 import { compileTypstProject } from "@repo/typst/server";
 import type { CompiledTypstDocument, TypstProject } from "@repo/typst/types";
 import { draftMode } from "next/headers";
@@ -26,9 +25,7 @@ export async function GET(
   request: NextRequest,
   { params }: ResumePdfRouteProps
 ) {
-  const denied = await secure(publicContentBots, request, {
-    requestsPerMinute: 10,
-  });
+  const denied = await secure([], request, { requestsPerMinute: 10 });
   if (denied) {
     return denied;
   }

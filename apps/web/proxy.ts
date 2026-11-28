@@ -4,6 +4,7 @@ import { secure } from "@repo/security";
 import { publicContentBots } from "@repo/security/bots";
 import { nosecone, noseconeOptions } from "@repo/security/proxy";
 import type { NextProxy } from "next/server";
+import { localizedPath, routes } from "@/lib/routes";
 
 export const config = {
   // Static assets and service routes bypass locale rewriting and Arcjet.
@@ -18,7 +19,9 @@ const securityHeaders = nosecone(noseconeOptions);
 const socialImagePath = new RegExp(
   `^/(?:${locales.join("|")})(?:/(?:blog|projects|resume)|/(?:blog|projects|legal)/[^/]+)?/opengraph-image-[a-z0-9]{1,6}$`
 );
-const resumePdfPath = new RegExp(`^/(?:${locales.join("|")})/resume/pdf$`);
+const resumePdfPaths = new Set(
+  locales.map((locale) => localizedPath(locale, routes.resumePdf))
+);
 
 const proxy: NextProxy = async (request) => {
   const pathname = request.nextUrl.pathname;
@@ -28,7 +31,7 @@ const proxy: NextProxy = async (request) => {
     isRead && socialImagePath.test(pathname) ? null : publicContentBots;
   // The PDF handler protects requests that reach the origin for compilation.
   const denied =
-    isRead && resumePdfPath.test(pathname)
+    isRead && resumePdfPaths.has(pathname)
       ? undefined
       : await secure(allow, request);
   const response = denied ?? internationalizationMiddleware(request);
