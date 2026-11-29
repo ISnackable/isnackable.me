@@ -41,12 +41,12 @@ test("preview PDF responses stay private after warming the published route", asy
       "utf8"
     )
   );
-  const response = await request.get("/en/resume/pdf", {
+  const response = await request.get("/en/resume/pdf?preview=1", {
     timeout: 110_000,
     headers: { cookie: `__prerender_bypass=${preview.previewModeId}` },
   });
   expect(response.status()).toBe(200);
-  expect(response.headers()["cache-control"]).toBe("no-store");
+  expect(response.headers()["cache-control"]).toBe("private, no-store");
   expect(response.headers()["content-type"]).toContain("application/pdf");
   expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
 });

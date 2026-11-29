@@ -43,13 +43,15 @@ test("public queries cannot opt into draft content through fetch options", async
   expect(connection).not.toHaveBeenCalled();
 });
 
-test("sitemap and slug reads bypass request-only APIs", async () => {
-  expect(
-    await getDynamicFetchOptions({ perspective: "published", stega: false })
-  ).toEqual({ perspective: "published", stega: false, variant: undefined });
+test("explicit published reads bypass request APIs and match public cache inputs", async () => {
+  const explicit = await getDynamicFetchOptions({
+    perspective: "published",
+    stega: false,
+  });
   expect(draftMode).not.toHaveBeenCalled();
   expect(cookies).not.toHaveBeenCalled();
   expect(connection).not.toHaveBeenCalled();
+  expect(explicit).toStrictEqual(await getDynamicFetchOptions());
 });
 
 test("draft previews carry their perspective and stega into a separate cache key", async () => {

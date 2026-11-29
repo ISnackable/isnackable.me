@@ -53,6 +53,7 @@ test("unconfigured monitoring does not initialize Sentry", async () => {
 });
 
 test("Sentry initializes once and preserves collection settings and router tracking", async () => {
+  vi.stubEnv("NODE_ENV", "production");
   configureMonitoring();
   const { initializeSentry, onRouterTransitionStart, captureClientException } =
     await import("@repo/observability/client");
@@ -65,7 +66,7 @@ test("Sentry initializes once and preserves collection settings and router track
   expect(mocks.sentryInit).toHaveBeenCalledWith(
     expect.objectContaining({
       dsn: "https://public@example.com/1",
-      tracesSampleRate: 1,
+      tracesSampleRate: 0.1,
       traceLifecycle: "static",
       dataCollection: expect.objectContaining({
         userInfo: false,

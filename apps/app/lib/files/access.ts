@@ -55,11 +55,15 @@ export function driveItemPath(item: GraphItem, driveId: string) {
   return isFilePath(path) ? path : null;
 }
 
+export function oneDrivePathKey(path: readonly string[]) {
+  return path.join("/").toLowerCase();
+}
+
 export function sameOneDrivePath(
   left: readonly string[],
   right: readonly string[]
 ) {
-  return left.join("/").toLowerCase() === right.join("/").toLowerCase();
+  return oneDrivePathKey(left) === oneDrivePathKey(right);
 }
 
 function publishedEntry(

@@ -19,9 +19,6 @@ export const initializeSentry = (): ReturnType<typeof Sentry.init> =>
         ? `vercel-${process.env.VERCEL_ENV}`
         : process.env.NODE_ENV),
 
-    // Adjust this value in production, or use tracesSampler for greater control
-    tracesSampleRate: 1,
-
     // Setting this option to true will print useful information to the console while you're setting up Sentry.
     debug: false,
 

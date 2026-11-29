@@ -64,7 +64,8 @@ export async function getDynamicFetchOptions(options: FetchOptions = {}) {
     return {
       perspective: "published" as const,
       stega: options.stega ?? false,
-      variant: options.variant,
+      // An undefined property would give the equivalent public read a different cache key.
+      ...(options.variant === undefined ? {} : { variant: options.variant }),
     };
   }
 

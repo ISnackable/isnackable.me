@@ -54,25 +54,20 @@ export const projects = {
       return null;
     }
 
-    try {
-      const { data } = await cachedSanity({
-        ...(await getDynamicFetchOptions(options)),
-        query: PROJECT_QUERY,
-        params: { slug, locale },
-        tags: [`project:${slug}`, "project", "translation.metadata"],
-      });
-      return data
-        ? {
-            ...data,
-            status: stegaClean(data.status),
-            content: cleanArticleModules(data.content),
-            translations: stegaClean(data.translations),
-          }
-        : null;
-    } catch (error) {
-      unstable_rethrow(error);
-      return null;
-    }
+    const { data } = await cachedSanity({
+      ...(await getDynamicFetchOptions(options)),
+      query: PROJECT_QUERY,
+      params: { slug, locale },
+      tags: [`project:${slug}`, "project", "translation.metadata"],
+    });
+    return data
+      ? {
+          ...data,
+          status: stegaClean(data.status),
+          content: cleanArticleModules(data.content),
+          translations: stegaClean(data.translations),
+        }
+      : null;
   },
 
   /**

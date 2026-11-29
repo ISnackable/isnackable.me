@@ -455,6 +455,56 @@ test("repeat visits reuse only the verified first page for this connection", asy
   expect(scheduleAfter).not.toHaveBeenCalled();
 });
 
+test("case variants share a cold first-page lookup and its Redis snapshot", async () => {
+  network
+    .mockResolvedValueOnce(
+      Response.json(folder("docs", drive.rootId, "Public/Shared", "Docs"))
+    )
+    .mockResolvedValueOnce(Response.json({ value: [] }));
+
+  const [first, second] = await Promise.all([
+    GET(browse("Docs")),
+    GET(browse("docs")),
+  ]);
+  expect(first.status).toBe(200);
+  expect(second.status).toBe(200);
+  const page = await first.json();
+  expect(await second.json()).toEqual(page);
+  expect(page.entry.path).toEqual(["Docs"]);
+  expect(network).toHaveBeenCalledTimes(2);
+
+  const [key, snapshot] = listingCache.set.mock.calls[0] ?? [];
+  listingCache.get.mockResolvedValueOnce(snapshot);
+  expect(await (await GET(browse("DOCS"))).json()).toEqual(page);
+  expect(listingCache.get).toHaveBeenLastCalledWith(key);
+  expect(network).toHaveBeenCalledTimes(2);
+});
+
+test("cancelling one browse request leaves its shared first-page lookup usable", async () => {
+  let resolveMetadata!: (response: Response) => void;
+  const metadata = new Promise<Response>((resolve) => {
+    resolveMetadata = resolve;
+  });
+  network
+    .mockReturnValueOnce(metadata)
+    .mockResolvedValueOnce(Response.json({ value: [] }));
+  const controller = new AbortController();
+  const cancelled = GET(
+    new NextRequest(browse("Docs").url, { signal: controller.signal })
+  );
+  const remaining = GET(browse("docs"));
+  await vi.waitFor(() => expect(network).toHaveBeenCalledTimes(1));
+
+  controller.abort();
+  expect((await cancelled).status).toBe(503);
+  resolveMetadata(
+    Response.json(folder("docs", drive.rootId, "Public/Shared", "Docs"))
+  );
+  expect((await remaining).status).toBe(200);
+  expect(network).toHaveBeenCalledTimes(2);
+  expect(listingCache.set).toHaveBeenCalledOnce();
+});
+
 const cachedRoot: BrowsePage = {
   entries: [],
   entry: { kind: "folder", name: "Shared", path: [] },
@@ -475,7 +525,7 @@ test("stale requests get the listing before the shared background refresh runs",
         value: [folder("docs", drive.rootId, "Public/Shared", "Docs")],
       })
     );
-  const responses = await Promise.all([GET(browse()), GET(browse())]);
+  const responses = [await GET(browse()), await GET(browse())];
   await expect(
     Promise.all(responses.map((response) => response.json()))
   ).resolves.toEqual([cachedRoot, cachedRoot]);

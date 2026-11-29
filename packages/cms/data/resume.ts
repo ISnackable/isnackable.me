@@ -44,17 +44,12 @@ export const resume = {
       return null;
     }
 
-    try {
-      const { data } = await cachedSanity({
-        ...(await getDynamicFetchOptions(options)),
-        query: RESUME_QUERY,
-        params: { locale },
-        tags: [`resume:${locale}`, "resume"],
-      });
-      return data;
-    } catch (error) {
-      unstable_rethrow(error);
-      return null;
-    }
+    const { data } = await cachedSanity({
+      ...(await getDynamicFetchOptions(options)),
+      query: RESUME_QUERY,
+      params: { locale },
+      tags: [`resume:${locale}`, "resume"],
+    });
+    return data;
   },
 };

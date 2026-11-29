@@ -37,7 +37,6 @@ import {
 import { motion, useReducedMotion, type Variants } from "motion/react";
 import { Image } from "next-sanity/image";
 import { type ReactNode, useState } from "react";
-import { localizedPath, routes } from "@/lib/routes";
 
 type SectionKey =
   | "professional"
@@ -517,14 +516,14 @@ function renderSection(
 }
 
 interface StandardResumeProps {
-  readonly locale: string;
+  readonly pdfHref: string;
   readonly photoUrl?: string | null;
   readonly profile: NonNullable<ResumeData>;
 }
 
 export function StandardResume({
   profile,
-  locale,
+  pdfHref,
   photoUrl,
 }: StandardResumeProps) {
   const t = useTranslations("web.resume");
@@ -675,7 +674,7 @@ export function StandardResume({
                   buttonVariants({ variant: "default", size: "sm" }),
                   "w-full gap-2"
                 )}
-                href={localizedPath(locale, routes.resumePdf)}
+                href={pdfHref}
                 rel="nofollow"
               >
                 <DownloadIcon className="size-4" />
