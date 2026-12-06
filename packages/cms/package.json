@@ -14,7 +14,7 @@
     "@repo/design-system": "workspace:*",
     "@repo/internationalization": "workspace:*",
     "@sanity/client": "^8.17.0",
-    "@sanity/code-input": "^7.3.16",
+    "@sanity/code-input": "^7.3.17",
     "@sanity/color-input": "^6.1.10",
     "@sanity/document-internationalization": "^6.3.0",
     "@sanity/icons": "^5.4.0",
