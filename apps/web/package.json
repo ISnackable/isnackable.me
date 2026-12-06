@@ -31,7 +31,7 @@
     "@repo/typst": "workspace:*",
     "@sentry/nextjs": "^11.15.0",
     "@t3-oss/env-nextjs": "^0.13.11",
-    "@thesvg/react": "^4.0.12",
+    "@thesvg/react": "^4.0.19",
     "import-in-the-middle": "^3.6.0",
     "lucide-react": "^1.77.0",
     "motion": "^14.14.0",
