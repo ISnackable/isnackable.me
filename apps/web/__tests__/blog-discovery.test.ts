@@ -105,16 +105,19 @@ test("search combines with topics, searches body text, and excludes hidden and o
 
 test("filters bound invalid input and keep Unicode search literal", () => {
   expect(
-    parseBlogFilters({
-      q: ["  日本語   notes  ", "ignored"],
-      tag: " code ",
-      page: "-8",
-    })
+    parseBlogFilters(
+      new URLSearchParams([
+        ["q", "  日本語   notes  "],
+        ["q", "ignored"],
+        ["tag", " code "],
+        ["page", "-8"],
+      ])
+    )
   ).toEqual({ q: "日本語 notes", tag: "code", page: 1 });
-  expect(parseBlogFilters({ page: "99999", q: "x".repeat(300) })).toMatchObject(
-    { page: 10_000, q: "x".repeat(100) }
-  );
-  expect(parseBlogFilters({ page: "2oops" }).page).toBe(1);
+  expect(
+    parseBlogFilters(new URLSearchParams({ page: "99999", q: "x".repeat(300) }))
+  ).toMatchObject({ page: 10_000, q: "x".repeat(100) });
+  expect(parseBlogFilters(new URLSearchParams({ page: "2oops" })).page).toBe(1);
   expect(blogSearchTerms("[typescr*] 日本語? \\")).toEqual([
     "typescr*",
     "日本語*",

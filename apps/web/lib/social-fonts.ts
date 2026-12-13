@@ -1,36 +1,28 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { env } from "cloudflare:workers";
 import notoJapanese from "@fontsource/noto-sans-jp/unicode.json";
 import notoChinese from "@fontsource/noto-sans-sc/unicode.json";
 import type { Locale } from "@repo/internationalization/locales";
-import type { ImageResponse } from "next/og";
 
-type Font = NonNullable<
-  ConstructorParameters<typeof ImageResponse>[1]
->["fonts"];
 type FontWeight = 400 | 700;
 
 const han = /\p{Script=Han}/u;
 const kana = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const eastAsianPunctuation = /^[\u3000-\u303f\uff01-\uffef]$/u;
 
-function font(
+async function font(
   packageName: string,
   subset: string,
   name: string,
   weight: FontWeight
 ) {
   const filename = `${packageName}-${subset}-${weight}-normal.woff`;
-  return readFile(
-    join(
-      process.cwd(),
-      "node_modules",
-      "@fontsource",
-      packageName,
-      "files",
-      filename
-    )
-  ).then((data) => ({ name, data: Uint8Array.from(data).buffer, weight }));
+  const response = await env.ASSETS.fetch(
+    `https://assets.local/social-fonts/${filename}`
+  );
+  if (!response.ok) {
+    throw new Error(`Unable to load social card font ${filename}`);
+  }
+  return { name, data: await response.arrayBuffer(), weight };
 }
 
 const latinFonts = () =>
@@ -58,11 +50,8 @@ function matchingSubsets(ranges: Record<string, string>, points: number[]) {
   });
 }
 
-/** Load only the installed CJK subsets needed by the text on this card. */
-export async function getSocialFonts(
-  text: string,
-  locale: Locale
-): Promise<Font> {
+/** Load only the CJK font assets needed by the text on this card. */
+export async function getSocialFonts(text: string, locale: Locale) {
   const characters = [...new Set(text)];
   const points = characters
     .filter(

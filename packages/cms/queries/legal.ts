@@ -1,4 +1,4 @@
-import { defineQuery } from "next-sanity";
+import { defineQuery } from "groq";
 import { contentFragment } from "./content";
 import { seoFragment, translationFragment } from "./fragments";
 
@@ -23,12 +23,5 @@ export const LEGAL_PAGE_QUERY = defineQuery(`
     ${contentFragment},
     ${translationFragment},
     ${seoFragment}
-  }
-`);
-
-export const LEGAL_PAGE_SLUGS_QUERY = defineQuery(`
-  *[_type == "legalPage" && defined(slug.current)]{
-    "slug": slug.current,
-    language
   }
 `);

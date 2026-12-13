@@ -1,6 +1,4 @@
-import "server-only";
 import { defaultLocale } from "@repo/internationalization/locales";
-import { unstable_rethrow } from "next/navigation";
 import { cachedSanity } from "../live";
 
 import { SITEMAP_QUERY } from "../queries/sitemap";
@@ -30,7 +28,6 @@ export const sitemap = {
         query: SITEMAP_QUERY,
         perspective: "published",
         stega: false,
-        tags: ["page", "post", "project", "legalPage"],
       });
 
       const result = data;
@@ -59,7 +56,7 @@ export const sitemap = {
           Boolean(post.slug)
         )
         .map((post) => ({
-          href: `/${post.language}/blog/${post.slug}`,
+          href: `/${post.language}/blog/${encodeURIComponent(post.slug)}`,
           _updatedAt: post._updatedAt,
         }));
 
@@ -71,7 +68,7 @@ export const sitemap = {
           Boolean(project.slug)
         )
         .map((project) => ({
-          href: `/${project.language}/projects/${project.slug}`,
+          href: `/${project.language}/projects/${encodeURIComponent(project.slug)}`,
           _updatedAt: project._updatedAt,
         }));
 
@@ -88,8 +85,7 @@ export const sitemap = {
       });
 
       return [...pagePaths, ...postPaths, ...projectPaths, ...legalPaths];
-    } catch (error) {
-      unstable_rethrow(error);
+    } catch {
       return staticPaths;
     }
   },

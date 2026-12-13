@@ -1,20 +1,18 @@
-"use client";
-
+import { filesApiHref } from "@files/lib/files/paths";
+import { shortcutUrl } from "@files/lib/files/preview";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { Skeleton } from "@repo/design-system/components/ui/skeleton";
 import type { FilesMessages } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
 import { ArrowUpRightIcon } from "lucide-react";
-import dynamic from "next/dynamic";
-import { type ReactNode, Suspense } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import useSWR from "swr";
-import { filesApiHref } from "@/lib/files/paths";
-import { shortcutUrl } from "@/lib/files/preview";
 
-const FileMarkdown = dynamic(
-  () => import("./markdown").then((module) => module.FileMarkdown),
-  { ssr: false }
-);
+const FileMarkdown = import.meta.env.SSR
+  ? () => null
+  : lazy(() =>
+      import("./markdown").then((module) => ({ default: module.FileMarkdown }))
+    );
 const textPreviewSurface =
   "min-h-32 rounded-xl border bg-card p-4 text-card-foreground sm:p-6";
 

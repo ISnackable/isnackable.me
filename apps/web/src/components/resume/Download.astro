@@ -1,0 +1,75 @@
+---
+import Download from "@lucide/astro/icons/download";
+import Loader from "@lucide/astro/icons/loader-circle";
+import { buttonVariants } from "@repo/design-system/components/ui/button";
+interface Props {
+  automatic: boolean;
+  href: string;
+  label: string;
+  locale: string;
+  placeholderName: string;
+  retry: string;
+}
+const { automatic, href, label, locale, placeholderName, retry } = Astro.props;
+---
+
+<a
+  id="download-resume"
+  href={href}
+  rel="nofollow"
+  aria-busy="false"
+  aria-live="polite"
+  class={buttonVariants({ size: "sm", class: "group w-full gap-2" })}
+  data-automatic={automatic ? "" : undefined}
+  data-locale={locale}
+  data-placeholder={placeholderName}
+  data-retry={retry}
+>
+  <Download class="size-4 group-aria-busy:hidden" /><Loader
+    class="hidden size-4 animate-spin group-aria-busy:block"
+  />
+  <span>{label}</span>
+</a>
+<script>
+  const anchor = document.querySelector<HTMLAnchorElement>("#download-resume")!;
+  const title = anchor.querySelector("span")!;
+  const label = title.textContent;
+  function generate() {
+    if (anchor.ariaBusy === "true") return;
+    anchor.ariaBusy = "true";
+    title.textContent = label;
+    const worker = new Worker(
+      new URL("./resume-pdf.worker.ts", import.meta.url),
+      { type: "module" },
+    );
+    function finish(success: boolean) {
+      worker.terminate();
+      anchor.ariaBusy = "false";
+      if (!success) title.textContent = anchor.dataset.retry ?? label;
+    }
+    worker.onerror = () => finish(false);
+    worker.onmessage = ({
+      data,
+    }: MessageEvent<{ filename: string; pdf: Blob } | null>) => {
+      finish(Boolean(data));
+      if (!data) return;
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(data.pdf);
+      link.download = data.filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    };
+    worker.postMessage({
+      url: anchor.href,
+      locale: anchor.dataset.locale,
+      placeholderName: anchor.dataset.placeholder,
+    });
+  }
+  anchor.onclick = (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    generate();
+  };
+  if (anchor.hasAttribute("data-automatic")) generate();
+</script>

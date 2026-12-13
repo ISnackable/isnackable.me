@@ -1,0 +1,78 @@
+---
+import type { BlogFilters } from "@repo/cms/data/blog";
+import { buttonVariants } from "@repo/design-system/components/ui/button";
+import { cn } from "@repo/design-system/lib/utils";
+import type { PortfolioDictionary } from "@repo/internationalization";
+
+interface Props {
+  copy: PortfolioDictionary["web"]["blog"]["discovery"];
+  filters: BlogFilters;
+  locale: string;
+  tags: string[];
+}
+const { copy, filters, locale, tags } = Astro.props;
+
+const id = "blog";
+
+const field =
+  "min-h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 md:text-sm";
+---
+
+<search>
+  <form action={`/${locale}/blog`}>
+    <div
+      class="grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_auto]"
+    >
+      <div class="flex min-w-0 flex-col gap-3">
+        <label class="text-sm font-medium" for={`${id}-query`}
+          >{copy.search}</label
+        >
+        <input
+          class={field}
+          value={filters.q}
+          id={`${id}-query`}
+          maxlength={100}
+          name="q"
+          type="search"
+        />
+      </div>
+      <div class="flex min-w-0 flex-col gap-3">
+        <label class="text-sm font-medium" for={`${id}-topic`}
+          >{copy.topic}</label
+        >
+        <select class={field} id={`${id}-topic`} name="tag">
+          <option value="">{copy.allTopics}</option>
+          {
+            filters.tag && !tags.includes(filters.tag) ? (
+              <option value={filters.tag} selected>
+                {filters.tag}
+              </option>
+            ) : null
+          }
+          {
+            tags.map((tag) => (
+              <option value={tag} selected={filters.tag === tag}>
+                {tag}
+              </option>
+            ))
+          }
+        </select>
+      </div>
+      <div class="flex items-center gap-3">
+        <button class={buttonVariants({ class: "min-h-11" })} type="submit">
+          {copy.apply}
+        </button>
+        {
+          filters.q || filters.tag ? (
+            <a
+              class={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}
+              href={`/${locale}/blog`}
+            >
+              {copy.clear}
+            </a>
+          ) : null
+        }
+      </div>
+    </div>
+  </form>
+</search>

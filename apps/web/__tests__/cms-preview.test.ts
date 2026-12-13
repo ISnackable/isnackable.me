@@ -1,104 +1,150 @@
-import { getDynamicFetchOptions } from "@repo/cms/live";
-import { beforeEach, expect, test, vi } from "vitest";
+import {
+  cachedSanity,
+  getDynamicFetchOptions,
+  isDraftMode,
+  withSanity,
+} from "@repo/cms/live";
+import { createPreviewSession, previewCookie } from "@repo/cms/preview-session";
+import { perspectiveCookieName } from "@sanity/preview-url-secret/constants";
+import { createContext } from "astro/middleware";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { GET as disable } from "../src/pages/api/draft-mode/disable";
+import { GET as enable } from "../src/pages/api/draft-mode/enable";
 
-const { draftMode, cookies, connection, perspective, variant, token } =
-  vi.hoisted(() => ({
-    draftMode: vi.fn(),
-    connection: vi.fn(),
-    cookies: vi.fn(),
-    perspective: vi.fn(),
-    variant: vi.fn(),
-    token: { value: "test-read-token" },
-  }));
+const { fetch, validatePreviewUrl } = vi.hoisted(() => ({
+  fetch: vi.fn(),
+  validatePreviewUrl: vi.fn(),
+}));
 
-vi.mock("next/headers", () => ({ draftMode, cookies }));
-vi.mock("next/server", () => ({ connection }));
-vi.mock("@repo/cms/keys", () => ({
-  keys: () => ({ SANITY_API_READ_TOKEN: token.value }),
-}));
-vi.mock("@repo/cms/client", () => ({
-  client: { withConfig: () => ({}) },
-}));
-vi.mock("next-sanity/live", () => ({
-  defineLive: () => ({ sanityFetch: vi.fn(), SanityLive: vi.fn() }),
-  resolvePerspectiveFromCookies: perspective,
-  resolveVariantFromCookies: variant,
-}));
+vi.mock("@repo/cms/client", () => ({ client: { fetch } }));
+vi.mock("@sanity/preview-url-secret", () => ({ validatePreviewUrl }));
+
+const token = "example-viewer-token-for-sanity-preview-tests";
+const published = { perspective: "published", stega: false } as const;
+
+function context() {
+  return createContext({
+    request: new Request("https://example.org/api/draft-mode/enable"),
+    defaultLocale: "en",
+  });
+}
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  token.value = "test-read-token";
-  draftMode.mockResolvedValue({ isEnabled: false });
-  cookies.mockResolvedValue({});
-  perspective.mockResolvedValue("drafts");
-  variant.mockResolvedValue(undefined);
+  vi.resetAllMocks();
+  vi.stubEnv("SANITY_API_READ_TOKEN", token);
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
 });
 
-test("public queries cannot opt into draft content through fetch options", async () => {
-  expect(await getDynamicFetchOptions({ perspective: "drafts" })).toEqual({
-    perspective: "published",
-    stega: false,
-  });
-  expect(cookies).not.toHaveBeenCalled();
-  expect(connection).not.toHaveBeenCalled();
-});
-
-test("explicit published reads bypass request APIs and match public cache inputs", async () => {
-  const explicit = await getDynamicFetchOptions({
-    perspective: "published",
-    stega: false,
-  });
-  expect(draftMode).not.toHaveBeenCalled();
-  expect(cookies).not.toHaveBeenCalled();
-  expect(connection).not.toHaveBeenCalled();
-  expect(explicit).toStrictEqual(await getDynamicFetchOptions());
-});
-
-test("draft previews carry their perspective and stega into a separate cache key", async () => {
-  const published = await getDynamicFetchOptions();
-  draftMode.mockResolvedValue({ isEnabled: true });
-  const preview = await getDynamicFetchOptions();
-  expect(published).toEqual({ perspective: "published", stega: false });
-  expect(preview).toEqual({
-    perspective: "drafts",
-    stega: true,
-    variant: undefined,
-  });
-  expect(preview).not.toEqual(published);
-  expect(connection).toHaveBeenCalledOnce();
-});
-
-test("release previews preserve the cookie perspective and content variant", async () => {
-  draftMode.mockResolvedValue({ isEnabled: true });
-  perspective.mockResolvedValue(["release-a", "drafts"]);
-  variant.mockResolvedValue("variant-a");
-  expect(await getDynamicFetchOptions()).toEqual({
-    perspective: ["release-a", "drafts"],
-    variant: "variant-a",
-    stega: true,
+test("public queries cannot opt into draft reads via options or cookies", async () => {
+  const { cookies } = context();
+  cookies.set(perspectiveCookieName, "drafts");
+  cookies.set(previewCookie, "invalid");
+  await withSanity(cookies, () => {
+    expect(isDraftMode()).toBe(false);
+    expect(getDynamicFetchOptions({ perspective: "drafts" })).toEqual(
+      published
+    );
+    return Promise.resolve(new Response());
   });
 });
 
-test("preview metadata keeps draft perspective without stega characters", async () => {
-  draftMode.mockResolvedValue({ isEnabled: true });
-  expect(await getDynamicFetchOptions({ stega: false })).toEqual({
-    perspective: "drafts",
-    variant: undefined,
-    stega: false,
+test("enabling preview requires a read token and a validated same-origin redirect", async () => {
+  const ctx = context();
+  validatePreviewUrl.mockResolvedValueOnce({ isValid: false });
+  expect((await enable(ctx)).status).toBe(401);
+  validatePreviewUrl.mockResolvedValueOnce({
+    isValid: true,
+    redirectTo: "//other.example/blog",
   });
+  expect((await enable(ctx)).status).toBe(400);
+  vi.stubEnv("SANITY_API_READ_TOKEN", "");
+  expect((await enable(ctx)).status).toBe(503);
+  expect(ctx.cookies.has(previewCookie)).toBe(false);
 });
 
-test("a preview session without a read token falls back to published content", async () => {
-  token.value = "";
-  draftMode.mockResolvedValue({ isEnabled: true });
-  vi.resetModules();
-  const { getDynamicFetchOptions: withoutToken } = await import(
-    "@repo/cms/live"
+test("authenticated Presentation previews honor release, variant and stega settings, then clear on exit", async () => {
+  const ctx = context();
+  validatePreviewUrl.mockResolvedValueOnce({
+    isValid: true,
+    redirectTo: "/ja/blog",
+    studioPreviewPerspective: "release-a,drafts",
+    studioPreviewVariant: "variant-a",
+  });
+  const redirect = await enable(ctx);
+  expect(redirect.status).toBe(303);
+  expect(redirect.headers.get("Location")).toBe("https://example.org/ja/blog");
+  expect(ctx.cookies.get(previewCookie)?.value).not.toContain(token);
+
+  const preview = await withSanity(ctx.cookies, () => {
+    expect(isDraftMode()).toBe(true);
+    expect(getDynamicFetchOptions()).toEqual({
+      perspective: ["release-a", "drafts"],
+      variant: "variant-a",
+      stega: true,
+    });
+    expect(getDynamicFetchOptions({ stega: false }).stega).toBe(false);
+    expect(getDynamicFetchOptions(published)).toEqual(published);
+    return Promise.resolve(new Response());
+  });
+  expect(preview.headers.get("Cache-Control")).toContain("no-store");
+  expect(preview.headers.get("X-Robots-Tag")).toContain("noindex");
+  expect(isDraftMode()).toBe(false);
+  expect((await disable(ctx)).status).toBe(303);
+  expect(ctx.cookies.get(previewCookie)?.value).toBeFalsy();
+});
+
+test("expired sessions or rotated tokens prevent reads of draft content", async () => {
+  const { cookies } = context();
+  vi.useFakeTimers();
+  cookies.set(previewCookie, await createPreviewSession(token));
+  const check = () => {
+    expect(isDraftMode()).toBe(false);
+    return Promise.resolve(new Response());
+  };
+  vi.stubEnv("SANITY_API_READ_TOKEN", "other-token");
+  await withSanity(cookies, check);
+  vi.stubEnv("SANITY_API_READ_TOKEN", token);
+  vi.advanceTimersByTime(5 * 60 * 60 * 1000);
+  await withSanity(cookies, check);
+});
+
+test("concurrent requests only deduplicate queries in their own perspective", async () => {
+  const draft = context();
+  draft.cookies.set(previewCookie, await createPreviewSession(token));
+  const query = "*[_type == 'page']";
+  const check = async () => {
+    await Promise.all([
+      cachedSanity({ query }),
+      cachedSanity({ query }),
+      cachedSanity({ query, perspective: "published" }),
+    ]);
+    return new Response();
+  };
+  fetch.mockResolvedValue([]);
+  await Promise.all([
+    withSanity(draft.cookies, check),
+    withSanity(context().cookies, check),
+  ]);
+  expect(fetch).toHaveBeenCalledTimes(3);
+  expect(fetch).toHaveBeenCalledWith(
+    query,
+    {},
+    {
+      ...published,
+      useCdn: true,
+    }
   );
-  expect(await withoutToken()).toEqual({
-    perspective: "published",
-    stega: false,
-  });
-  expect(cookies).not.toHaveBeenCalled();
-  expect(connection).not.toHaveBeenCalled();
+  expect(fetch).toHaveBeenCalledWith(
+    query,
+    {},
+    {
+      perspective: "drafts",
+      variant: undefined,
+      stega: true,
+      useCdn: false,
+    }
+  );
 });

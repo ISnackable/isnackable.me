@@ -1,11 +1,18 @@
-import "server-only";
 import { createHmac } from "node:crypto";
-import { InteractionRequiredAuthError, ServerError } from "@azure/msal-node";
+import {
+  processRefreshTokenResponse,
+  ResponseBodyError,
+  refreshTokenGrantRequest,
+} from "oauth4webapi";
 import { z } from "zod";
 import { openJson, sealJson } from "./crypto";
 import { FilesError } from "./errors";
 import type { GraphDrive } from "./graph";
-import { createMicrosoftClient, filesReadScope } from "./microsoft";
+import {
+  createMicrosoftClient,
+  filesReadScope,
+  tokenCredentials,
+} from "./microsoft";
 import { isFilePath } from "./paths";
 import { requireFilesRedis } from "./redis";
 import {
@@ -16,13 +23,14 @@ import {
 } from "./settings";
 
 const connectionSchema = z.object({
-  accountId: z.string().min(1),
+  accessToken: z.string().min(1),
+  expiresAt: z.number().int(),
   connectionId: z.uuid(),
   contentHost: contentHostname,
   driveId: oneDriveId,
   rootId: oneDriveId,
   rootPath: z.array(z.string()).min(1).refine(isFilePath),
-  tokenCache: z.string().min(1),
+  refreshToken: z.string().min(1),
 });
 
 export type OneDriveConnection = z.infer<typeof connectionSchema>;
@@ -39,13 +47,12 @@ return 1
 `;
 
 function connectionKeys(settings: FilesSettings) {
-  const { tenantId } = settings;
-  const scope = JSON.stringify(
-    tenantId
-      ? [settings.clientId, settings.baseDirectory, tenantId]
-      : [settings.clientId, settings.baseDirectory]
-  );
-  const namespace = tenantId ? "onedrive-work:v1" : "onedrive-personal:v2";
+  const scope = JSON.stringify([
+    settings.clientId,
+    settings.baseDirectory,
+    settings.tenantId,
+  ]);
+  const namespace = "onedrive:v3";
   const hash = (purpose: string) =>
     createHmac("sha256", settings.secret).update(
       `${namespace}:${purpose}:${scope}`
@@ -72,39 +79,26 @@ export async function saveDriveConnection(connection: OneDriveConnection) {
   await requireFilesRedis().set(redisKey, sealJson(record, encryptionKey));
 }
 
-async function acquireToken(
+async function refreshCredentials(
   settings: FilesSettings,
-  record: OneDriveConnection,
-  forceRefresh: boolean
+  record: OneDriveConnection
 ) {
-  const client = createMicrosoftClient(settings);
-  const cache = client.getTokenCache();
+  const { server, client, authenticate } = createMicrosoftClient(settings);
   try {
-    cache.deserialize(record.tokenCache);
-  } catch {
-    // biome-ignore lint/style/useErrorCause: Keep the token cache out of error details.
-    throw new FilesError("unconfigured");
-  }
-  const account = await cache.getAccountByHomeId(record.accountId);
-  if (!account) {
-    throw new FilesError("unconfigured");
-  }
-
-  try {
-    const result = await client.acquireTokenSilent({
-      account,
-      forceRefresh,
-      scopes: [filesReadScope],
-    });
-    if (!result.accessToken) {
-      throw new FilesError("unconfigured");
-    }
-    return { token: result.accessToken, tokenCache: cache.serialize() };
+    const response = await refreshTokenGrantRequest(
+      server,
+      client,
+      authenticate,
+      record.refreshToken,
+      {
+        additionalParameters: { scope: filesReadScope },
+        signal: AbortSignal.timeout(10_000),
+      }
+    );
+    const result = await processRefreshTokenResponse(server, client, response);
+    return tokenCredentials(result, record.refreshToken);
   } catch (error) {
-    if (
-      error instanceof InteractionRequiredAuthError ||
-      (error instanceof ServerError && error.errorCode === "invalid_grant")
-    ) {
+    if (error instanceof ResponseBodyError && error.error === "invalid_grant") {
       // biome-ignore lint/style/useErrorCause: Keep Microsoft identity details out of the setup error.
       throw new FilesError("unconfigured");
     }
@@ -130,23 +124,23 @@ async function acquireConnection(
       throw new FilesError("unavailable");
     }
 
-    const { token, tokenCache } = await acquireToken(
-      settings,
-      record,
-      attempt === 0 && rejectedToken !== undefined
-    );
-    if (tokenCache === record.tokenCache) {
-      return { record, token };
+    // Another request may already have rotated the rejected token.
+    if (
+      record.expiresAt > Date.now() + 60_000 &&
+      record.accessToken !== rejectedToken
+    ) {
+      return record;
     }
-
-    const updated = sealJson({ ...record, tokenCache }, encryptionKey);
+    const tokens = await refreshCredentials(settings, record);
+    const renewed = { ...record, ...tokens };
+    const updated = sealJson(renewed, encryptionKey);
     const stored = await redis.eval<[string, string], number>(
       replaceConnection,
       [redisKey],
       [sealed, updated]
     );
     if (stored === 1) {
-      return { record, token };
+      return renewed;
     }
   }
   throw new FilesError("unavailable");
@@ -154,9 +148,9 @@ async function acquireConnection(
 
 export async function openPublishedDrive(): Promise<PublishedDrive> {
   const settings = getSettings();
-  const { record, token } = await acquireConnection(settings);
+  const record = await acquireConnection(settings);
   const { connectionId, contentHost, driveId, rootId, rootPath } = record;
-  let accessToken = token;
+  let accessToken = record.accessToken;
   let refreshInFlight: Promise<string> | undefined;
   return {
     accessToken: () => accessToken,
@@ -172,7 +166,7 @@ export async function openPublishedDrive(): Promise<PublishedDrive> {
         connectionId,
         rejectedToken
       )
-        .then(({ token: renewedToken }) => {
+        .then(({ accessToken: renewedToken }) => {
           accessToken = renewedToken;
           return renewedToken;
         })

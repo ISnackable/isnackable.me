@@ -1,5 +1,0 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "node scripts/skip-ci.js",
-  "buildCommand": "pnpm --dir ../.. run build --filter=web"
-}

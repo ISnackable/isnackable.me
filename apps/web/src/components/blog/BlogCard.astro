@@ -1,0 +1,60 @@
+---
+import type { PostMeta } from "@repo/cms";
+import type { PortfolioDictionary } from "@repo/internationalization";
+import ArticleMeta from "../ArticleMeta.astro";
+import ContentImage from "../ContentImage.astro";
+import ContentTags from "../ContentTags.astro";
+
+interface Props {
+  copy: PortfolioDictionary["web"]["content"];
+  headingLevel?: 2 | 3;
+  locale: string;
+  post: PostMeta;
+}
+
+const { copy, headingLevel = 3, locale, post } = Astro.props;
+
+const Heading = headingLevel === 2 ? "h2" : "h3";
+const readingTime =
+  post.estimatedReadingTime === null
+    ? undefined
+    : copy.readTime.replace(
+        "{minutes}",
+        String(Math.max(1, post.estimatedReadingTime)),
+      );
+---
+
+<a
+  class="content-link writing-link group"
+  data-astro-prefetch="hover"
+  href={`/${locale}/blog/${encodeURIComponent(post.slug)}`}
+>
+  <article class="writing-card">
+    <ContentImage
+      image={post.image}
+      sizes="(min-width: 1152px) 350px, (min-width: 768px) 33vw, 100vw"
+    />
+    <div class="flex flex-1 flex-col gap-4 pt-5">
+      <ArticleMeta date={post.date} locale={locale} readingTime={readingTime} />
+      <Heading
+        class="text-balance font-medium text-xl leading-snug tracking-tight"
+      >
+        {post.title ?? copy.untitled}
+      </Heading>
+      {
+        post.description ? (
+          <p class="line-clamp-3 text-muted-foreground text-sm leading-7">
+            {post.description}
+          </p>
+        ) : null
+      }
+      {
+        post.tags?.length ? (
+          <div class="mt-auto pt-1">
+            <ContentTags limit={3} values={post.tags} />
+          </div>
+        ) : null
+      }
+    </div>
+  </article>
+</a>

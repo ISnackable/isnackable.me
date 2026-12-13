@@ -21,10 +21,10 @@ content documents are required.
 
 | Module | Content controls | Default behavior |
 | --- | --- | --- |
-| Callout | Optional heading, note/tip/warning tone, rich text | Design-system Alert with a tone icon; warning uses the destructive variant |
-| Image gallery | Optional heading, 1–3 columns, up to 18 images with alt text, crop/hotspot and captions | Responsive grid with the design-system AspectRatio primitive |
+| Callout | Optional heading, note/tip/warning tone, rich text | A note with a tone icon and a distinct warning color |
+| Image gallery | Optional heading, 1–3 columns, up to 18 images with alt text, crop/hotspot and captions | Responsive grid with aspect-ratio containers |
 | Attributed quote | Quote, attribution, source title and optional source URL | Design-system Typeset typography and semantic quote/source markup |
-| Accordion | Optional heading, up to 24 summaries and rich-text answers, initially expanded setting | Design-system Accordion with keyboard controls; several answers may stay open |
+| Accordion | Optional heading, up to 24 summaries and rich-text answers, initially expanded setting | Native disclosure controls that support keyboard input and multiple open answers |
 
 Callout and accordion text supports paragraphs, bold, italic, code, links and
 lists. It is a text-only leaf: inserting another module inside it is deliberately
@@ -45,16 +45,9 @@ An optional **Folder label** overrides the translated label. Empty or unavailabl
 selections hide the widget. Desktop and mobile use the same React Bits opening
 flap and paper fan, with responsive sizing.
 
-Style components in `modules/<name>/view.tsx` through the existing design-system
-components, their variants and semantic theme tokens. The web app owns page layout
-and the design system owns shared UI primitives and typography. This is the normal
-frontend styling workflow; editors author content rather than CSS.
-
-Raw CSS editing in Studio is deferred. SanityPress stores per-module `scopedCss`
-and renders it inside `@scope`; adopting that separate authoring feature is not
-necessary to own and style the frontend source. The initial prototype was removed
-after review: CSS scope limits selectors, but global definitions such as keyframes
-and registered custom properties can still affect other elements.
+Style modules in `apps/web/src/components/content/VisualModule.astro` with
+the shared semantic theme tokens. The design system provides typography and
+control variants. Studio holds the content and display settings.
 
 Ordinary Portable Text quotations already preserve inline formatting and links.
 The `quoteModule` type remains for attributed quotations, with separate author,
@@ -63,14 +56,15 @@ for existing content; its Studio label explains that narrower purpose.
 
 ## Extend the implementation
 
-Each module lives in `packages/cms/modules/<name>/` with `schema.ts` and `view.tsx`.
+Each module schema lives in `packages/cms/modules/<name>/schema.ts`.
 `defineModule` calls Sanity's `defineType` and supplies the common Display tab
 and placement attributes. It preserves schema names, fields, previews and options;
 it does not rename stored `_type` values or register frontend renderers. Register schemas
 and Portable Text members in `modules/schema.ts`, add the module name to the
 `visualModuleTypes` catalog in `modules/types.ts` and add explicit GROQ fields in
-`modules/query.ts`. Wire its view in `modules/renderer.tsx`; the shared catalog
-connects it to Portable Text and the homepage automatically. `modules/types.ts`
+`modules/query.ts`. Add the matching markup to `VisualModule.astro`. The shared
+catalog registers it with `apps/web/src/components/RichText.astro` and the
+homepage. `modules/types.ts`
 derives props from TypeGen. Top-level module headings default to H2; module anchors
 leave space for the fixed header. `modules/anchors.ts` owns placement IDs and
 collision validation, including the reserved comments heading.
@@ -78,11 +72,9 @@ Add reader-visible text to the query and plain-text extraction when appropriate,
 so discovery and reading time include the new content.
 
 Keep rich-text leaves separate from the top-level module renderer to avoid
-recursive schemas and circular component imports. Rendering files must remain
-usable from Portable Text's client boundary; server-only data reads belong in
-`data/`. Schema registration never imports module views.
-The web stylesheet explicitly scans CMS and comments package sources for Tailwind
-utilities. Include the source path when another app consumes these renderers.
+recursive schemas and circular component imports. Astro renders Portable Text on the server with
+`@portabletext/astro`. Keep server-only reads in `packages/cms/data/`. The
+schema registry stays independent of the views.
 
 After changing schemas or projections, run `pnpm --filter @repo/cms typegen` and
 check that all 16 query types were generated. Run `pnpm check`, `pnpm typecheck`

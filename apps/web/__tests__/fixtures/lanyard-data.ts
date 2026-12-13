@@ -1,4 +1,4 @@
-import type { LanyardDictionary } from "../../app/(main)/[locale]/(home)/components/lanyard-content";
+import type { LanyardDictionary } from "../../src/components/home/lanyard-content";
 
 export const fixtureDictionary: LanyardDictionary = {
   badgeProfile: {

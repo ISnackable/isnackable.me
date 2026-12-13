@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import type { LanyardDictionary } from "../app/(main)/[locale]/(home)/components/lanyard-content";
+import type { LanyardDictionary } from "../src/components/home/lanyard-content";
 import {
   LANYARD_HERO_FOV,
   LANYARD_PREVIEW_VERSION,
-} from "../app/(main)/[locale]/(home)/components/lanyard-preview";
+} from "../src/components/home/lanyard-preview";
 
 /** Only visible front inputs invalidate a first-frame snapshot. */
 export function lanyardPreviewKey(

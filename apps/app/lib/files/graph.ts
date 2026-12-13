@@ -1,4 +1,3 @@
-import "server-only";
 import { setTimeout as wait } from "node:timers/promises";
 import { z } from "zod";
 import { FilesError } from "./errors";
@@ -66,20 +65,20 @@ export interface DriveBinding {
 export type GraphDrive = DriveBinding & GraphCredentials;
 
 interface GraphRequestOptions {
-  readonly redirect?: "error" | "manual";
+  readonly allowDownloadRedirect?: boolean;
   readonly signal?: AbortSignal;
 }
 
 function graphRequest(
   url: URL,
   token: string,
-  { redirect = "error", signal }: GraphRequestOptions
+  { signal }: GraphRequestOptions
 ) {
   const timeout = AbortSignal.timeout(10_000);
   return fetch(url, {
     cache: "no-store",
     headers: { Authorization: `Bearer ${token}` },
-    redirect,
+    redirect: "manual",
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
 }
@@ -89,7 +88,7 @@ async function graphResponse(
   url: URL,
   options: GraphRequestOptions = {}
 ) {
-  const { signal, redirect } = options;
+  const { signal, allowDownloadRedirect } = options;
   let token = credentials.accessToken();
   let response = await graphRequest(url, token, options);
   if (response.status === 401 && credentials.refresh) {
@@ -107,7 +106,7 @@ async function graphResponse(
     }
   }
 
-  if (!(response.ok || (redirect === "manual" && response.status === 302))) {
+  if (!(response.ok || (allowDownloadRedirect && response.status === 302))) {
     await response.body?.cancel();
     if (response.status === 404) {
       throw new FilesError("missing");
@@ -180,7 +179,7 @@ export async function getGraphDownloadUrl(
   url.pathname += "/content";
   // The signed URL is fetched separately after the content host is checked.
   const response = await graphResponse(drive, url, {
-    redirect: "manual",
+    allowDownloadRedirect: true,
     signal,
   });
   const location =

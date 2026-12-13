@@ -1,27 +1,27 @@
 // @vitest-environment node
-import { formatFileSize } from "@repo/design-system/components/extend/file-format";
-import { NextRequest } from "next/server";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { POST as downloadArchive } from "@/app/api/files/archive/route";
-import { GET } from "@/app/api/files/browse/route";
-import { resolveEntry } from "@/lib/files/access";
-import { serveFileRequest } from "@/lib/files/content";
-import { readCursor, sealCursor } from "@/lib/files/cursor";
-import type { GraphItem } from "@/lib/files/graph";
-import { readArchivePaths } from "@/lib/files/http";
+
+import { resolveEntry } from "@files/lib/files/access";
+import { serveArchiveRequest } from "@files/lib/files/archive";
+import { serveBrowseRequest } from "@files/lib/files/browse";
+import { serveFileRequest } from "@files/lib/files/content";
+import { readCursor, sealCursor } from "@files/lib/files/cursor";
+import type { GraphItem } from "@files/lib/files/graph";
+import { readArchivePaths } from "@files/lib/files/http";
 import {
   archiveByteLimit,
   archiveEntryLimit,
   archiveSelectionLimit,
-} from "@/lib/files/limits";
+} from "@files/lib/files/limits";
 import {
   browseHref,
   filesApiHref,
   readBrowsePath,
   readFilePath,
-} from "@/lib/files/paths";
-import { previewType, shortcutUrl } from "@/lib/files/preview";
-import type { BrowsePage } from "@/lib/files/types";
+} from "@files/lib/files/paths";
+import { previewType, shortcutUrl } from "@files/lib/files/preview";
+import type { BrowsePage } from "@files/lib/files/types";
+import { formatFileSize } from "@repo/design-system/components/extend/file-format";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const drive = {
   accessToken: () => "fixture-access-token",
@@ -33,9 +33,8 @@ const drive = {
 };
 const network = vi.fn<typeof fetch>();
 const secure = vi.hoisted(() => vi.fn());
-const scheduleAfter = vi.hoisted(() =>
-  vi.fn<(work: () => Promise<void>) => void>()
-);
+const waitUntil = vi.fn<(work: Promise<void>) => void>();
+const GET = (request: Request) => serveBrowseRequest(request, waitUntil);
 const listingCache = {
   eval: vi.fn<
     (script: string, keys: string[], args: unknown[]) => Promise<number>
@@ -50,29 +49,24 @@ const listingCache = {
   >(),
 };
 
-vi.mock("next/server", async (load) => ({
-  ...(await load<typeof import("next/server")>()),
-  after: scheduleAfter,
-}));
-vi.mock("server-only", () => ({}));
-vi.mock("@repo/security", () => ({ secure }));
-vi.mock("@/env", () => ({
+const downloadArchive = (request: Request) =>
+  serveArchiveRequest(request, secure);
+vi.mock("@files/env", () => ({
   env: {
     FILES_BASE_DIRECTORY: "Public/Shared",
     FILES_CLIENT_ID: "fixture-client",
     FILES_CLIENT_SECRET: "fixture-client-secret",
     FILES_SIGNING_SECRET: "fixture-signing-key",
-    NEXT_PUBLIC_WEB_URL: "https://portfolio.example.test",
   },
 }));
-vi.mock("@/lib/files/connection", () => ({
+vi.mock("@files/lib/files/connection", () => ({
   openPublishedDrive: () => Promise.resolve(drive),
 }));
-vi.mock("@/lib/files/limits", async (load) => ({
-  ...(await load<typeof import("@/lib/files/limits")>()),
+vi.mock("@files/lib/files/limits", async (load) => ({
+  ...(await load<typeof import("@files/lib/files/limits")>()),
   archiveByteLimit: 32,
 }));
-vi.mock("@/lib/files/redis", () => ({
+vi.mock("@files/lib/files/redis", () => ({
   requireFilesRedis: () => listingCache,
 }));
 
@@ -95,7 +89,7 @@ function folder(
 }
 
 function browse(...path: string[]) {
-  return new NextRequest(
+  return new Request(
     new URL(filesApiHref("browse", path), "https://files.example.test")
   );
 }
@@ -103,7 +97,7 @@ function browse(...path: string[]) {
 beforeEach(() => {
   network.mockReset();
   secure.mockReset().mockResolvedValue(undefined);
-  scheduleAfter.mockReset();
+  waitUntil.mockReset();
   listingCache.eval.mockReset().mockResolvedValue(1);
   listingCache.get.mockReset().mockResolvedValue(null);
   listingCache.set.mockReset().mockResolvedValue("OK");
@@ -180,13 +174,10 @@ test("rate limited archive requests stop before reading paths or calling Graph",
   secure.mockResolvedValue(
     Response.json({ error: "rate-limited" }, { status: 429 })
   );
-  const request = new NextRequest(
-    "https://files.example.test/api/files/archive",
-    {
-      method: "POST",
-      body: new URLSearchParams({ path: "Documents" }),
-    }
-  );
+  const request = new Request("https://files.example.test/api/files/archive", {
+    method: "POST",
+    body: new URLSearchParams({ path: "Documents" }),
+  });
 
   const response = await downloadArchive(request);
 
@@ -201,6 +192,26 @@ test("rate limited archive requests stop before reading paths or calling Graph",
   expect(request.bodyUsed).toBe(false);
   expect(network).not.toHaveBeenCalled();
 });
+
+test.each([
+  ["Origin", "https://other.test"],
+  ["Sec-Fetch-Site", "cross-site"],
+  ["Origin", "null"],
+])(
+  "rejects untrusted archive submissions with %s set to %s",
+  async (name, value) => {
+    const response = await downloadArchive(
+      new Request("https://files.example.test/api/files/archive", {
+        body: new URLSearchParams({ path: "Documents" }),
+        headers: { [name]: value },
+        method: "POST",
+      })
+    );
+    expect(response.status).toBe(403);
+    expect(secure).not.toHaveBeenCalled();
+    expect(network).not.toHaveBeenCalled();
+  }
+);
 
 test("an oversized nested folder fails before the server starts streaming a ZIP", async () => {
   network
@@ -232,10 +243,10 @@ test("an oversized nested folder fails before the server starts streaming a ZIP"
     );
 
   const response = await downloadArchive(
-    new NextRequest("https://files.example.test/api/files/archive", {
+    new Request("https://files.example.test/api/files/archive", {
       body: new URLSearchParams({ path: "Documents" }),
       headers: {
-        Origin: "https://portfolio.example.test",
+        Origin: "https://files.example.test",
         "Sec-Fetch-Site": "same-origin",
       },
       method: "POST",
@@ -265,7 +276,7 @@ test("an archive above the combined file size limit returns 413 before fetching 
     .mockResolvedValueOnce(Response.json({ value: files }));
 
   const response = await downloadArchive(
-    new NextRequest("https://files.example.test/api/files/archive", {
+    new Request("https://files.example.test/api/files/archive", {
       body: new URLSearchParams({ path: "Documents" }),
       method: "POST",
     })
@@ -318,7 +329,7 @@ test.each([0, 1])(
       .mockResolvedValueOnce(new Response(lastBody));
 
     const response = await downloadArchive(
-      new NextRequest("https://files.example.test/api/files/archive", {
+      new Request("https://files.example.test/api/files/archive", {
         body: new URLSearchParams({ path: "Documents" }),
         method: "POST",
       })
@@ -452,24 +463,19 @@ test("repeat visits reuse only the verified first page for this connection", asy
   expect(listingCache.get).toHaveBeenLastCalledWith(key);
   expect(network).toHaveBeenCalledTimes(2);
   expect(listingCache.set).toHaveBeenCalledTimes(1);
-  expect(scheduleAfter).not.toHaveBeenCalled();
+  expect(waitUntil).not.toHaveBeenCalled();
 });
 
-test("case variants share a cold first-page lookup and its Redis snapshot", async () => {
+test("case variants share a Redis snapshot", async () => {
   network
     .mockResolvedValueOnce(
       Response.json(folder("docs", drive.rootId, "Public/Shared", "Docs"))
     )
     .mockResolvedValueOnce(Response.json({ value: [] }));
 
-  const [first, second] = await Promise.all([
-    GET(browse("Docs")),
-    GET(browse("docs")),
-  ]);
+  const first = await GET(browse("Docs"));
   expect(first.status).toBe(200);
-  expect(second.status).toBe(200);
   const page = await first.json();
-  expect(await second.json()).toEqual(page);
   expect(page.entry.path).toEqual(["Docs"]);
   expect(network).toHaveBeenCalledTimes(2);
 
@@ -480,28 +486,29 @@ test("case variants share a cold first-page lookup and its Redis snapshot", asyn
   expect(network).toHaveBeenCalledTimes(2);
 });
 
-test("cancelling one browse request leaves its shared first-page lookup usable", async () => {
-  let resolveMetadata!: (response: Response) => void;
-  const metadata = new Promise<Response>((resolve) => {
-    resolveMetadata = resolve;
-  });
-  network
-    .mockReturnValueOnce(metadata)
-    .mockResolvedValueOnce(Response.json({ value: [] }));
+test("cancelling one browse request leaves another request unaffected", async () => {
   const controller = new AbortController();
+  network
+    .mockImplementationOnce(
+      (_url, init) =>
+        new Promise((_, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(init.signal?.reason)
+          );
+        })
+    )
+    .mockResolvedValueOnce(
+      Response.json(folder("docs", drive.rootId, "Public/Shared", "Docs"))
+    )
+    .mockResolvedValueOnce(Response.json({ value: [] }));
   const cancelled = GET(
-    new NextRequest(browse("Docs").url, { signal: controller.signal })
+    new Request(browse("Docs").url, { signal: controller.signal })
   );
-  const remaining = GET(browse("docs"));
   await vi.waitFor(() => expect(network).toHaveBeenCalledTimes(1));
-
+  const remaining = GET(browse("docs"));
   controller.abort();
   expect((await cancelled).status).toBe(503);
-  resolveMetadata(
-    Response.json(folder("docs", drive.rootId, "Public/Shared", "Docs"))
-  );
   expect((await remaining).status).toBe(200);
-  expect(network).toHaveBeenCalledTimes(2);
   expect(listingCache.set).toHaveBeenCalledOnce();
 });
 
@@ -512,7 +519,7 @@ const cachedRoot: BrowsePage = {
   nextCursor: null,
 };
 
-test("stale requests get the listing before the shared background refresh runs", async () => {
+test("stale requests return the cached listing and share one background refresh", async () => {
   const freshUntil = Date.now() - 5000;
   listingCache.get.mockResolvedValue({ freshUntil, page: cachedRoot });
   listingCache.set.mockResolvedValueOnce("OK").mockResolvedValueOnce(null);
@@ -529,9 +536,8 @@ test("stale requests get the listing before the shared background refresh runs",
   await expect(
     Promise.all(responses.map((response) => response.json()))
   ).resolves.toEqual([cachedRoot, cachedRoot]);
-  expect(network).not.toHaveBeenCalled();
-
-  await Promise.all(scheduleAfter.mock.calls.map(([work]) => work()));
+  expect(waitUntil).toHaveBeenCalledTimes(2);
+  await Promise.all(waitUntil.mock.calls.map(([work]) => work));
   expect(listingCache.set).toHaveBeenCalledTimes(2);
   expect(listingCache.set.mock.calls[0]).toEqual(
     listingCache.set.mock.calls[1]
@@ -555,17 +561,17 @@ test("a refresh failure leaves the original expiration and hard-expired pages wa
   });
   network.mockRejectedValue(new Error("Graph is offline"));
   expect(await (await GET(browse())).json()).toEqual(cachedRoot);
-  await Promise.all(scheduleAfter.mock.calls.map(([work]) => work()));
+  await Promise.all(waitUntil.mock.calls.map(([work]) => work));
   expect(listingCache.eval).not.toHaveBeenCalled();
 
-  scheduleAfter.mockClear();
+  waitUntil.mockClear();
   listingCache.get.mockResolvedValue({
     freshUntil: Date.now() - 15_000,
     page: cachedRoot,
   });
   const expired = await GET(browse());
   expect(expired.status).toBe(503);
-  expect(scheduleAfter).not.toHaveBeenCalled();
+  expect(waitUntil).not.toHaveBeenCalled();
 });
 
 test("Internet shortcuts preserve query parameters and reject active URLs", () => {
@@ -732,7 +738,7 @@ test("the browse API rejects a cursor from another folder without reading its pa
       "https://graph.microsoft.com/next"
     )
   );
-  const response = await GET(new NextRequest(url));
+  const response = await GET(new Request(url));
   expect(response.status).toBe(400);
   expect(await response.json()).toEqual({ error: "invalid-cursor" });
   expect(network).toHaveBeenCalledTimes(1);

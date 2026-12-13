@@ -1,4 +1,3 @@
-import "server-only";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 const ivLength = 12;
@@ -8,7 +7,7 @@ export function sealJson(value: object, key: Buffer) {
   const iv = randomBytes(ivLength);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   const ciphertext = Buffer.concat([
-    cipher.update(JSON.stringify(value)),
+    cipher.update(Buffer.from(JSON.stringify(value))),
     cipher.final(),
   ]);
   return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString(

@@ -1,4 +1,3 @@
-import "server-only";
 import { FilesError, filesErrorCode } from "./errors";
 import { archiveSelectionLimit, filePathLimit } from "./limits";
 import { readFilePath } from "./paths";

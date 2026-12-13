@@ -6,6 +6,7 @@ import { filePathLimit } from "./limits";
 // biome-ignore lint/suspicious/noControlCharactersInRegex: Reject URL and HTTP control characters.
 const forbiddenNameCharacters = /[\u0000-\u001f\u007f\ud800-\udfff/\\:*?"<>|]/u;
 const hiddenPassword = ".password";
+const trailingSlash = /\/$/;
 
 function isFileName(value: string): boolean {
   return (
@@ -26,12 +27,18 @@ export function isFilePath(segments: readonly string[]): boolean {
 
 export function readBrowsePath(segments: readonly string[]): string[] | null {
   try {
-    // The App Router supplies URI-encoded dynamic segment values.
+    // Read the raw URL pathname so encoded slashes never become path separators.
     const path = segments.map(decodeURIComponent);
     return isFilePath(path) ? path : null;
   } catch {
     return null;
   }
+}
+
+export function filesPathname(pathname: string) {
+  return readBrowsePath(
+    pathname.replace(trailingSlash, "").split("/").slice(3)
+  );
 }
 
 export function readFilePath(value: string | null): string[] | null {

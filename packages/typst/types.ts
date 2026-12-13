@@ -15,11 +15,3 @@ export interface TypstProject {
   /** Entrypoint path (e.g. `cv.typ`). */
   mainFile: string;
 }
-
-export interface CompiledTypstDocument {
-  filename: string;
-  /** Base64-encoded PDF artifact — for download. */
-  pdfArtifactBase64: string;
-  /** Base64-encoded vector artifact — for in-browser preview. */
-  vectorArtifactBase64: string;
-}

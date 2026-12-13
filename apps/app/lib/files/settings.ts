@@ -1,6 +1,5 @@
-import "server-only";
+import { env } from "@files/env";
 import { z } from "zod";
-import { env } from "@/env";
 import { FilesError } from "./errors";
 import { readFilePath } from "./paths";
 

@@ -1,5 +1,7 @@
-"use client";
-
+import { archiveSelectionLimit } from "@files/lib/files/limits";
+import { browseHref, filesApiHref } from "@files/lib/files/paths";
+import { previewType } from "@files/lib/files/preview";
+import type { FileEntry } from "@files/lib/files/types";
 import {
   FileSystem,
   type FileSystemItem,
@@ -13,10 +15,6 @@ import type { FilesMessages } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
 import { DownloadIcon } from "lucide-react";
 import { useRef, useState } from "react";
-import { archiveSelectionLimit } from "@/lib/files/limits";
-import { browseHref, filesApiHref } from "@/lib/files/paths";
-import { previewType } from "@/lib/files/preview";
-import type { FileEntry } from "@/lib/files/types";
 import { BrowseLink } from "./browse-link";
 import { DirectoryActions } from "./directory-actions";
 import { ShareButton } from "./share-button";

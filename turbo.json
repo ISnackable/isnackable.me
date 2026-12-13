@@ -7,38 +7,17 @@
     "build": {
       "dependsOn": ["^build", "test"],
       "outputs": [
-        ".next/**",
-        "!.next/cache/**",
-        "!.next/dev/**",
-        "**/generated/**",
         "dist/**",
-        "public/files-static/viewers/**"
+        ".wrangler/deploy/config.json",
+        "public/files-static/viewers/**",
+        "public/assets/lanyard/generated/**",
+        "public/typst/**",
+        "public/social-fonts/**"
       ],
-      "env": [
-        "ANALYZE",
-        "CI",
-        "EXPOSE_TESTING_API",
-        "FILES_BROWSER_TEST_ORIGIN",
-        "NEXT_PUBLIC_SANITY_DATASET",
-        "NEXT_PUBLIC_SANITY_PROJECT_ID",
-        "NEXT_PUBLIC_WEB_URL",
-        "SENTRY_AUTH_TOKEN",
-        "SENTRY_ENVIRONMENT",
-        "SENTRY_ORG",
-        "SENTRY_PROJECT",
-        "SENTRY_RELEASE",
-        "SKIP_ENV_VALIDATION",
-        "VERCEL",
-        "VERCEL_ENV",
-        "VERCEL_GIT_COMMIT_SHA",
-        "VERCEL_PROJECT_PRODUCTION_URL"
-      ]
+      "env": ["PUBLIC_*", "CI", "ASTRO_KEY"]
     },
     "test": {
       "dependsOn": ["^test"]
-    },
-    "analyze": {
-      "dependsOn": ["^analyze"]
     },
     "dev": {
       "cache": false,

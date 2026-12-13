@@ -1,4 +1,3 @@
-import "server-only";
 import { getRedis } from "@repo/storage/redis";
 import { FilesError } from "./errors";
 

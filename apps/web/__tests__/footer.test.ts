@@ -1,22 +1,21 @@
-// @vitest-environment jsdom
-
 import {
   LEGAL_PAGE_QUERY,
   LEGAL_PAGES_META_QUERY,
 } from "@repo/cms/queries/legal";
 import ja from "@repo/internationalization/messages/ja.json";
 import { evaluate, parse } from "groq-js";
-import { renderToStaticMarkup } from "react-dom/server";
+import { JSDOM } from "jsdom";
 import { expect, test, vi } from "vitest";
-import { Footer } from "../app/(main)/[locale]/components/footer";
+import Footer from "../src/components/Footer.astro";
+import { render } from "./render";
 
+const { DOMParser } = new JSDOM().window;
 const { getLegalPages } = vi.hoisted(() => ({ getLegalPages: vi.fn() }));
 
 vi.mock("@repo/cms", () => ({
   legal: { getPostsMeta: getLegalPages },
   settings: { get: async () => null },
 }));
-vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
 
 const notice = {
   _id: "first-notice",
@@ -31,11 +30,8 @@ const disclaimer = {
 const localizedNotice = "サイトに関するお知らせ";
 
 async function renderFooterNavigation() {
-  const footer = await Footer({ dictionary: ja, locale: "ja" });
-  const document = new DOMParser().parseFromString(
-    renderToStaticMarkup(footer),
-    "text/html"
-  );
+  const footer = await render(Footer, { dictionary: ja, locale: "ja" });
+  const document = new DOMParser().parseFromString(footer, "text/html");
   return document.querySelector("footer nav");
 }
 

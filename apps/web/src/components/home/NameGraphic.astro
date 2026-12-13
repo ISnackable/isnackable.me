@@ -1,0 +1,86 @@
+---
+import { cn } from "@repo/design-system/lib/utils";
+interface Props {
+  class?: string;
+  paths: readonly string[];
+  viewBox: string;
+  label: string;
+}
+const { paths, viewBox, label } = Astro.props;
+---
+
+<svg
+  id="canvas"
+  aria-label={label}
+  class={cn("overflow-visible text-foreground", Astro.props.class)}
+  role="img"
+  stroke="currentColor"
+  stroke-linejoin="round"
+  viewBox={viewBox}
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <title>{label}</title>
+  <defs>
+    <mask id="signature-reveal" maskUnits="userSpaceOnUse">
+      {
+        paths.map((d, i) => (
+          <path
+            class="trace"
+            d={d}
+            fill="none"
+            stroke="white"
+            stroke-linecap="round"
+            stroke-width="14"
+            pathLength="1"
+            style={`animation-delay:${i * 0.3}s`}
+            vector-effect="non-scaling-stroke"
+          />
+        ))
+      }
+    </mask>
+  </defs>
+  {
+    paths.map((d, i) => (
+      <path
+        class="trace"
+        d={d}
+        fill="none"
+        stroke-width="2"
+        pathLength="1"
+        style={`animation-delay:${i * 0.3}s`}
+        vector-effect="non-scaling-stroke"
+      />
+    ))
+  }
+  <g mask="url(#signature-reveal)"
+    >{paths.map((d) => <path d={d} fill="currentColor" />)}</g
+  >
+</svg>
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .trace {
+      stroke-dasharray: 1;
+      animation: write 1.5s ease-in-out both;
+    }
+  }
+  @keyframes write {
+    from {
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+    1% {
+      opacity: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    svg > g {
+      mask: none;
+    }
+    svg > path {
+      display: none;
+    }
+  }
+</style>

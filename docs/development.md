@@ -1,170 +1,103 @@
-# Development
+# Development and deployment
 
 ## Local setup
 
 Use Node.js 24.15 or later in the 24.x line, or another version supported by
-`engines.node`. Install the pnpm version pinned in `package.json`.
+`engines.node`. Run these commands from the repository root.
 
 ```sh
-npm install --global pnpm@12.18.0
+npm install --global pnpm@12.21.0
 pnpm install --frozen-lockfile
-cp apps/app/.env.example apps/app/.env.local
 cp apps/web/.env.example apps/web/.env.local
-cp apps/studio/.env.example apps/studio/.env.local
 cp packages/cms/.env.example packages/cms/.env.local
 ```
 
-Set `NEXT_PUBLIC_SANITY_PROJECT_ID` and `NEXT_PUBLIC_SANITY_DATASET` in the web,
-Studio, and CMS env files. Use a Sanity project you can edit and a dataset for
-published site content. Add `http://localhost:3001` as an allowed CORS origin
-with credentials for Studio sign-in. Run `pnpm dev` to start all three apps.
-The portfolio forwards local `/studio` requests to Studio on port 3333. Open
-[Sanity Studio](http://localhost:3001/studio) to publish the homepage and site
-settings. The OneDrive service runs on port 3000 and the portfolio routes
-[/files](http://localhost:3001/files) to it. Use the same Sanity project ID and
-dataset in `apps/app/.env.local` to show the published site title in the files
-header. It defaults to “Portfolio” when no title is available. [Connect a OneDrive folder](#connect-the-files-app-to-onedrive)
+Set `PUBLIC_SANITY_PROJECT_ID` and `PUBLIC_SANITY_DATASET` in both copies.
+The CMS copy is for Sanity CLI commands. Set `PUBLIC_WEB_URL` in the web copy
+to `http://localhost:3001` for local work. Add that exact origin with
+credentials enabled in the Sanity project's API CORS settings for Studio.
 
-In development, the portfolio forwards Files pages, APIs, and assets to port
-3000. On Vercel, Services routes those paths directly to the Files app.
+Run `pnpm dev` and open [the portfolio](http://localhost:3001). The same
+Astro server hosts [Studio](http://localhost:3001/studio) and
+[Files](http://localhost:3001/files). Publish site settings and a homepage in
+Studio to populate a new dataset. See [the content guide](content-and-pages.md).
 
-The Sanity project ID, dataset name, and other `NEXT_PUBLIC_*` values are
-included in browser code. Keep provider credentials and webhook secrets in
-your local env files or deployment settings. Put the optional
-`SANITY_API_READ_TOKEN` and `SANITY_REVALIDATE_SECRET` in the web environment.
-Use a read-only Viewer token for authenticated draft previews.
+## Environment
 
-See the [content editing guide](content-and-pages.md) and
-[CMS package guide](../packages/cms/README.md).
+The [web example](../apps/web/.env.example) lists all settings. Astro embeds
+`PUBLIC_*` values in the build. Use the production origin, including its
+scheme, for `PUBLIC_WEB_URL` in production. Rebuild when changing any public
+setting. Never put a token in a public variable.
 
-## Tests and build
+| Setting | Where to configure it |
+| --- | --- |
+| `PUBLIC_SANITY_PROJECT_ID`, `PUBLIC_SANITY_DATASET`, `PUBLIC_WEB_URL` | Build environment |
+| `PUBLIC_GA_MEASUREMENT_ID`, `PUBLIC_SENTRY_DSN` | Optional build settings for analytics and browser error reports |
+| `SANITY_API_READ_TOKEN` | Worker secret for Presentation previews or a private dataset. Also provide it during the build for a private dataset. Use a Viewer token. |
+| `ARCJET_KEY` | Optional Worker secret for request protection |
+| `GISCUS_REPO`, `GISCUS_REPO_ID`, `GISCUS_CATEGORY`, `GISCUS_CATEGORY_ID` | Optional runtime settings from [Giscus](https://giscus.app). Set all four to enable comments on opted-in posts. |
+| Files credentials | Follow [OneDrive setup](files.md) if using Files. Reconnect the owner account once when migrating. |
+
+For local work, keep credentials in the ignored web environment file. Wrangler
+also supports `.dev.vars` for local Worker secrets. If you use that file, put
+all local Worker bindings there. Build scripts read the shell or web env files.
+
+The Worker renders published content on request using Sanity's API CDN.
+Presentation uses a signed session, bypasses the CDN and disables caching.
+No revalidation webhook is required. The badge's static previews and portrait
+are generated at build time. Rebuild after changing the badge to refresh them.
+See [lanyard capture](../apps/web/scripts/lanyard/README.md) for local options.
+The résumé is HTML. Its PDF download compiles in a browser worker on demand
+and needs JavaScript and access to the Typst packages and fonts.
+
+## Checks and local production build
 
 ```sh
 pnpm check
 pnpm typecheck
 pnpm test
-pnpm security:check
-pnpm build:browser
+pnpm build
+pnpm --filter web exec wrangler deploy --dry-run
+pnpm --filter web start
+```
+
+Run `pnpm fix` for Biome formatting and fixes. Format Astro components with
+`pnpm --filter web exec prettier --plugin prettier-plugin-astro --write 'src/**/*.astro' '__tests__/fixtures/*.astro'`.
+Run `pnpm --filter @repo/cms typegen` after changing schemas or GROQ projections.
+
+Build at the repository root so the lanyard snapshot is prepared before Turbo
+hashes inputs. The build runs tests, generates document viewer assets, compresses
+the Typst compiler, prepares social card fonts and builds the Worker. Use the
+production preview to check the output locally.
+
+For browser coverage, install Chromium and build for the test origin. The
+Playwright suite starts the built Worker in Miniflare on port 3101. It uses
+published Sanity content and fixtures for Files, GitHub activity and a sample
+article. Drafts use a local fixture unless a real Viewer token is supplied.
+Set the four Giscus identifiers to exercise the comments widget with its
+iframe stubbed in the browser.
+
+```sh
 pnpm exec playwright install chromium
+pnpm build:browser
 pnpm test:browser
 ```
 
-Unit tests use fixtures and mocks, including the Sanity auto-tagging tests.
-`pnpm build:browser` and Playwright share the addresses in
-[`tests/fixtures/browser-servers.mjs`](../tests/fixtures/browser-servers.mjs).
-The build command sets `FILES_BROWSER_TEST_ORIGIN` to the local Files server so
-the portfolio can forward requests during the browser suite. The suite starts all
-three apps and uses a test dataset with localized pages, posts, projects, and
-résumé content.
-Some scenarios also need preview or comments configured. The suite has
-standalone fixtures for component tests such as the folder, content modules,
-and lanyard. The [badge build guide](../apps/web/scripts/lanyard/README.md)
-describes the snapshot step and the optional
-`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` setting.
+## Deploy to Cloudflare Workers
 
-`pnpm test:instant` builds and tests with the Next.js navigation testing API.
-Leave `EXPOSE_TESTING_API` unset for production deployments.
-
-## Deploy with Vercel Services
-
-1. Connect the repository to a Vercel project using the **Services** preset and
-   leave the root directory at the repository root. The root
-   [Vercel configuration](../vercel.json) builds `apps/web` as `web`,
-   `apps/app` as `files`, and `apps/studio` as `studio`.
-2. Add the portfolio domain to the project. Set `NEXT_PUBLIC_WEB_URL` to its
-   HTTPS origin in both apps.
-   Set `ENABLE_EXPERIMENTAL_COREPACK=1` to use the pinned pnpm version.
-3. Set the Sanity project ID and dataset using the existing
-   `NEXT_PUBLIC_SANITY_PROJECT_ID` and `NEXT_PUBLIC_SANITY_DATASET` variables.
-   Allow the portfolio origin in Sanity CORS with credentials. Check the
-   portfolio, a deep link under `/studio`, and Presentation on the portfolio
-   domain. Check `/files` on the portfolio domain and the redirect from the
-   files subdomain.
-4. Configure the `files.` shortcut with an HTTPS redirect to the portfolio's
-   `/files` URL at your hosting provider. Verify it on the deployed hostname.
-5. To enable draft previews, configure `SANITY_API_READ_TOKEN`. To enable the
-   publishing webhook, set `SANITY_REVALIDATE_SECRET` in both Vercel and the
-   Sanity webhook settings. [Sanity CORS settings](https://www.sanity.io/docs/content-lake/cors)
-
-To register the self-hosted Studio with Sanity Dashboard and Media Library, run
-`pnpm --filter studio exec sanity deploy --external --url https://isnackable.me/studio`
-after deploying. Use a Sanity account with permission to register the Studio
-and publish its schema. [Studio registration](https://www.sanity.io/docs/studio/deployment#register-the-studio-and-deploy-the-schema)
-
-The Files zone is available at `/files` on the generated Vercel preview URL.
-Localized pages use paths such as `/en/files/Documents`. The shared header links
-across the two Next.js zones, which load a new document when you switch apps.
-Files assets use `/files-static` and the Files APIs use `/api/files`.
-
-## Connect the files app to OneDrive
-
-Choose one folder on a personal, work, or school OneDrive for anonymous browsing and downloads.
-Keep every file under that folder suitable for public access, including the
-sample file used during setup. If an earlier deployment used folder passwords,
-move those private files outside the publish folder before clearing
-`FILES_PROTECTED_FOLDERS`. The app requires an empty or absent legacy protection
-setting before it serves files.
-
-1. Create an app registration in Microsoft Entra. For a personal OneDrive,
-   choose **Personal Microsoft accounts only**. For a work or school OneDrive,
-   choose **Accounts in this organizational directory only** and copy the
-   **Directory (tenant) ID** to `FILES_TENANT_ID`. Under **Authentication → Add
-   a platform → Web**, register `http://localhost:8765/onedrive/callback`.
-   [Register an application](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app) · [Redirect URI rules](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url)
-2. Add the Microsoft Graph **delegated** permission `Files.Read` and create a
-   client secret under **Certificates & secrets**. The owner consents to drive
-   read access. The app limits what visitors can see to the configured folder.
-   [Microsoft Graph permissions](https://learn.microsoft.com/en-us/graph/permissions-reference#filesread)
-3. Copy [the files app env example](../apps/app/.env.example) to
-   `apps/app/.env.local`. Set `FILES_BASE_DIRECTORY` to the folder path relative
-   to the owner's OneDrive root, such as `Public/Shared`. Leave
-   `FILES_TENANT_ID` empty for personal OneDrive. Set `FILES_CLIENT_ID`
-   to the application ID and `FILES_CLIENT_SECRET` to the secret's original
-   **Value**. The Upstash integration supplies `KV_REST_API_URL` and
-   `KV_REST_API_TOKEN` on Vercel. Use the same names in `apps/app/.env.local`
-   for the HTTPS endpoint and read/write token. Generate `FILES_SIGNING_SECRET`
-   with `openssl rand -base64 32`. The app uses it to encrypt the owner connection
-   saved in Redis. [Upstash Vercel integration](https://upstash.com/docs/redis/howto/vercelintegration)
-4. Run the setup command from the repository root. Replace `sample.txt` with
-   the path to an actual file under the publish folder. For example, if
-   `FILES_BASE_DIRECTORY` is `Public/Shared`, pass `sample.txt` for
-   `Public/Shared/sample.txt` or `Docs/sample.txt` for
-   `Public/Shared/Docs/sample.txt`. Sign in with the Microsoft account
-   that owns the folder. The command verifies the sample download and saves
-   the connection, including the verified download hostname.
-
-   ```sh
-   pnpm --filter app connect:onedrive "sample.txt"
-   ```
-
-5. Run `pnpm --filter app dev`, then open the file index and try the sample
-   download. If Graph uses additional content or thumbnail hosts for this
-   drive, add their exact hostnames to `FILES_CONTENT_HOSTS` as a comma-separated
-   list. [Local file index](http://localhost:3000/files)
-
-The files app uses Graph for browsing. Redis shares verified first-page
-metadata per connection. A listing is fresh for 15 seconds. A
-request in the following 15 seconds gets the cached listing immediately and
-triggers one background refresh. At 30 seconds, a listing that has yet to
-refresh must be fetched from Graph. Returning to a loaded folder shows the
-browser's cached entries while it checks for updates. Downloads, previews,
-and ZIPs verify the current path before fetching file bytes.
-Run the setup command again if the folder is moved or replaced, the signing
-secret changes, or Microsoft requires the owner to sign in again.
-[Microsoft refresh token lifecycle](https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens)
-
-### Verify file sharing before cutover
-
-Use the same connection settings and Redis credentials on a staged files host.
-Open a nested folder, test a file link and a direct link, then try previews,
-a range download, and a nested ZIP with real OneDrive files.
-For local fixture coverage after `pnpm build:browser`, run
-`pnpm test:browser tests/browser/files.spec.ts`.
-
-Use **Copy direct link** on a file preview for embeds and download tools.
-Direct links support cross-origin requests and byte ranges. **Copy links as a
-list** copies one URL per line. Use **Download folder as ZIP** or select up to
-200 entries for a streamed ZIP. The server checks for up to 5,000 entries
-across all nested levels before starting the download.
-
-See [AGENTS.md](../AGENTS.md) for workspace conventions.
+1. Configure the production build settings above. Add the HTTPS origin with
+   credentials in Sanity's CORS settings. The same origin serves `/studio`.
+2. Sign in with `pnpm --filter web exec wrangler login` or configure Cloudflare
+   credentials in CI. Review the Worker name and compatibility date in
+   [wrangler.jsonc](../apps/web/wrangler.jsonc).
+3. Run `pnpm build` and `pnpm --filter web exec wrangler deploy --dry-run`.
+   Check the bundle size against your Workers plan. The Astro adapter writes
+   Wrangler's deployment configuration and binds the generated static assets.
+4. For an actual release, run `pnpm run deploy` from the repository root.
+   This builds and deploys the Worker. Set the required runtime values in
+   Workers settings and use secrets for sensitive values. You can also set a
+   secret with `pnpm --filter web exec wrangler secret put SANITY_API_READ_TOKEN`.
+5. Test the Worker before moving traffic. Verify localized pages, a share image,
+   Studio sign-in and Presentation. If enabled, check the Files connection and
+   downloads. Attach the production domain in **Workers & Pages → Settings →
+   Domains & Routes** when ready.

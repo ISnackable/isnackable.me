@@ -1,0 +1,35 @@
+---
+import SanityImage from "@/src/components/SanityImage.astro";
+import type { SanityImageProps } from "@repo/cms/components/sanity-image";
+import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
+
+interface Props {
+  image?: SanityImageProps["image"] | null;
+  sizes: string;
+}
+
+const { image, sizes } = Astro.props;
+---
+
+<div class="content-image relative aspect-[16/10] overflow-hidden bg-muted">
+  <div class="absolute inset-0 overflow-hidden">
+    {
+      image ? (
+        <SanityImage
+          class="content-image-picture object-cover"
+          fill
+          image={image}
+          sizes={sizes}
+        />
+      ) : (
+        <div aria-hidden="true" class="project-placeholder">
+          <span>{"</>"}</span>
+        </div>
+      )
+    }
+  </div>
+  <span aria-hidden="true" class="content-image-arrow">
+    <ArrowUpRightIcon class="arrow-out size-5" />
+    <ArrowUpRightIcon class="arrow-in size-5" />
+  </span>
+</div>

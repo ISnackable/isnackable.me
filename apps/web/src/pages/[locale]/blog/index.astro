@@ -1,0 +1,77 @@
+---
+import { blog, pages, postsPerPage } from "@repo/cms";
+import { contentText } from "@repo/cms/content/text";
+import JsonLd from "@/src/components/JsonLd.astro";
+import { blogHref, parseBlogFilters } from "@/lib/blog-discovery";
+import BlogCard from "@/src/components/blog/BlogCard.astro";
+import BlogPagination from "@/src/components/blog/BlogPagination.astro";
+import BlogFiltersForm from "@/src/components/blog/BlogFiltersForm.astro";
+import ContentEmpty from "@/src/components/ContentEmpty.astro";
+import Layout from "@/src/layouts/Layout.astro";
+
+const { locale, dictionary } = Astro.locals;
+const { content, blog: copy } = dictionary.web;
+const filters = parseBlogFilters(Astro.url.searchParams);
+const [page, { posts, tags, total }] = await Promise.all([
+  pages.get("blog", locale),
+  blog.getIndex(locale, filters),
+]);
+const pageCount = Math.max(1, Math.ceil(total / postsPerPage));
+if (filters.page > pageCount) {
+  return Astro.redirect(blogHref(locale, { ...filters, page: pageCount }));
+}
+const filtered = filters.q || filters.tag;
+---
+
+<Layout locale={locale} route={{ kind: "blog" }}>
+  <JsonLd code={{ "@type": "Blog", "@context": "https://schema.org" }} />
+  <main class="portfolio-content site-shell content-page">
+    <header class="page-heading">
+      <p class="section-label">{content.writingLabel}</p>
+      <h1>{contentText(page?.title) || copy.meta.title}</h1>
+      {
+        contentText(page?.description) && (
+          <p class="page-description">{page?.description}</p>
+        )
+      }
+    </header>
+    <div class="flex min-w-0 flex-col gap-6">
+      <BlogFiltersForm
+        copy={copy.discovery}
+        filters={filters}
+        locale={locale}
+        tags={tags.filter((tag): tag is string => Boolean(tag))}
+      />
+      <p class="text-muted-foreground text-sm" role="status">
+        {copy.discovery.results.replace("{count}", String(total))}
+      </p>
+      {
+        posts.length ? (
+          <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {posts.map((post) => (
+              <BlogCard
+                copy={content}
+                headingLevel={2}
+                locale={locale}
+                post={post}
+              />
+            ))}
+          </div>
+        ) : (
+          <ContentEmpty
+            description={
+              filtered ? copy.discovery.noResultsBody : content.writingEmptyBody
+            }
+            title={filtered ? copy.discovery.noResults : content.writingEmpty}
+          />
+        )
+      }
+      <BlogPagination
+        copy={copy.discovery}
+        filters={filters}
+        locale={locale}
+        pageCount={pageCount}
+      />
+    </div>
+  </main>
+</Layout>

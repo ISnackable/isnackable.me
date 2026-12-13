@@ -1,3 +1,4 @@
+import type { FileDetails } from "@files/lib/files/types";
 import { siteConfig } from "@repo/config/site";
 import { formatFileSize } from "@repo/design-system/components/extend/file-format";
 import {
@@ -15,9 +16,7 @@ import {
   HardDriveIcon,
   type LucideIcon,
 } from "lucide-react";
-import Image from "next/image";
 import { type ReactNode, useMemo } from "react";
-import type { FileDetails } from "@/lib/files/types";
 
 function FileProperty({
   children,
@@ -72,14 +71,13 @@ export function FileDetailsFallback({
   return (
     <Card className="grid min-h-56 gap-0 py-0 sm:grid-cols-[minmax(10rem,1fr)_minmax(0,3fr)]">
       <div className="grid min-h-32 place-items-center bg-(--brand-soft) sm:min-h-56">
-        <Image
+        <img
           alt=""
           className="size-28 sm:size-48"
           fetchPriority="high"
           height={384}
           loading="eager"
           src={`${siteConfig.files.assetPrefix}/file-details.webp`}
-          unoptimized
           width={384}
         />
       </div>

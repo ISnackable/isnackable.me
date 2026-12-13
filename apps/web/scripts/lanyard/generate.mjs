@@ -14,7 +14,6 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import nextEnv from "@next/env";
 import chromium from "@sparticuz/chromium";
 import { chromium as playwright } from "playwright-core";
 import sharp from "sharp";
@@ -53,11 +52,10 @@ async function packageVersion(name) {
 }
 const appRoot = fileURLToPath(new URL("../../", import.meta.url));
 const require = createRequire(import.meta.url);
-nextEnv.loadEnvConfig(appRoot, false);
 const smoke = process.argv.includes("--smoke");
 const manifestRoot = path.join(
   appRoot,
-  smoke ? ".next/cache/lanyard-smoke" : "generated/lanyard"
+  smoke ? ".cache/lanyard-smoke" : "generated/lanyard"
 );
 const assetRoot = smoke
   ? path.join(manifestRoot, "assets")
@@ -97,10 +95,7 @@ try {
   await build({
     ...options,
     entry: {
-      preset: path.join(
-        appRoot,
-        "app/(main)/[locale]/(home)/components/lanyard-preview.ts"
-      ),
+      preset: path.join(appRoot, "src/components/home/lanyard-preview.ts"),
     },
   });
   const {
@@ -108,7 +103,7 @@ try {
     LANYARD_PREVIEW_VERSION,
     LANYARD_PREVIEW_SIZES,
   } = require(path.join(staging, "preset.cjs"));
-  const portrait = smoke
+  const smokePortrait = smoke
     ? `data:image/png;base64,${(
         await sharp({
           create: { width: 16, height: 16, channels: 4, background: "#bfa5ff" },
@@ -123,7 +118,7 @@ try {
           {
             key: "smoke",
             locale: "ja",
-            portrait,
+            portrait: smokePortrait,
             dictionary: {
               badgeProfile: {
                 name: "Capture 検証 测试",
@@ -156,9 +151,9 @@ try {
   const sourceFiles = [
     "scripts/lanyard/generate.mjs",
     "scripts/lanyard-capture.ts",
-    "app/(main)/[locale]/(home)/components/lanyard-renderer.ts",
-    "app/(main)/[locale]/(home)/components/lanyard-content.ts",
-    "app/(main)/[locale]/(home)/components/lanyard-preview.ts",
+    "src/components/home/lanyard-renderer.ts",
+    "src/components/home/lanyard-content.ts",
+    "src/components/home/lanyard-preview.ts",
   ];
   const modules = [
     "three",
@@ -181,7 +176,7 @@ try {
   });
   const cachedDirectory = path.join(
     appRoot,
-    ".next/cache/lanyard-previews",
+    ".cache/lanyard-previews",
     captureKey
   );
   let manifest = { version: LANYARD_PREVIEW_VERSION, captureKey, previews: {} };
@@ -211,12 +206,34 @@ try {
         path.dirname(require.resolve(`@fontsource/${font}/package.json`)),
       ])
     );
-    const portraits = new Map(
-      uniqueInputs
-        .filter((input) => input.portrait)
-        .map((input) => [input.key, input.portrait])
-    );
-    const portraitBytes = new Map();
+    // Download shared artwork once. Keep capture local and surface CDN errors
+    // before starting Chromium, where an HTTP error becomes a failed decode.
+    const portraits = new Map();
+    const portraitAssets = new Map();
+    for (const { portrait } of uniqueInputs) {
+      if (!portrait || portraits.has(portrait)) {
+        continue;
+      }
+      const image = await fetch(portrait, {
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!image.ok) {
+        throw new Error(`Portrait download failed (${image.status})`);
+      }
+      const mime = image.headers.get("content-type") || "image/png";
+      const bytes = Buffer.from(await image.arrayBuffer());
+      // Serve the same public portrait from the Worker so WebGL does not
+      // depend on a cross-origin image fetch during the first interaction.
+      const name = `portrait-${fingerprint(portrait).slice(0, 16)}.webp`;
+      await sharp(bytes)
+        .webp({ lossless: true })
+        .toFile(path.join(output, name));
+      portraitAssets.set(portrait, `/assets/lanyard/generated/${name}`);
+      portraits.set(
+        portrait,
+        `data:${mime};base64,${bytes.toString("base64")}`
+      );
+    }
     server = createServer(async (request, response) => {
       try {
         const url = new URL(request.url, "http://localhost");
@@ -233,24 +250,6 @@ try {
           response.end(
             await readFile(path.join(fonts.get(name), "files", filename))
           );
-          return;
-        }
-        if (kind === "portrait" && portraits.has(name)) {
-          if (!portraitBytes.has(name)) {
-            const image = await fetch(portraits.get(name), {
-              signal: AbortSignal.timeout(15_000),
-            });
-            if (!image.ok) {
-              throw new Error(`Portrait download failed (${image.status})`);
-            }
-            portraitBytes.set(name, {
-              type: image.headers.get("content-type"),
-              bytes: Buffer.from(await image.arrayBuffer()),
-            });
-          }
-          const image = portraitBytes.get(name);
-          response.setHeader("Content-Type", image.type || "image/png");
-          response.end(image.bytes);
           return;
         }
         response.writeHead(404).end();
@@ -312,6 +311,7 @@ try {
     for (const input of uniqueInputs) {
       const preview = {
         contentKey: input.key,
+        portrait: portraitAssets.get(input.portrait),
         desktop: { light: {}, dark: {} },
         mobile: { light: {}, dark: {} },
       };
@@ -367,9 +367,7 @@ try {
                 {
                   configuration: {
                     dictionary: input.dictionary,
-                    avatarUrl: input.portrait
-                      ? `${origin}/portrait/${input.key}`
-                      : undefined,
+                    avatarUrl: portraits.get(input.portrait),
                     fov: LANYARD_HERO_FOV,
                     isDark: theme === "dark",
                     reducedMotion: pose === "rest",

@@ -1,3 +1,4 @@
+import { browseHref } from "@files/lib/files/paths";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -10,7 +11,6 @@ import type { FilesMessages } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
 import { HouseIcon } from "lucide-react";
 import { Fragment } from "react";
-import { browseHref } from "@/lib/files/paths";
 import { BrowseLink } from "./browse-link";
 
 export function FileLocation({

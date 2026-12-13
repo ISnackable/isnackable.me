@@ -1,8 +1,12 @@
+import {
+  browseHref,
+  filesApiHref,
+  readBrowsePath,
+} from "@files/lib/files/paths";
+import { markdownImageOrigins, previewType } from "@files/lib/files/preview";
 import type { Locale } from "@repo/internationalization/locales";
 import createDOMPurify, { type Config } from "dompurify";
 import { marked } from "marked";
-import { browseHref, filesApiHref, readBrowsePath } from "@/lib/files/paths";
-import { markdownImageOrigins, previewType } from "@/lib/files/preview";
 
 const markdownOrigin = "https://relative.invalid";
 const linkProtocols = ["http:", "https:", "mailto:"];

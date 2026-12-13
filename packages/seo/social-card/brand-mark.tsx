@@ -24,7 +24,6 @@ export const BrandMark = ({
 }: BrandMarkProps) =>
   src ? (
     // Satori can paint `alt` text onto the image, so it stays empty.
-    // biome-ignore lint/performance/noImgElement: Satori renders this image directly.
     <img
       alt=""
       height={size}

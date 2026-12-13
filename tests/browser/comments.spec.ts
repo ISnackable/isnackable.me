@@ -1,6 +1,6 @@
-import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { getGiscusConfig } from "../../packages/comments/config";
+import { enterPreview } from "../fixtures/preview.mjs";
 import { openContentPage } from "./content-page";
 
 test("configured comments follow the theme and stay out of draft previews", async ({
@@ -14,7 +14,7 @@ test("configured comments follow the theme and stay out of draft previews", asyn
       GISCUS_CATEGORY: process.env.GISCUS_CATEGORY,
       GISCUS_CATEGORY_ID: process.env.GISCUS_CATEGORY_ID,
     }),
-    "Run with the four GISCUS_* identifiers configured at build and start time."
+    "Run with the four GISCUS_* identifiers configured at test time."
   );
   // Exercise the real widget while keeping this regression test off GitHub.
   await page.route("https://giscus.app/**", (route) =>
@@ -28,13 +28,7 @@ test("configured comments follow the theme and stay out of draft previews", asyn
       localStorage.setItem("theme", "light");
     }
   });
-  await openContentPage(page, "/en/blog");
-  const article = page.locator('main a[href^="/en/blog/"]').first();
-  test.skip(
-    (await article.count()) === 0,
-    "Publish a post to verify comments."
-  );
-  await article.click();
+  await openContentPage(page, "/en/blog/test-module-fixture");
   const widget = page.locator("giscus-widget");
   await expect(widget).toBeAttached();
   await expect(widget).toHaveAttribute("mapping", "specific");
@@ -48,24 +42,7 @@ test("configured comments follow the theme and stay out of draft previews", asyn
   await page.reload();
   await expect(widget).toHaveAttribute("term", term as string);
 
-  const preview = JSON.parse(
-    await readFile(
-      new URL(
-        "../../apps/web/.next/server/preview-props.json",
-        import.meta.url
-      ),
-      "utf8"
-    )
-  );
-  await page.context().addCookies([
-    {
-      name: "__prerender_bypass",
-      value: preview.previewModeId,
-      url: baseURL,
-      httpOnly: true,
-      sameSite: "Lax",
-    },
-  ]);
+  await enterPreview(page, baseURL);
   await page.reload();
   await expect(
     page.getByRole("link", { name: "Disable Draft Mode" })

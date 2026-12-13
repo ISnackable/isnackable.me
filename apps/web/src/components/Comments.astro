@@ -1,0 +1,40 @@
+---
+import { type GiscusConfig, giscusLanguage } from "@repo/comments/config";
+interface Props {
+  config: GiscusConfig;
+  term: string;
+  locale: string;
+}
+const { config, term, locale } = Astro.props;
+---
+
+<giscus-widget
+  repo={config.repo}
+  repoid={config.repoId}
+  category={config.category}
+  categoryid={config.categoryId}
+  emitmetadata="0"
+  inputposition="top"
+  lang={giscusLanguage(locale)}
+  loading="lazy"
+  mapping="specific"
+  reactionsenabled="1"
+  strict="1"
+  term={term}></giscus-widget>
+<script>
+  const widget = document.querySelector("giscus-widget");
+  if (widget) {
+    const root = document.documentElement;
+    const update = () =>
+      widget.setAttribute(
+        "theme",
+        root.classList.contains("dark") ? "dark" : "light",
+      );
+    update();
+    new MutationObserver(update).observe(root, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    import("giscus");
+  }
+</script>

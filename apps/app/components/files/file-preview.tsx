@@ -1,12 +1,12 @@
+import { filesApiHref } from "@files/lib/files/paths";
+import { canPreview, previewType } from "@files/lib/files/preview";
+import type { FileDetails } from "@files/lib/files/types";
 import { formatFileSize } from "@repo/design-system/components/extend/file-format";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import type { FilesMessages } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
 import { DownloadIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { filesApiHref } from "@/lib/files/paths";
-import { canPreview, previewType } from "@/lib/files/preview";
-import type { FileDetails } from "@/lib/files/types";
 import { FileDetailsFallback } from "./file-details";
 import { ShareButton } from "./share-button";
 import { FileTextPreview } from "./text-preview";

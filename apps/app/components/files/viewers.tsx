@@ -1,40 +1,40 @@
-"use client";
-
+import type { DocumentFormat } from "@files/lib/files/preview";
 import { siteConfig } from "@repo/config/site";
 import { useTheme } from "@repo/design-system/client";
 import { Skeleton } from "@repo/design-system/components/ui/skeleton";
-import dynamic from "next/dynamic";
-import { Component, type ReactNode, useState } from "react";
-import type { DocumentFormat } from "@/lib/files/preview";
+import { Component, lazy, type ReactNode, Suspense, useState } from "react";
 
-const PdfViewer = dynamic(
-  () =>
-    import("@repo/design-system/components/extend/pdf-viewer").then(
-      (module) => module.PDFViewer
-    ),
-  { ssr: false }
-);
-const WordViewer = dynamic(
-  () =>
-    import("@repo/design-system/components/extend/docx-viewer").then(
-      (module) => module.DocxViewerPreview
-    ),
-  { ssr: false }
-);
-const ExcelViewer = dynamic(
-  () =>
-    import("@repo/design-system/components/extend/xlsx-viewer").then(
-      (module) => module.XlsxViewerPreview
-    ),
-  { ssr: false }
-);
-const PowerPointViewer = dynamic(
-  () =>
-    import("@repo/design-system/components/extend/pptx-viewer").then(
-      (module) => module.PptxViewerPreview
-    ),
-  { ssr: false }
-);
+// Viewers are only mounted after the browser loads the listing.
+const PdfViewer = import.meta.env.SSR
+  ? () => null
+  : lazy(() =>
+      import("@repo/design-system/components/extend/pdf-viewer").then(
+        (module) => ({
+          default: module.PDFViewer,
+        })
+      )
+    );
+const WordViewer = import.meta.env.SSR
+  ? () => null
+  : lazy(() =>
+      import("@repo/design-system/components/extend/docx-viewer").then(
+        (module) => ({ default: module.DocxViewerPreview })
+      )
+    );
+const ExcelViewer = import.meta.env.SSR
+  ? () => null
+  : lazy(() =>
+      import("@repo/design-system/components/extend/xlsx-viewer").then(
+        (module) => ({ default: module.XlsxViewerPreview })
+      )
+    );
+const PowerPointViewer = import.meta.env.SSR
+  ? () => null
+  : lazy(() =>
+      import("@repo/design-system/components/extend/pptx-viewer").then(
+        (module) => ({ default: module.PptxViewerPreview })
+      )
+    );
 
 // biome-ignore lint/style/useReactFunctionComponents: React error boundaries require a class.
 class ViewerBoundary extends Component<
@@ -106,7 +106,7 @@ export function DocumentViewer({
           aria-hidden
           className="absolute inset-0 -z-10 rounded-none motion-reduce:animate-none"
         />
-        {viewer}
+        <Suspense fallback={null}>{viewer}</Suspense>
       </section>
     </ViewerBoundary>
   );
@@ -131,7 +131,7 @@ export function MediaViewer({
   if (kind === "image") {
     return (
       <div className="grid min-h-56 place-items-center rounded-xl border bg-muted p-3 sm:p-6">
-        {/* biome-ignore lint/performance/noImgElement lint/correctness/useImageSize lint/a11y/noNoninteractiveElementInteractions: Dimensions are unavailable and onError provides a fallback for the authenticated image. */}
+        {/* biome-ignore lint/correctness/useImageSize lint/a11y/noNoninteractiveElementInteractions: Dimensions are unavailable and onError provides a fallback for the authenticated image. */}
         <img
           alt={name}
           className="max-h-[75svh] max-w-full object-contain"

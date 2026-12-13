@@ -1,16 +1,32 @@
+// @vitest-environment jsdom
 import { pageRoutes } from "@repo/cms/content/pages";
 import { evaluate, parse } from "groq-js";
 import { beforeEach, expect, test, vi } from "vitest";
-import createSitemap from "../app/sitemap";
+import { GET } from "../src/pages/sitemap.xml";
 
 const { cachedSanity } = vi.hoisted(() => ({ cachedSanity: vi.fn() }));
 vi.mock("@repo/cms/keys", () => ({
-  keys: () => ({ NEXT_PUBLIC_SANITY_PROJECT_ID: "example" }),
+  keys: () => ({ PUBLIC_SANITY_PROJECT_ID: "example" }),
 }));
 vi.mock("@repo/cms/live", () => ({ cachedSanity }));
-vi.mock("@/env", () => ({
-  env: { NEXT_PUBLIC_WEB_URL: "https://example.com" },
-}));
+vi.mock("@/lib/site-url", () => ({ siteUrl: new URL("https://example.com") }));
+
+async function createSitemap() {
+  const response = await GET();
+  expect(response.headers.get("content-type")).toContain("application/xml");
+  const document = new DOMParser().parseFromString(
+    await response.text(),
+    "application/xml"
+  );
+  expect(document.documentElement.localName).toBe("urlset");
+  return Array.from(document.querySelectorAll("url"), (element) => {
+    const lastModified = element.querySelector("lastmod")?.textContent;
+    return {
+      url: element.querySelector("loc")?.textContent,
+      lastModified: lastModified ? new Date(lastModified) : undefined,
+    };
+  });
+}
 
 let dataset: Record<string, unknown>[];
 
@@ -37,7 +53,6 @@ test("an empty CMS retains static routes without inventing modification dates", 
     expect.objectContaining({
       perspective: "published",
       stega: false,
-      tags: expect.arrayContaining(["page"]),
     })
   );
 });
@@ -124,5 +139,13 @@ test("legacy duplicate pages use the same earliest document as public metadata",
   ];
   expect((await createSitemap()).map((entry) => entry.url)).toContain(
     "https://example.com/en"
+  );
+});
+
+test("sitemap encodes non-ASCII and XML-sensitive characters in slugs", async () => {
+  dataset = [{ _type: "post", slug: { current: "夏 & 秋" }, language: "ja" }];
+  const entries = await createSitemap();
+  expect(entries.map((entry) => entry.url)).toContain(
+    "https://example.com/ja/blog/%E5%A4%8F%20%26%20%E7%A7%8B"
   );
 });

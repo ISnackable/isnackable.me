@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { expect, type Page, test } from "@playwright/test";
-import { filesOrigin as origin } from "../fixtures/browser-servers.mjs";
+import { webOrigin as origin } from "../fixtures/browser-servers.mjs";
 
 const file = (path: string, endpoint = "content") =>
   `${origin}/api/files/${endpoint}?${new URLSearchParams({ path })}`;
@@ -10,8 +10,8 @@ const downloads = /attachment/;
 const privateCache = /no-store/;
 const japanese = /日本語/;
 const guide = "Guide.txt";
-const portfolioHome = /^https?:\/\/.+\/en$/;
-const portfolioBlog = /^https?:\/\/.+\/en\/blog$/;
+const portfolioHome = "/en";
+const portfolioBlog = "/en/blog";
 const zipStart = 0x04_03_4b_50;
 const zipEnd = 0x06_05_4b_50;
 const photoPreview = /\/api\/files\/content\?.*preview=1/;
@@ -37,7 +37,7 @@ function expectArchive(bytes: Buffer, ...entries: string[]) {
   }
 }
 
-test("the shared header navigates between zones on the portfolio origin", async ({
+test("the shared header navigates to Files on the portfolio origin", async ({
   isMobile,
   page,
 }) => {
@@ -136,7 +136,7 @@ test("browse, page forward, follow a file link and return to the folder", async 
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(origin);
+  await page.goto(`${origin}/files`);
   await expect(page).toHaveURL(`${origin}/en/files`);
   const homeCrumb = locationCrumb(page, "All files");
   await expect(homeCrumb.locator("svg")).toBeVisible();
@@ -721,8 +721,7 @@ test("a directly opened folder starts loading before JavaScript hydrates", async
   });
   await page.route(
     (url) =>
-      url.pathname.startsWith("/files-static/_next/static/") &&
-      url.pathname.endsWith(".js"),
+      url.pathname.startsWith("/_astro/") && url.pathname.endsWith(".js"),
     async (route) => {
       await release.promise;
       await route.continue();
@@ -804,7 +803,7 @@ test("an expired continuation restarts the folder listing", async ({
     }
   );
 
-  await page.goto(origin);
+  await page.goto(`${origin}/files`);
   const more = page.getByRole("button", { name: "Load more" });
   await more.click();
   await expect.poll(() => restarted).toBe(true);
@@ -884,7 +883,7 @@ test("returning focus refreshes the visible folder", async ({ page }) => {
   await expect(directoryLink(page, name)).toBeVisible();
 });
 
-test("the files host enforces a production CSP and loads its PDF engine locally", async ({
+test("the Files page enforces a production CSP and loads its PDF engine locally", async ({
   page,
 }) => {
   const response = await page.goto(`${origin}/en/files/Documents/sample.pdf`);
@@ -959,12 +958,12 @@ test("Word and PowerPoint preview documents open read-only", async ({
   await expect(locationCrumb(page, "sample.docx")).toBeVisible();
   await expect(
     page.getByText("OneDrive sample document", { exact: true })
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
   await page.goto(`${origin}/en/files/Documents/sample.pptx`);
   await expect(locationCrumb(page, "sample.pptx")).toBeVisible();
   await expect(
     page.getByText("Presentation fixture content", { exact: true })
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
   const toggle = page.getByRole("button", { name: "Toggle thumbnails" });
   const sidebar = page.locator("[data-document-thumbnail-sidebar]");
   const thumbnails = sidebar.getByRole("listbox");

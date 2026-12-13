@@ -1,43 +1,38 @@
-import { createRequire } from "node:module";
+/// <reference types="vitest/config" />
 import path from "node:path";
-import { defineConfig } from "vitest/config";
+import react from "@astrojs/react";
+import sanity, { sanityImageService } from "@sanity/astro";
+import { getViteConfig } from "astro/config";
 
-const require = createRequire(import.meta.url);
-const resolvePackageDependency = (dependency: string, packageName: string) =>
-  require.resolve(dependency, {
-    paths: [path.resolve(import.meta.dirname, `../../packages/${packageName}`)],
-  });
-
-export default defineConfig({
-  oxc: {
-    jsx: { runtime: "automatic" },
-  },
-  test: {
-    environment: "node",
-    include: ["__tests__/**/*.test.ts"],
-    server: {
-      deps: {
-        // The Sanity image entry relies on bundler resolution for next/image.
-        inline: ["next-intl", /\/next-sanity\/dist\/image\//],
+export default getViteConfig(
+  {
+    oxc: { jsx: { runtime: "automatic" } },
+    test: {
+      environment: "node",
+      include: ["__tests__/**/*.test.ts"],
+    },
+    resolve: {
+      alias: {
+        "@sentry/browser": path.resolve(
+          import.meta.dirname,
+          "../../packages/observability/node_modules/@sentry/browser"
+        ),
+        "@": path.resolve(import.meta.dirname, "./"),
+        "@files": path.resolve(import.meta.dirname, "../app"),
+        "@repo": path.resolve(import.meta.dirname, "../../packages"),
       },
     },
   },
-  resolve: {
-    alias: {
-      "@myriaddreamin/typst.ts/options.init": resolvePackageDependency(
-        "@myriaddreamin/typst.ts/options.init",
-        "typst"
-      ),
-      "@myriaddreamin/typst.ts": resolvePackageDependency(
-        "@myriaddreamin/typst.ts",
-        "typst"
-      ),
-      "server-only": path.resolve(
-        import.meta.dirname,
-        "__tests__/fixtures/server-only.ts"
-      ),
-      "@": path.resolve(import.meta.dirname, "./"),
-      "@repo": path.resolve(import.meta.dirname, "../../packages"),
-    },
-  },
-});
+  {
+    configFile: false,
+    image: { service: sanityImageService(), domains: ["cdn.sanity.io"] },
+    integrations: [
+      sanity({
+        projectId: "example",
+        dataset: "production",
+        apiVersion: "2026-06-21",
+      }),
+      react(),
+    ],
+  }
+);

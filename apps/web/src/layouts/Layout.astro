@@ -1,0 +1,51 @@
+---
+import "../styles.css";
+import Analytics from "../components/Analytics.astro";
+import { settings } from "@repo/cms";
+import { resolveSiteSettings } from "@repo/cms/content/site";
+import { fonts } from "@repo/design-system/lib/fonts";
+import type { Locale } from "@repo/internationalization";
+import type { SeoRoute } from "@/lib/metadata";
+import Head from "../components/Head.astro";
+import SiteHead from "../components/SiteHead.astro";
+import PortfolioHeader from "../components/PortfolioHeader.astro";
+import Footer from "../components/Footer.astro";
+import { DraftTools } from "../components/draft-tools";
+
+interface Props {
+  locale: Locale;
+  route?: SeoRoute;
+}
+const { locale, route } = Astro.props;
+const { dictionary, draft } = Astro.locals;
+const site = resolveSiteSettings(await settings.get());
+const analytics = import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
+---
+
+<!doctype html>
+<html class:list={[fonts, "scroll-smooth"]} lang={locale}>
+  <head>
+    <SiteHead />
+    {
+      route ? (
+        <Head route={route} locale={locale} />
+      ) : (
+        <>
+          <title>{dictionary.web.errors.notFoundTitle}</title>
+          <meta name="robots" content="noindex" />
+        </>
+      )
+    }
+    {analytics && !draft && <Analytics analytics={analytics} />}
+    <script>
+      import { initializeSentry } from "@repo/observability/client";
+      initializeSentry(import.meta.env.PUBLIC_SENTRY_DSN);
+    </script>
+  </head>
+  <body class="portfolio-theme">
+    <PortfolioHeader siteName={site.name} />
+    <slot />
+    <Footer locale={locale} dictionary={dictionary} />
+    {draft && <DraftTools client:only="react" />}
+  </body>
+</html>

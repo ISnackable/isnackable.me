@@ -1,18 +1,18 @@
 // @vitest-environment node
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
 import {
   type OneDriveConnection,
   openPublishedDrive,
   saveDriveConnection,
-} from "@/lib/files/connection";
+} from "@files/lib/files/connection";
 import {
   fetchGraphContent,
   getGraphItem,
   getOwnerDrive,
-} from "@/lib/files/graph";
+} from "@files/lib/files/graph";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   accessToken,
-  accountId,
   clientId,
   filesTokenCache,
   refreshToken,
@@ -58,7 +58,6 @@ const contentHost = "content.fixture.test";
 const tokenEndpoint =
   "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/oauth2/v2.0/token";
 const connection = {
-  accountId,
   connectionId: "760779e6-ee5d-4149-9c24-d896ca371113",
   contentHost,
   driveId: "personal-drive",
@@ -66,9 +65,8 @@ const connection = {
   rootPath: ["Public"],
 };
 
-vi.mock("server-only", () => ({}));
-vi.mock("@/env", () => ({ env: config }));
-vi.mock("@/lib/files/redis", () => ({ requireFilesRedis: () => redis }));
+vi.mock("@files/env", () => ({ env: config }));
+vi.mock("@files/lib/files/redis", () => ({ requireFilesRedis: () => redis }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -82,12 +80,8 @@ afterEach(() => {
 });
 
 function refreshedResponse(token: string) {
-  const [uid, utid] = accountId.split(".");
   return Response.json({
     access_token: token,
-    client_info: Buffer.from(JSON.stringify({ uid, utid })).toString(
-      "base64url"
-    ),
     expires_in: 3600,
     refresh_token: "rotated-fixture-refresh-token",
     scope: "https://graph.microsoft.com/Files.Read",
@@ -96,7 +90,7 @@ function refreshedResponse(token: string) {
 }
 
 function record(tokenCache = filesTokenCache()): OneDriveConnection {
-  return { ...connection, tokenCache };
+  return { ...connection, ...tokenCache };
 }
 
 test("cached credentials and the published folder are saved together and read without contacting Microsoft", async () => {
@@ -124,7 +118,7 @@ test("the folder path isolates the encrypted connection", async () => {
   config.FILES_BASE_DIRECTORY = "Another folder";
   vi.resetModules();
   try {
-    const shifted = await import("@/lib/files/connection");
+    const shifted = await import("@files/lib/files/connection");
     await expect(shifted.openPublishedDrive()).rejects.toThrow("unconfigured");
     expect(network).not.toHaveBeenCalled();
   } finally {
@@ -138,11 +132,10 @@ test("a work account uses its tenant and a separate saved connection", async () 
   config.FILES_TENANT_ID = tenantId;
   vi.resetModules();
   try {
-    const work = await import("@/lib/files/connection");
+    const work = await import("@files/lib/files/connection");
     await expect(work.openPublishedDrive()).rejects.toThrow("unconfigured");
     await work.saveDriveConnection({
-      ...record(filesTokenCache("work-token", 3600, tenantId)),
-      accountId: `${accountId.split(".")[0]}.${tenantId}`,
+      ...record(filesTokenCache("work-token")),
       driveId: "b!work-drive",
     });
     const drive = await work.openPublishedDrive();
@@ -167,7 +160,7 @@ test("legacy folder protection requires an explicit change before publishing", a
   config.FILES_PROTECTED_FOLDERS = '{"private":"fixture-hash"}';
   vi.resetModules();
   try {
-    const { getSettings } = await import("@/lib/files/settings");
+    const { getSettings } = await import("@files/lib/files/settings");
     expect(() => getSettings()).toThrow("unconfigured");
   } finally {
     config.FILES_PROTECTED_FOLDERS = "{}";

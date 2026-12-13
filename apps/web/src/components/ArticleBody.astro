@@ -1,0 +1,76 @@
+---
+import type { TypedObject as PortableTextNode } from "@portabletext/types";
+import SanityImage from "@/src/components/SanityImage.astro";
+import type { SanityImageProps } from "@repo/cms/components/sanity-image";
+import RichText from "./RichText.astro";
+
+interface Props {
+  content: PortableTextNode[];
+  description?: string | null;
+  image?: SanityImageProps["image"] | null;
+  title: string;
+  variant?: "article" | "project";
+}
+
+const { content, description, image, title, variant } = Astro.props;
+const isProject = variant === "project";
+---
+
+<article class="flex min-w-0 flex-col gap-8 sm:gap-10">
+  <header
+    class:list={[
+      "flex min-w-0 flex-col gap-5 text-lg [overflow-wrap:anywhere]",
+      !isProject && "article-measure",
+    ]}
+  >
+    <h1
+      class:list={[
+        "scroll-mt-24 text-balance font-semibold leading-tight tracking-tight",
+        isProject
+          ? "max-w-4xl text-4xl sm:text-5xl lg:text-6xl"
+          : "text-3xl sm:text-4xl lg:text-5xl",
+      ]}
+    >
+      {title}
+    </h1>
+    {
+      description && (
+        <p
+          class:list={[
+            "text-pretty text-muted-foreground text-lg leading-relaxed sm:text-xl",
+            isProject && "max-w-2xl",
+          ]}
+        >
+          {description}
+        </p>
+      )
+    }
+    <slot />
+  </header>
+  {
+    image && (
+      <div
+        class:list={[
+          "relative aspect-[16/9] overflow-hidden bg-muted/40",
+          isProject && "rounded-xl",
+        ]}
+      >
+        <SanityImage
+          class="object-contain"
+          fetchpriority="high"
+          fill
+          image={image}
+          loading="eager"
+          sizes={
+            isProject
+              ? "(min-width: 1152px) 1100px, 100vw"
+              : "(min-width: 1024px) 832px, (min-width: 768px) 768px, 100vw"
+          }
+        />
+      </div>
+    )
+  }
+  <div class="article-measure typeset typeset-article" data-article-body>
+    <RichText value={content} />
+  </div>
+</article>

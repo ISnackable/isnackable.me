@@ -7,15 +7,8 @@
     "translate": "npx -y languine@latest translate",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false"
   },
-  "dependencies": {
-    "next-intl": "^4.15.3",
-    "server-only": "^0.0.1"
-  },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
-    "@types/node": "26.6.6",
-    "@types/react": "19.3.0",
-    "@types/react-dom": "19.3.0",
-    "next": "16.4.6"
+    "@types/node": "26.6.6"
   }
 }

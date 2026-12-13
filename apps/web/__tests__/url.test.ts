@@ -1,11 +1,12 @@
-import { siteConfig } from "@repo/config/site";
-import { getBaseUrl } from "@repo/config/url";
+import { filesHref, getBaseUrl } from "@repo/config/url";
 import { locales } from "@repo/internationalization/locales";
-import { expect, test } from "vitest";
-import deployment from "../../../vercel.json";
+import { expect, test, vi } from "vitest";
+import { GET } from "../src/pages/robots.txt";
+
+vi.mock("@/lib/site-url", () => ({ siteUrl: new URL("https://example.com") }));
 
 test.each([
-  ["example.vercel.app", "https://example.vercel.app/"],
+  ["example.workers.dev", "https://example.workers.dev/"],
   ["https://example.com", "https://example.com/"],
   ["http://localhost:3001", "http://localhost:3001/"],
   [undefined, "http://localhost:3001/"],
@@ -13,23 +14,14 @@ test.each([
   expect(getBaseUrl(input).href).toBe(expected);
 });
 
-test("uses the application-specific public URL when no Vercel URL is set", () => {
-  expect(getBaseUrl(undefined, "http://localhost:3000").href).toBe(
-    "http://localhost:3000/"
-  );
-});
-
-test("routes the public Files paths and supported locales to the Files service", () => {
-  const routes = deployment.rewrites
-    .filter((rewrite) => rewrite.destination.service === "files")
-    .map((rewrite) => rewrite.source);
-  const { path, assetPrefix } = siteConfig.files;
-  expect(routes).toEqual(
-    expect.arrayContaining([
-      `${path}/:path*`,
-      `/:locale(${locales.join("|")})${path}/:path*`,
-      `${assetPrefix}/:path*`,
-      "/api/files/:path*",
-    ])
-  );
+test("robots excludes private routes and points to the public sitemap", async () => {
+  const directives = (await GET().text()).split("\n");
+  expect(directives).toContain("Sitemap: https://example.com/sitemap.xml");
+  for (const path of ["/api/", "/studio", "/files", "/resume/pdf"]) {
+    expect(directives).toContain(`Disallow: ${path}`);
+  }
+  for (const locale of locales) {
+    expect(directives).toContain(`Disallow: ${filesHref(locale)}`);
+    expect(directives).toContain(`Disallow: /${locale}/resume/pdf`);
+  }
 });

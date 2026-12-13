@@ -2,18 +2,14 @@ import type { BlogFilters } from "@repo/cms/data/blog";
 
 const pagePattern = /^\d{1,5}$/;
 
-type SearchParams = Record<string, string | string[] | undefined>;
-
-/** Bound query size and offsets before they enter the shared query cache. */
-export function parseBlogFilters(params: SearchParams): BlogFilters {
-  const scalar = (value: string | string[] | undefined) =>
-    (Array.isArray(value) ? value[0] : value) ?? "";
-  const rawPage = scalar(params.page);
+/** Bound the query size and offset before requesting results from Sanity. */
+export function parseBlogFilters(params: URLSearchParams): BlogFilters {
+  const rawPage = params.get("page") ?? "";
   const page = pagePattern.test(rawPage) ? Number(rawPage) : 1;
   return {
     page: Math.max(1, Math.min(page, 10_000)),
-    q: scalar(params.q).trim().replace(/\s+/g, " ").slice(0, 100),
-    tag: scalar(params.tag).trim().slice(0, 100),
+    q: (params.get("q") ?? "").trim().replace(/\s+/g, " ").slice(0, 100),
+    tag: (params.get("tag") ?? "").trim().slice(0, 100),
   };
 }
 

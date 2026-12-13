@@ -1,0 +1,19 @@
+---
+import type { SanityImageProps } from "@repo/cms/components/sanity-image";
+import SanityImage from "../SanityImage.astro";
+interface Props {
+  node: NonNullable<SanityImageProps["image"]> & { caption?: string | null };
+}
+const { node } = Astro.props;
+---
+
+<figure class="my-6">
+  <SanityImage image={node} sizes="(min-width: 1024px) 768px, 100vw" />
+  {
+    node.caption && (
+      <figcaption class="mt-2 text-center text-muted-foreground text-sm">
+        {node.caption}
+      </figcaption>
+    )
+  }
+</figure>

@@ -2,8 +2,6 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { CryptoProvider } from "@azure/msal-node";
-import { getRedis } from "@repo/storage/redis";
 import {
   driveItemPath,
   getFileDownloadUrl,
@@ -11,21 +9,34 @@ import {
   type PublishedEntry,
   resolveEntry,
   sameOneDrivePath,
-} from "@/lib/files/access";
-import { saveDriveConnection } from "@/lib/files/connection";
+} from "@files/lib/files/access";
+import { saveDriveConnection } from "@files/lib/files/connection";
 import {
   fetchGraphContent,
   type GraphDrive,
   getOwnerDrive,
   getOwnerFolder,
   parseContentUrl,
-} from "@/lib/files/graph";
-import { createMicrosoftClient, filesReadScope } from "@/lib/files/microsoft";
-import { readFilePath } from "@/lib/files/paths";
-import { getSettings } from "@/lib/files/settings";
+} from "@files/lib/files/graph";
+import {
+  createMicrosoftClient,
+  filesReadScope,
+  tokenCredentials,
+} from "@files/lib/files/microsoft";
+import { readFilePath } from "@files/lib/files/paths";
+import { getSettings } from "@files/lib/files/settings";
+import { getRedis } from "@repo/storage/redis";
+import {
+  authorizationCodeGrantRequest,
+  calculatePKCECodeChallenge,
+  generateRandomCodeVerifier,
+  generateRandomState,
+  processAuthorizationCodeResponse,
+  validateAuthResponse,
+} from "oauth4webapi";
 
 const callback = new URL("http://localhost:8765/onedrive/callback");
-const credentialEnvironment = /^(?:FILES_|UPSTASH_|ARCJET_)/i;
+const credentialEnvironment = /^(?:FILES_|UPSTASH_|KV_|ARCJET_|SANITY_)/i;
 const callbackHeaders = {
   "Cache-Control": "no-store",
   "Content-Type": "text/plain; charset=utf-8",
@@ -59,7 +70,7 @@ function openSignIn(url: string) {
 
 async function waitForAuthorization(authorize: string, state: string) {
   const server = createServer();
-  const authorization = new Promise<string | null>((resolve) => {
+  const authorization = new Promise<URLSearchParams | null>((resolve) => {
     AbortSignal.timeout(300_000).addEventListener(
       "abort",
       () => resolve(null),
@@ -87,7 +98,7 @@ async function waitForAuthorization(authorize: string, state: string) {
             ? "Sign-in received. Return to the terminal to finish setup."
             : "Sign-in was cancelled. Return to the terminal."
         );
-      resolve(code);
+      resolve(code ? parameters : null);
     });
   });
 
@@ -95,13 +106,13 @@ async function waitForAuthorization(authorize: string, state: string) {
     server.listen(Number(callback.port), "127.0.0.1");
     await once(server, "listening");
     openSignIn(authorize);
-    const code = await authorization;
-    if (!code) {
+    const parameters = await authorization;
+    if (!parameters) {
       throw new SetupError(
         "Sign-in was cancelled or timed out. Run the command again."
       );
     }
-    return code;
+    return parameters;
   } finally {
     server.close();
   }
@@ -118,7 +129,7 @@ async function connect() {
   const redis = getRedis();
   if (!redis) {
     throw new SetupError(
-      "Add your Upstash REST URL and read/write token to apps/app/.env.local first."
+      "Add your Upstash REST URL and read/write token to apps/web/.env.local first."
     );
   }
   const settings = readSetupSettings();
@@ -179,13 +190,12 @@ async function connect() {
     settings.contentHosts
   );
   await saveDriveConnection({
-    accountId: owner.accountId,
+    ...owner,
     connectionId: randomUUID(),
     contentHost,
     driveId: binding.driveId,
     rootId: binding.rootId,
     rootPath,
-    tokenCache: client.getTokenCache().serialize(),
   }).catch(() => {
     throw new SetupError(
       "Couldn’t save the OneDrive connection to Redis. Check that the Upstash token has read and write access."
@@ -207,46 +217,46 @@ function readSetupSettings() {
   }
 }
 
-async function signIn(client: ReturnType<typeof createMicrosoftClient>) {
-  const crypto = new CryptoProvider();
-  const state = crypto.createNewGuid();
-  const nonce = crypto.createNewGuid();
-  const { challenge, verifier } = await crypto.generatePkceCodes();
-  const scopes = [filesReadScope];
-  const authorize = await client.getAuthCodeUrl({
-    codeChallenge: challenge,
-    codeChallengeMethod: "S256",
-    nonce,
+async function signIn({
+  server,
+  client,
+  authenticate,
+}: ReturnType<typeof createMicrosoftClient>) {
+  const state = generateRandomState();
+  const verifier = generateRandomCodeVerifier();
+  const authorize = new URL(server.authorization_endpoint);
+  authorize.search = new URLSearchParams({
+    client_id: client.client_id,
+    code_challenge: await calculatePKCECodeChallenge(verifier),
+    code_challenge_method: "S256",
     prompt: "select_account",
-    redirectUri: callback.href,
-    responseMode: "query",
-    scopes,
+    redirect_uri: callback.href,
+    response_mode: "query",
+    response_type: "code",
+    scope: `${filesReadScope} offline_access`,
     state,
-  });
-  const code = await waitForAuthorization(authorize, state);
-  const token = await client
-    .acquireTokenByCode({
-      code,
-      codeVerifier: verifier,
-      nonce,
-      redirectUri: callback.href,
-      scopes,
-      state,
-    })
-    .catch(() => {
-      throw new SetupError(
-        "Microsoft couldn’t finish sign-in. Check the client secret Value and the Web redirect URI in Entra."
-      );
-    });
-  if (!(token.account?.homeAccountId && token.accessToken)) {
+  }).toString();
+  const parameters = await waitForAuthorization(authorize.href, state);
+  try {
+    const params = validateAuthResponse(server, client, parameters, state);
+    const response = await authorizationCodeGrantRequest(
+      server,
+      client,
+      authenticate,
+      params,
+      callback.href,
+      verifier,
+      { signal: AbortSignal.timeout(10_000) }
+    );
+    return tokenCredentials(
+      await processAuthorizationCodeResponse(server, client, response)
+    );
+  } catch {
+    // biome-ignore lint/style/useErrorCause: OAuth failures can include credentials.
     throw new SetupError(
-      "Microsoft didn’t return an authorized account. Check Files.Read consent."
+      "Microsoft couldn’t finish sign-in. Check the client secret Value, delegated Files.Read and offline_access consent, and the Web redirect URI in Entra."
     );
   }
-  return {
-    accessToken: token.accessToken,
-    accountId: token.account.homeAccountId,
-  };
 }
 
 async function verifySample(

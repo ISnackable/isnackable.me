@@ -6,13 +6,7 @@ import { expect, test, vi } from "vitest";
 
 const { cachedSanity } = vi.hoisted(() => ({ cachedSanity: vi.fn() }));
 vi.mock("@repo/cms/data/enabled", () => ({ enabled: true }));
-vi.mock("@repo/cms/live", () => ({
-  cachedSanity,
-  getDynamicFetchOptions: async () => ({
-    perspective: "published",
-    stega: false,
-  }),
-}));
+vi.mock("@repo/cms/live", () => ({ cachedSanity }));
 
 test.each([
   { name: "blog", get: () => blog.getPost("entry", "en") },

@@ -7,20 +7,20 @@
 
 [![Preview of the original ISnackable site](https://raw.githubusercontent.com/ISnackable/isnackable.me/e9fb7dd91dc48a3bb67bd1fdf9bdc838db792953/next-web/public/preview.png)](https://isnackable.me/)
 
-A personal portfolio, blog, and résumé built with [Next.js](https://nextjs.org/).
-Content by [<img alt="Sanity" src="https://raw.githubusercontent.com/ISnackable/isnackable.me/e9fb7dd91dc48a3bb67bd1fdf9bdc838db792953/next-web/public/svg/sanity-logo.svg" height="13" />](https://www.sanity.io/)
-and hosting by [<img alt="Vercel" src="https://raw.githubusercontent.com/ISnackable/isnackable.me/e9fb7dd91dc48a3bb67bd1fdf9bdc838db792953/next-web/public/svg/vercel.svg" height="15" />](https://vercel.com/).
+A multilingual portfolio, blog and résumé built with [Astro](https://astro.build/),
+[Sanity](https://www.sanity.io/) and [Cloudflare Workers](https://workers.cloudflare.com/).
 
 ## Introduction
 
-The portfolio and embedded Sanity Studio live in `apps/web`. Edit site
-identity, homepage sections, projects, posts, and résumé content in Studio.
-The OneDrive file index lives in `apps/app`. Both apps use the shared packages
-in `packages/`.
+Astro serves the site from `apps/web`. Open `/studio` to edit site identity,
+homepage sections, projects, posts and résumé content. The optional OneDrive
+browser at `/files` uses the source in `apps/app`. Both share the same Worker
+and the packages in `packages/`.
 
 - [Local setup, tests, and deployment](docs/development.md)
 - [Editing content in Studio](docs/content-and-pages.md)
 - [Reusable content modules](docs/content-modules.md)
+- [Optional OneDrive setup](docs/files.md)
 
 ## Authors
 
@@ -31,8 +31,8 @@ in `packages/`.
 Copyright © ISnackable and contributors.
 
 Original project code is licensed under the [GNU General Public License v3.0](LICENSE).
-Third-party code retains its original terms, including [next-forge](LICENSE.next-forge),
-[shadcn/ui](LICENSE.shadcn), [ogimagecn](LICENSE.ogimagecn), the EasyUI notices
+Third-party code retains its original terms, including next-forge,
+[shadcn/ui](https://github.com/shadcn-ui/ui), ogimagecn, the EasyUI notices
 in the adapted components, and the [React Bits Folder](packages/design-system/components/Folder.tsx).
 The collage artwork is included with permission.
 
@@ -40,4 +40,5 @@ The collage artwork is included with permission.
 
 - Design inspired by [Yan Liu’s portfolio](https://www.awwwards.com/sites/yan-liu-portfolio).
 - [next-forge](https://github.com/vercel/next-forge)
-- [Sanity with Next.js](https://www.sanity.io/docs/nextjs)
+- [Sanity for Astro](https://github.com/sanity-io/sanity-astro)
+- [Astro on Cloudflare](https://docs.astro.build/en/guides/integrations-guide/cloudflare/)

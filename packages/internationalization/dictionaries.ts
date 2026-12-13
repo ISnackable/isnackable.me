@@ -1,5 +1,3 @@
-import "server-only";
-import { cacheLife } from "next/cache";
 import { type Locale, resolveLocale } from "./locales";
 import type en from "./messages/en.json";
 
@@ -18,8 +16,6 @@ const dictionaries: Record<Locale, () => Promise<Messages>> = {
 };
 
 async function loadDictionary(locale: Locale): Promise<Messages> {
-  "use cache";
-  cacheLife("max");
   return await dictionaries[locale]();
 }
 

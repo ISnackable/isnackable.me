@@ -1,0 +1,258 @@
+---
+import Languages from "@lucide/astro/icons/languages";
+import Menu from "@lucide/astro/icons/menu";
+import Moon from "@lucide/astro/icons/moon";
+import Sun from "@lucide/astro/icons/sun";
+import X from "@lucide/astro/icons/x";
+import { filesHref } from "@repo/config/url";
+import { buttonVariants } from "@repo/design-system/components/ui/button";
+import { languageLabels, locales } from "@repo/internationalization/locales";
+import SiteLogo from "./SiteLogo.svg";
+
+interface Props {
+  siteName: string;
+}
+const { siteName } = Astro.props;
+const {
+  locale,
+  dictionary: {
+    common: { navigation, header, switchLanguage },
+  },
+} = Astro.locals;
+const home = `/${locale}`;
+const items = [
+  [home, navigation.home],
+  [`${home}/blog`, navigation.blog],
+  [`${home}/projects`, navigation.projects],
+  [filesHref(locale), navigation.files],
+];
+const icon = buttonVariants({ variant: "ghost", size: "icon" });
+---
+
+<header
+  id="portfolio-header"
+  class="sticky top-0 z-50 w-full border-b border-transparent data-scrolled:border-border data-scrolled:bg-background/95 data-scrolled:backdrop-blur-sm supports-backdrop-filter:data-scrolled:bg-background/50"
+>
+  <nav
+    aria-label={navigation.label}
+    class="mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-4 px-4 py-2 md:px-6"
+  >
+    <a
+      class="flex min-w-0 select-none items-center gap-2 rounded-md py-2"
+      href={home}
+      data-astro-prefetch
+    >
+      <SiteLogo class="size-5 shrink-0" />
+      <span class="truncate font-semibold text-foreground tracking-tight"
+        >{siteName}</span
+      >
+    </a>
+    <div class="flex shrink-0 items-center gap-1 md:gap-2">
+      <ul class="hidden items-center gap-4 md:flex">
+        {
+          items.map(([href, title]) => (
+            <li>
+              <a
+                class={buttonVariants({ variant: "ghost", size: "sm" })}
+                href={href}
+                data-astro-prefetch
+              >
+                {title}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="relative">
+        <button
+          class={icon}
+          aria-label={switchLanguage}
+          title={switchLanguage}
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="languages"><Languages /></button
+        >
+        <div
+          role="menu"
+          id="languages"
+          aria-label={switchLanguage}
+          class="absolute top-full right-0 mt-1 min-w-32 rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+          hidden
+        >
+          {
+            locales.map((language) => (
+              <button
+                role="menuitem"
+                lang={language}
+                aria-current={language === locale ? "page" : undefined}
+                class="block w-full rounded-sm px-2 py-1.5 text-left whitespace-nowrap text-sm outline-none hover:bg-accent focus:bg-accent"
+              >
+                {languageLabels[language]}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+      <button id="theme" class={icon} aria-label={header.toggleTheme}>
+        <Sun
+          class="size-[1.2rem] transition-all dark:-rotate-90 dark:scale-0"
+        />
+        <Moon
+          class="absolute size-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100"
+        />
+      </button>
+      <button
+        class:list={[icon, "md:hidden"]}
+        aria-label={header.toggleMenu}
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        aria-controls="mobile-nav"><Menu /></button
+      >
+    </div>
+  </nav>
+</header>
+<dialog
+  id="mobile-nav"
+  aria-label={navigation.label}
+  class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent text-foreground outline-none backdrop:bg-background/95 supports-backdrop-filter:backdrop:bg-background/60 supports-backdrop-filter:backdrop:backdrop-blur-sm"
+>
+  <button
+    class:list={[icon, "absolute top-2.5 right-4"]}
+    aria-label={header.closeMenu}><X /></button
+  >
+  <nav
+    aria-label={navigation.label}
+    class="absolute inset-x-0 top-14 bottom-0 overflow-y-auto p-4"
+  >
+    <div class="grid gap-y-2">
+      {
+        items.map(([href, title]) => (
+          <a
+            class={buttonVariants({ variant: "ghost", class: "justify-start" })}
+            href={href}
+            data-astro-prefetch
+          >
+            {title}
+          </a>
+        ))
+      }
+    </div>
+  </nav>
+</dialog>
+<style>
+  :global(html:has(#mobile-nav[open])) {
+    overflow: hidden;
+  }
+</style>
+<script>
+  import { isLocale } from "@repo/internationalization/locales";
+  import { getPathnameWithoutLocale } from "@repo/internationalization/localized-pathname";
+  import { getPortfolioLanguageSwitchPath } from "@/i18n/switch-path";
+
+  const root = document.documentElement;
+  const header = document.querySelector<HTMLElement>("#portfolio-header")!;
+  function syncScroll() {
+    header.toggleAttribute("data-scrolled", window.scrollY > 10);
+  }
+  syncScroll();
+  window.addEventListener("scroll", syncScroll, { passive: true });
+  document.getElementById("theme")!.onclick = () => {
+    const dark = root.classList.toggle("dark");
+    root.classList.toggle("light", !dark);
+    try {
+      localStorage.setItem("theme", dark ? "dark" : "light");
+    } catch {}
+  };
+
+  const trigger = header.querySelector<HTMLButtonElement>(
+    '[aria-controls="mobile-nav"]',
+  )!;
+  const dialog = document.querySelector<HTMLDialogElement>("#mobile-nav")!;
+  const close = dialog.querySelector("button")!;
+  const last = dialog.querySelector("a:last-child")!;
+  trigger.onclick = () => {
+    dialog.showModal();
+    trigger.ariaExpanded = "true";
+    header.ariaHidden = "true";
+  };
+  dialog.onclose = () => {
+    header.ariaHidden = null;
+    trigger.ariaExpanded = "false";
+    trigger.focus({ preventScroll: true });
+  };
+  dialog.onclick = (e) => {
+    if (e.target instanceof Element && e.target.closest("button,a"))
+      dialog.close();
+  };
+  dialog.onkeydown = (e) => {
+    if (e.key !== "Tab") return;
+    if (e.shiftKey && e.target === close) {
+      e.preventDefault();
+      (last as HTMLElement).focus();
+    }
+    if (!e.shiftKey && e.target === last) {
+      e.preventDefault();
+      close.focus();
+    }
+  };
+  window.matchMedia("(min-width:48rem)").addEventListener("change", (e) => {
+    if (e.matches) dialog.close();
+  });
+
+  const button = header.querySelector<HTMLButtonElement>(
+    '[aria-controls="languages"]',
+  )!;
+  const menu = document.getElementById("languages")!;
+  const languages = Array.from(menu.querySelectorAll("button"));
+  function showLanguages(open: boolean) {
+    menu.hidden = !open;
+    button.ariaExpanded = String(open);
+    if (open) languages[0]?.focus();
+  }
+  button.onclick = () => showLanguages(Boolean(menu.hidden));
+  document.addEventListener("pointerdown", (e) => {
+    if (!button.parentElement?.contains(e.target as Node)) showLanguages(false);
+  });
+  menu.addEventListener("focusout", (e) => {
+    if (!button.parentElement?.contains(e.relatedTarget as Node))
+      showLanguages(false);
+  });
+  menu.onkeydown = (e) => {
+    if (e.key === "Escape") {
+      showLanguages(false);
+      button.focus();
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const offset = e.key === "ArrowDown" ? 1 : -1;
+      const index = languages.indexOf(e.target as HTMLButtonElement);
+      languages[
+        (index + offset + languages.length) % languages.length
+      ]?.focus();
+    }
+  };
+  for (const item of languages) {
+    item.onclick = () => {
+      const target = item.lang;
+      showLanguages(false);
+      button.focus();
+      if (!isLocale(target) || !isLocale(root.lang) || root.lang === target)
+        return;
+      const path = getPathnameWithoutLocale(location.pathname, root.lang);
+      if (!path) return;
+      if (path === "/files" || path.startsWith("/files/")) {
+        location.assign(`/${target}${path}${location.search}${location.hash}`);
+        return;
+      }
+      const alternate = document.querySelector<HTMLLinkElement>(
+        `link[rel="alternate"][hreflang="${target}"]`,
+      )?.href;
+      const translated = getPortfolioLanguageSwitchPath(
+        path,
+        target,
+        alternate,
+      );
+      location.replace(`/${target}${translated === "/" ? "" : translated}`);
+    };
+  }
+</script>

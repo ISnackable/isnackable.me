@@ -1,0 +1,36 @@
+---
+import { legal } from "@repo/cms";
+import { getPortfolioDictionary } from "@repo/internationalization";
+import RichText from "@/src/components/RichText.astro";
+import Layout from "@/src/layouts/Layout.astro";
+
+const { locale } = Astro.locals;
+const slug = Astro.params.slug!;
+const resolved = await legal.getPost(slug, locale);
+if (!resolved) {
+  return Astro.rewrite("/404");
+}
+
+const { document: page, locale: contentLocale } = resolved;
+const dictionary = await getPortfolioDictionary(contentLocale);
+---
+
+<Layout locale={locale} route={{ kind: "legal", slug }}>
+  <main class="px-4 py-10 sm:py-14" lang={contentLocale}>
+    <div class="article-measure">
+      <h1
+        class="scroll-m-20 text-balance font-extrabold text-4xl tracking-tight lg:text-5xl"
+      >
+        {page.title ?? dictionary.web.content.untitled}
+      </h1>
+      {
+        page.description && (
+          <p class="mt-4 text-balance leading-7">{page.description}</p>
+        )
+      }
+      <div class="mt-8 typeset typeset-article sm:mt-10">
+        <RichText value={page.content ?? []} />
+      </div>
+    </div>
+  </main>
+</Layout>

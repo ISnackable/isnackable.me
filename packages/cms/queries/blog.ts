@@ -1,4 +1,4 @@
-import { defineQuery } from "next-sanity";
+import { defineQuery } from "groq";
 import { articleTextProjection } from "../modules/query";
 import { contentFragment } from "./content";
 import {
@@ -55,13 +55,6 @@ export const POST_QUERY = defineQuery(`
 export const LATEST_POSTS_QUERY = defineQuery(`
   *[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true] | order(date desc)[0...$limit]{
     ${postCardProjection}
-  }
-`);
-
-export const POST_SLUGS_QUERY = defineQuery(`
-  *[_type == "post" && defined(slug.current)]{
-    "slug": slug.current,
-    language
   }
 `);
 

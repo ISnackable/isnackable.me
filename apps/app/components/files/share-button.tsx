@@ -1,8 +1,9 @@
-"use client";
-
+import {
+  type CopyLinkMessages,
+  copyFileLinks,
+} from "@files/lib/files/copy-links";
 import { Button } from "@repo/design-system/components/ui/button";
 import { LinkIcon } from "lucide-react";
-import { type CopyLinkMessages, copyFileLinks } from "@/lib/files/copy-links";
 
 export function ShareButton({
   compact = false,

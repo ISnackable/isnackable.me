@@ -1,12 +1,6 @@
-import "server-only";
 import { stegaClean } from "@sanity/client/stega";
-import { unstable_rethrow } from "next/navigation";
 import type { ResumeData } from "../content/resume";
-import {
-  cachedSanity,
-  type FetchOptions,
-  getDynamicFetchOptions,
-} from "../live";
+import { cachedSanity, type FetchOptions } from "../live";
 import { RESUME_LANGUAGES_QUERY, RESUME_QUERY } from "../queries/resume";
 import type { RESUME_LANGUAGES_QUERY_RESULT } from "../sanity.types";
 
@@ -21,19 +15,17 @@ export const resume = {
     }
     try {
       const { data } = await cachedSanity({
-        ...(await getDynamicFetchOptions(options)),
+        ...options,
         query: RESUME_LANGUAGES_QUERY,
-        tags: ["resume"],
       });
       return stegaClean(data ?? []);
-    } catch (error) {
-      unstable_rethrow(error);
+    } catch {
       return [];
     }
   },
   /**
    * Fetches the resume document for a given locale.
-   * Pass `stega: false` for `generateMetadata` so overlay chars never leak
+   * Pass `stega: false` for metadata so overlay characters never leak
    * into `<head>` tags.
    */
   get: async (
@@ -45,10 +37,9 @@ export const resume = {
     }
 
     const { data } = await cachedSanity({
-      ...(await getDynamicFetchOptions(options)),
+      ...options,
       query: RESUME_QUERY,
       params: { locale },
-      tags: [`resume:${locale}`, "resume"],
     });
     return data;
   },

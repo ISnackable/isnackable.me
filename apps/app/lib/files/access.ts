@@ -1,4 +1,3 @@
-import "server-only";
 import { FilesError } from "./errors";
 import {
   type DriveBinding,

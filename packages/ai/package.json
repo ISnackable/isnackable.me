@@ -10,7 +10,7 @@
     "@ai-sdk/openai": "4.0.121",
     "@ai-sdk/provider": "4.0.39",
     "@ai-sdk/react": "4.0.181",
-    "@t3-oss/env-nextjs": "^0.13.11",
+    "@t3-oss/env-core": "^0.13.11",
     "ai": "7.0.177",
     "react": "19.3.1",
     "streamdown": "^2.8.0",

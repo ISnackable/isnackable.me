@@ -8,7 +8,6 @@ import {
 } from "@repo/design-system/components/ui/empty";
 import { Skeleton } from "@repo/design-system/components/ui/skeleton";
 import { CloudOffIcon, FolderOpenIcon } from "lucide-react";
-import Link from "next/link";
 
 export function FilesLoading({ label }: { readonly label: string }) {
   return (
@@ -60,12 +59,12 @@ export function FilesStatus({
       </EmptyHeader>
       {home && (
         <EmptyContent>
-          <Link
+          <a
             className={buttonVariants({ variant: "outline", size: "sm" })}
             href={home.href}
           >
             {home.label}
-          </Link>
+          </a>
         </EmptyContent>
       )}
     </Empty>

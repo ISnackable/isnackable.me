@@ -1,0 +1,29 @@
+---
+import { fonts } from "@repo/design-system/lib/fonts";
+import ErrorState from "../components/ErrorState.astro";
+import { getPortfolioDictionary } from "@repo/internationalization";
+import { resolveLocale } from "@repo/internationalization/locales";
+import SiteHead from "../components/SiteHead.astro";
+import "../styles.css";
+const locale = resolveLocale(Astro.originPathname.split("/")[1] ?? "");
+const { errors } = (await getPortfolioDictionary(locale)).web;
+---
+
+<!doctype html>
+<html lang={locale} class={fonts}>
+  <head>
+    <SiteHead />
+    <title>{errors.serverTitle}</title>
+  </head>
+  <body class="portfolio-theme">
+    <ErrorState
+      errorCode="500"
+      title={errors.serverTitle}
+      description={errors.serverDescription}
+      actionLabel={errors.retry}
+      homeHref={Astro.originPathname}
+      secondaryActionLabel={errors.home}
+      secondaryHref={`/${locale}`}
+    />
+  </body>
+</html>

@@ -1,6 +1,6 @@
-import type { ArcjetBotCategory, ArcjetWellKnownBot } from "@arcjet/next";
+import type { ArcjetBotCategory, ArcjetWellKnownBot } from "arcjet";
 
-type BotAllowlist = (ArcjetBotCategory | ArcjetWellKnownBot)[];
+export type BotAllowlist = (ArcjetBotCategory | ArcjetWellKnownBot)[];
 
 export const linkPreviewBots = [
   "CATEGORY:PREVIEW",

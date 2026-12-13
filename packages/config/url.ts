@@ -6,18 +6,12 @@ export function filesHref(locale: string) {
   return `/${locale}${siteConfig.files.path}`;
 }
 
-/** Vercel provides a hostname; local configuration may provide a full URL. */
-export const getBaseUrl = (
-  productionUrl: string | undefined,
-  fallback = "http://localhost:3001"
-): URL => {
-  if (!productionUrl) {
-    return new URL(fallback);
+export const getBaseUrl = (publicUrl: string | undefined): URL => {
+  if (!publicUrl) {
+    return new URL("http://localhost:3001");
   }
 
   return new URL(
-    HTTP_PROTOCOL.test(productionUrl)
-      ? productionUrl
-      : `https://${productionUrl}`
+    HTTP_PROTOCOL.test(publicUrl) ? publicUrl : `https://${publicUrl}`
   );
 };

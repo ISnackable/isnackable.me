@@ -1,11 +1,5 @@
-import { env } from "@/env";
+import { getBaseUrl } from "@repo/config/url";
 
-export const siteUrl = new URL(env.NEXT_PUBLIC_WEB_URL);
-
-// Vercel serves public pages and share images over HTTPS.
-if (
-  siteUrl.protocol === "http:" &&
-  (env.VERCEL_ENV === "preview" || env.VERCEL_ENV === "production")
-) {
-  siteUrl.protocol = "https:";
-}
+export const siteUrl = getBaseUrl(
+  process.env.PUBLIC_WEB_URL ?? import.meta.env.PUBLIC_WEB_URL
+);

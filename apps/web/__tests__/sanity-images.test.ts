@@ -1,16 +1,25 @@
 import {
   getImageUrl,
-  SanityImage,
   type SanityImageProps,
 } from "@repo/cms/components/sanity-image";
-import { withCMS } from "@repo/cms/next-config";
-import { hasRemoteMatch } from "next/dist/shared/lib/match-remote-pattern";
+import { JSDOM } from "jsdom";
 import { expect, test, vi } from "vitest";
+import SanityImage from "../src/components/SanityImage.astro";
+import { render } from "./render";
+
+async function renderImage(props: SanityImageProps) {
+  const html = await render(SanityImage, { ...props });
+  const image = new JSDOM(html).window.document.querySelector("img");
+  if (!image) {
+    throw new Error("Missing image");
+  }
+  return image;
+}
 
 vi.mock("@repo/cms/keys", () => ({
   keys: () => ({
-    NEXT_PUBLIC_SANITY_PROJECT_ID: "example",
-    NEXT_PUBLIC_SANITY_DATASET: "production",
+    PUBLIC_SANITY_PROJECT_ID: "example",
+    PUBLIC_SANITY_DATASET: "production",
   }),
 }));
 
@@ -30,19 +39,24 @@ const image: NonNullable<SanityImageProps["image"]> = {
   },
 };
 
-test("dimensioned collage and filled About images preserve editorial crop and focal point", () => {
-  const about = SanityImage({ image, fill: true, width: 1040, height: 650 });
-  const collage = SanityImage({ image, width: 260, height: 200 });
+test("dimensioned collage and filled About images preserve editorial crop and focal point", async () => {
+  const about = await renderImage({
+    image,
+    fill: true,
+    width: 1040,
+    height: 650,
+  });
+  const collage = await renderImage({ image, width: 260, height: 200 });
   expect(about).not.toBeNull();
   expect(collage).not.toBeNull();
-  const aboutUrl = new URL(String(about?.props.src));
-  const collageUrl = new URL(String(collage?.props.src));
+  const aboutUrl = new URL(String(about.src));
+  const collageUrl = new URL(String(collage.src));
   expect(aboutUrl.searchParams.get("w")).toBe("1040");
   expect(aboutUrl.searchParams.get("h")).toBe("650");
   expect(aboutUrl.searchParams.get("rect")).toBe("400,0,1600,1000");
   expect(collageUrl.searchParams.get("rect")).toBe("700,0,1300,1000");
-  expect(about?.props.fill).toBe(true);
-  expect(about?.props.width).toBeUndefined();
+  expect(about.className).toContain("absolute");
+  expect(about.width).toBe(1040);
 });
 
 test("dimensioned image URLs preserve editorial crop and focal point", () => {
@@ -51,17 +65,24 @@ test("dimensioned image URLs preserve editorial crop and focal point", () => {
   expect(new URL(url ?? "").searchParams.get("rect")).toBe("667,0,1333,1000");
 });
 
-test("image optimization accepts the configured Sanity dataset and its crop parameters", () => {
-  const patterns = withCMS({}).images?.remotePatterns ?? [];
-  const ownImage = new URL(getImageUrl(image, 512, 384) ?? "");
-  const otherProject = new URL(
-    ownImage.href.replace("/images/example/", "/images/another/")
-  );
-  const otherDataset = new URL(
-    ownImage.href.replace("/production/", "/staging/")
-  );
-
-  expect(hasRemoteMatch([], patterns, ownImage)).toBe(true);
-  expect(hasRemoteMatch([], patterns, otherProject)).toBe(false);
-  expect(hasRemoteMatch([], patterns, otherDataset)).toBe(false);
+test("offers responsive Sanity URLs with quality and format negotiation", async () => {
+  const element = await renderImage({
+    image,
+    quality: 65,
+    sizes: "480px",
+    priority: true,
+    width: 640,
+    height: 320,
+  });
+  expect(element.localName).toBe("img");
+  expect(element.getAttribute("loading")).toBe("eager");
+  expect(element.getAttribute("fetchpriority")).toBe("high");
+  expect(element.getAttribute("sizes")).toBe("480px");
+  expect(element.srcset).toContain(" 320w, ");
+  expect(element.srcset.endsWith(" 1280w")).toBe(true);
+  const url = new URL(element.src);
+  expect(url.host).toBe("cdn.sanity.io");
+  expect(url.pathname).toContain("/images/example/production/");
+  expect(url.searchParams.get("q")).toBe("65");
+  expect(url.searchParams.get("auto")).toBe("format");
 });

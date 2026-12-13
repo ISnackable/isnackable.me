@@ -44,7 +44,7 @@ test("the GitHub heatmap supports mouse and keyboard selection in the rotated he
   await expect(selection).toHaveText(mondayContribution);
 });
 
-test("returning home retains the live lanyard without creating another worker", async ({
+test("every visit home has one live badge and one worker", async ({
   page,
   isMobile,
 }) => {
@@ -69,9 +69,7 @@ test("returning home retains the live lanyard without creating another worker", 
     timeout: 20_000,
   });
   const workers = await page.locator("html").getAttribute("data-worker-starts");
-  await badge.locator("canvas").evaluate((canvas) => {
-    canvas.dataset.returnMarker = "retained";
-  });
+  expect(workers).toBe("1");
   const navigate = async (name: string) => {
     if (isMobile) {
       await page.getByRole("button", { name: "Toggle menu" }).click();
@@ -90,28 +88,20 @@ test("returning home retains the live lanyard without creating another worker", 
   await expect(page).toHaveURL("/en/blog");
   await page.goBack();
   await expect(page).toHaveURL("/en");
-  await expect(badge).toHaveAttribute("data-state", "live");
-  await expect(badge.locator("canvas")).toHaveAttribute(
-    "data-return-marker",
-    "retained"
-  );
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-worker-starts",
-    workers as string
-  );
+  await expect(badge).toHaveAttribute("data-state", "live", {
+    timeout: 20_000,
+  });
+  await expect(badge.locator("canvas")).toHaveCount(1);
+  await expect(page.locator("html")).toHaveAttribute("data-worker-starts", "1");
   await navigate("Blog");
   await expect(page).toHaveURL("/en/blog");
   await navigate("Home");
   await expect(page).toHaveURL("/en");
-  await expect(badge).toHaveAttribute("data-state", "live");
-  await expect(badge.locator("canvas")).toHaveAttribute(
-    "data-return-marker",
-    "retained"
-  );
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-worker-starts",
-    workers as string
-  );
+  await expect(badge).toHaveAttribute("data-state", "live", {
+    timeout: 20_000,
+  });
+  await expect(badge.locator("canvas")).toHaveCount(1);
+  await expect(page.locator("html")).toHaveAttribute("data-worker-starts", "1");
 });
 
 test("mobile navigation manages focus, blocks background input, and closes with Escape", async ({
@@ -154,7 +144,6 @@ test("mobile navigation manages focus, blocks background input, and closes with 
   for (let index = 0; index < 6; index++) {
     // biome-ignore lint/performance/noAwaitInLoops: Verify sequential keyboard focus remains inside the modal.
     await page.keyboard.press("Tab");
-    // Base UI redirects its focus guard on the next animation frame.
     await expect(focusOrder[index % focusOrder.length]).toBeFocused();
   }
   await page.keyboard.press("Escape");

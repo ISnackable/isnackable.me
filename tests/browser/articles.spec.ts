@@ -14,7 +14,7 @@ test("article prose is readable before application scripts load or the reader sc
   );
   const href = await link.getAttribute("href");
   expect(href).toBeTruthy();
-  await page.route("**/_next/static/**/*.js", (route) => route.abort());
+  await page.route("**/_astro/**/*.js", (route) => route.abort());
   const response = await page.goto(href as string);
   expect(response?.status()).toBe(200);
   await expect(page.locator("main h1")).toBeVisible();
@@ -48,7 +48,9 @@ for (const collection of ["blog", "projects"]) {
       expect(href).toBeTruthy();
       await page.goto(href as string);
 
-      const article = page.locator("main article");
+      const article = page
+        .locator("main article")
+        .filter({ has: page.locator("[data-article-body]") });
       const body = article.locator("[data-article-body]");
       const metadata = article.locator("[data-article-meta]");
       await expect(metadata).toBeVisible();

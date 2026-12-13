@@ -1,15 +1,12 @@
-"use client";
-
+import { fetchFilesJson } from "@files/lib/files/client";
+import type { FilesError } from "@files/lib/files/errors";
+import { browseHref, filesApiHref } from "@files/lib/files/paths";
+import { canPreview, previewType } from "@files/lib/files/preview";
+import type { BrowsePage, FilesErrorCode } from "@files/lib/files/types";
 import type { FilesMessages } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
 import { useEffect } from "react";
-import { preload } from "react-dom";
 import useSWRInfinite from "swr/infinite";
-import { fetchFilesJson } from "@/lib/files/client";
-import type { FilesError } from "@/lib/files/errors";
-import { browseHref, filesApiHref } from "@/lib/files/paths";
-import { canPreview, previewType } from "@/lib/files/preview";
-import type { BrowsePage, FilesErrorCode } from "@/lib/files/types";
 import { FilesDirectory } from "./directory";
 import { FilePreview } from "./file-preview";
 import { FileLocation } from "./location";
@@ -64,10 +61,6 @@ function BrowseError({
 
 export function BrowseView({ locale, messages, path }: BrowseProps) {
   const firstPage = filesApiHref("browse", path);
-  if (typeof window === "undefined") {
-    // Let the HTML start the listing request before SWR mounts.
-    preload(firstPage, { as: "fetch", crossOrigin: "anonymous" });
-  }
   const { data, error, isValidating, mutate, setSize, size } = useSWRInfinite<
     BrowsePage,
     FilesError

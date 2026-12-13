@@ -1,6 +1,6 @@
+import { FileMarkdown } from "@files/components/files/markdown";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { FileMarkdown } from "@/components/files/markdown";
 
 afterEach(cleanup);
 

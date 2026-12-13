@@ -1,5 +1,3 @@
-"use client";
-
 import type { FileSystemView } from "@repo/design-system/components/extend/file-system";
 import { useSyncExternalStore } from "react";
 

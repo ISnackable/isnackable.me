@@ -1,12 +1,9 @@
-import { beforeEach, expect, test, vi } from "vitest";
-import { LANYARD_PREVIEW_VERSION } from "../app/(main)/[locale]/(home)/components/lanyard-preview";
+import { expect, test } from "vitest";
 import { lanyardPreviewKey } from "../lib/lanyard-preview-key";
-import { getLanyardPreview } from "../lib/lanyard-previews";
+import { findLanyardPreview } from "../lib/lanyard-previews";
+import { LANYARD_PREVIEW_VERSION } from "../src/components/home/lanyard-preview";
 import { fixtureDictionary } from "./fixtures/lanyard-data";
 
-const { readFile } = vi.hoisted(() => ({ readFile: vi.fn() }));
-vi.mock("node:fs/promises", () => ({ readFile }));
-vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
 const portrait =
   "https://cdn.sanity.io/images/project/dataset/portrait.png?rect=0,0,512,512";
 const key = lanyardPreviewKey(fixtureDictionary, portrait);
@@ -20,37 +17,39 @@ const preview = {
   mobile: { light: images, dark: images },
 };
 
-beforeEach(() => {
-  readFile.mockReset().mockResolvedValue(
-    JSON.stringify({
-      version: LANYARD_PREVIEW_VERSION,
-      previews: { [key]: preview },
-    })
+const manifest = {
+  version: LANYARD_PREVIEW_VERSION,
+  previews: { [key]: preview },
+};
+
+test("uses the matching published preview for both initial and revalidated pages", () => {
+  expect(findLanyardPreview(manifest, fixtureDictionary, portrait)).toEqual(
+    preview
   );
 });
 
-test("uses the matching published preview for both initial and revalidated pages", async () => {
-  expect(await getLanyardPreview(fixtureDictionary, portrait)).toEqual(preview);
-});
-
-test("never flashes an old name, detail, or portrait after a CMS edit", async () => {
+test("never flashes an old name, detail, or portrait after a CMS edit", () => {
   for (const badgeProfile of [
     { ...fixtureDictionary.badgeProfile, name: "New name" },
     { ...fixtureDictionary.badgeProfile, details: ["Updated detail"] },
   ]) {
     expect(
-      // biome-ignore lint/performance/noAwaitInLoops: Exercise each independent invalidation case.
-      await getLanyardPreview({ ...fixtureDictionary, badgeProfile }, portrait)
+      findLanyardPreview(
+        manifest,
+        { ...fixtureDictionary, badgeProfile },
+        portrait
+      )
     ).toBeUndefined();
   }
   expect(
-    await getLanyardPreview(fixtureDictionary, `${portrait}&crop=top`)
+    findLanyardPreview(manifest, fixtureDictionary, `${portrait}&crop=top`)
   ).toBeUndefined();
 });
 
-test("back-only edits retain the current front preview", async () => {
+test("back-only edits retain the current front preview", () => {
   expect(
-    await getLanyardPreview(
+    findLanyardPreview(
+      manifest,
       {
         ...fixtureDictionary,
         cardBackProfile: {
@@ -63,20 +62,17 @@ test("back-only edits retain the current front preview", async () => {
   ).toEqual(preview);
 });
 
-test("omits missing, incompatible, or mismatched preview artifacts", async () => {
-  readFile.mockRejectedValueOnce(
-    Object.assign(new Error("Missing"), { code: "ENOENT" })
-  );
-  expect(await getLanyardPreview(fixtureDictionary, portrait)).toBeUndefined();
-  readFile.mockResolvedValueOnce(
-    JSON.stringify({ version: -1, previews: { [key]: preview } })
-  );
-  expect(await getLanyardPreview(fixtureDictionary, portrait)).toBeUndefined();
-  readFile.mockResolvedValueOnce(
-    JSON.stringify({
-      version: LANYARD_PREVIEW_VERSION,
+test("omits missing, incompatible, or mismatched preview artifacts", () => {
+  for (const fixture of [
+    undefined,
+    { ...manifest, version: -1 },
+    {
+      ...manifest,
       previews: { [key]: { ...preview, contentKey: "outdated" } },
-    })
-  );
-  expect(await getLanyardPreview(fixtureDictionary, portrait)).toBeUndefined();
+    },
+  ]) {
+    expect(
+      findLanyardPreview(fixture, fixtureDictionary, portrait)
+    ).toBeUndefined();
+  }
 });

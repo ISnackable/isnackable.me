@@ -1,0 +1,170 @@
+---
+import type { HeroSectionContent } from "@repo/cms/content/pages";
+import type { SiteSettings } from "@repo/cms/content/site";
+import { getHeroContent } from "./hero-content";
+import SanityImage from "@/src/components/SanityImage.astro";
+import { contentText } from "@repo/cms/content/text";
+import { buttonVariants } from "@repo/design-system/components/ui/button";
+import { cn } from "@repo/design-system/lib/utils";
+import { stegaClean } from "@sanity/client/stega";
+import Github from "../GitHub.svg";
+import ContributionGraph from "./ContributionGraph.astro";
+import HeroIdentity from "./HeroIdentity.astro";
+import { HeroFolder } from "./hero-folder";
+import layout from "./hero-layout.module.css";
+import Lanyard from "./Lanyard.astro";
+import MusicPlayer from "./MusicPlayer.astro";
+import PhotoCollage from "./PhotoCollage.astro";
+import Terminal from "./Terminal.astro";
+
+interface Props {
+  content: HeroSectionContent;
+  site: SiteSettings;
+}
+
+const { content: hero, site } = Astro.props;
+const { dictionary, locale } = Astro.locals;
+const {
+  name,
+  hasDecorations,
+  username,
+  badge,
+  folderItems,
+  folderLabel,
+  tracks,
+  collagePhotos,
+} = getHeroContent(hero, dictionary.web.home, site.social.github);
+---
+
+{
+  !hasDecorations ? (
+    <section class="site-shell flex min-h-[60dvh] items-center justify-center py-20">
+      <HeroIdentity hero={hero} name={name} />
+    </section>
+  ) : (
+    <div class={cn(layout.scene, "hero-scene z-10")}>
+      <div class={layout.stage}>
+        <div class={layout.topRow}>
+          {badge ? (
+            <div class={layout.lanyard}>
+              <Lanyard {...badge} />
+            </div>
+          ) : null}
+          <div class={layout.media}>
+            {hero?.featureImage?.asset ? (
+              <div
+                class={cn(
+                  layout.feature,
+                  "rotate-[4deg] transition-transform duration-300 ease-out hover:-translate-y-2 hover:rotate-0 hover:scale-105",
+                )}
+              >
+                <SanityImage
+                  class="object-contain"
+                  fill
+                  image={hero.featureImage}
+                  priority
+                  sizes="(min-width: 768px) 370px, (min-width: 480px) 240px, 200px"
+                />
+              </div>
+            ) : null}
+            {tracks.length ? (
+              <div class={layout.music}>
+                <MusicPlayer
+                  tracks={tracks}
+                  labels={dictionary.web.home.music}
+                />
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <div class={cn(layout.identityRow, badge && layout.hasBadge)}>
+          {site.social.github ? (
+            <a
+              aria-label="GitHub"
+              class={cn(
+                buttonVariants({ variant: "ghost" }),
+                layout.github,
+                "hover:bg-transparent!",
+              )}
+              href={site.social.github}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <Github
+                class="size-full text-foreground [&_path]:!fill-current"
+                height="100%"
+                width="100%"
+              />
+            </a>
+          ) : null}
+
+          <div class={layout.identity}>
+            <HeroIdentity hero={hero} name={name} />
+          </div>
+          {folderItems.length ? (
+            <div class={layout.folder}>
+              <HeroFolder
+                client:visible
+                label={folderLabel}
+                items={folderItems}
+                copy={dictionary.web.home.folder}
+                locale={locale}
+              />
+            </div>
+          ) : null}
+        </div>
+        {contentText(hero?.terminalUser) ? (
+          <div class={layout.terminal}>
+            <div class={layout.terminalBody}>
+              <Terminal
+                interests={stegaClean(hero?.terminalInterests ?? "")}
+                user={stegaClean(hero?.terminalUser ?? "")}
+              />
+            </div>
+          </div>
+        ) : null}
+        {username ? (
+          <div class={layout.contributions}>
+            <div
+              class={cn(
+                layout.contributionsPanel,
+                "rounded-lg border bg-background p-2",
+              )}
+            >
+              <ContributionGraph
+                server:defer
+                label={dictionary.web.home.contributionsLabel}
+                unavailableLabel={dictionary.web.home.contributionsUnavailable}
+                username={username}
+              />
+            </div>
+          </div>
+        ) : null}
+        {hero?.sticker?.asset ? (
+          <div
+            class={cn(
+              layout.sticker,
+              collagePhotos.length > 0 && layout.stickerWithCollage,
+              "-rotate-[6deg] transition-transform duration-300 ease-out hover:-translate-y-2 hover:rotate-0 hover:scale-150",
+            )}
+          >
+            <SanityImage
+              class="object-contain"
+              fill
+              image={hero.sticker}
+              sizes="110px"
+            />
+          </div>
+        ) : null}
+        {collagePhotos.length ? (
+          <div class={layout.collage}>
+            <PhotoCollage
+              caption={contentText(hero?.galleryCaption)}
+              photos={collagePhotos}
+            />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}

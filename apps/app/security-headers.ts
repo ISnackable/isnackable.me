@@ -1,32 +1,17 @@
-import {
-  type NoseconeOptions,
-  nosecone,
-  noseconeOptions,
-} from "@repo/security/proxy";
+import { nosecone, noseconeOptions } from "@repo/security/proxy";
 import { markdownImageOrigins } from "./lib/files/preview";
 
-const apiContentSecurityPolicy = {
-  directives: { defaultSrc: ["'none'"], sandbox: [] },
-} as const;
+const development = process.env.NODE_ENV === "development";
 
-function responseHeaders(options: NoseconeOptions) {
+export function filesSecurityHeaders(pathname: string): Headers {
+  const api = pathname.startsWith("/api/");
   const headers = nosecone({
     ...noseconeOptions,
     referrerPolicy: { policy: ["no-referrer"] },
-    ...options,
-  });
-  headers.set("X-Robots-Tag", "noindex, nofollow");
-  return Array.from(headers, ([key, value]) => ({ key, value }));
-}
-
-export function filesSecurityHeaders() {
-  const development = process.env.NODE_ENV === "development";
-  return [
-    {
-      source: "/((?!api(?:/|$)).*)",
-      headers: responseHeaders({
-        contentSecurityPolicy: {
-          directives: {
+    contentSecurityPolicy: {
+      directives: api
+        ? { defaultSrc: ["'none'"], sandbox: [] }
+        : {
             baseUri: ["'none'"],
             connectSrc: ["'self'"],
             defaultSrc: ["'self'"],
@@ -46,22 +31,8 @@ export function filesSecurityHeaders() {
             styleSrc: ["'self'", "'unsafe-inline'"],
             workerSrc: ["'self'", "blob:"],
           },
-        },
-      }),
     },
-    {
-      source: "/api/:path((?!files/(?:content|thumbnail)/?$).*)?",
-      headers: responseHeaders({
-        contentSecurityPolicy: apiContentSecurityPolicy,
-      }),
-    },
-    {
-      source: "/api/files/:endpoint(content|thumbnail)",
-      headers: responseHeaders({
-        contentSecurityPolicy: apiContentSecurityPolicy,
-        // Successful public byte responses set their own resource policy.
-        crossOriginResourcePolicy: false,
-      }),
-    },
-  ];
+  });
+  headers.set("X-Robots-Tag", "noindex, nofollow");
+  return headers;
 }

@@ -1,0 +1,172 @@
+---
+import GitHubLogoIcon from "../GitHub.svg";
+import SanityImage from "@/src/components/SanityImage.astro";
+import { resolveAbout } from "@repo/cms/content/about";
+import type { AboutSectionContent } from "@repo/cms/content/pages";
+import { contentText } from "@repo/cms/content/text";
+import { buttonVariants } from "@repo/design-system/components/ui/button";
+import { cn } from "@repo/design-system/lib/utils";
+import type { PortfolioDictionary } from "@repo/internationalization";
+import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
+import FileCode from "@lucide/astro/icons/file-code-corner";
+import Explorer from "./Explorer.astro";
+import ArtifactPlaceholder from "./ArtifactPlaceholder.astro";
+import { interestPresentation } from "./explorer-content";
+
+interface Props {
+  section: AboutSectionContent;
+  github: string;
+  about: PortfolioDictionary["web"]["home"]["about"];
+  locale: string;
+}
+const { about, locale, section, github } = Astro.props;
+const content = resolveAbout(section);
+const hidden = Boolean(
+  !(content.headline || content.biography || content.interests.length),
+);
+
+const { interests } = content;
+const copy = about.exploration;
+const prefix = `interest-${section._key}`;
+---
+
+{
+  !hidden && (
+    <section aria-labelledby="about-heading" class="about-section" id="about">
+      <Explorer
+        class={
+          interests.length ? "about-explorer grid gap-8 lg:gap-x-16" : "block"
+        }
+      >
+        <div class="about-introduction">
+          <div class="flex flex-col items-start gap-7">
+            <div class="flex flex-col gap-4">
+              <p class="section-label">{about.heading}</p>
+              <h2 class="section-title whitespace-pre-line" id="about-heading">
+                {content.headline || about.heading}
+              </h2>
+            </div>
+            <p class="max-w-xl text-pretty text-base text-muted-foreground leading-8">
+              {content.biography}
+            </p>
+            <div class="flex flex-wrap gap-3">
+              <a
+                class={cn(buttonVariants({ size: "lg" }))}
+                href={`/${locale}/resume`}
+              >
+                {about.ctaLabel}
+                <ArrowUpRightIcon data-icon="inline-end" />
+              </a>
+              {github ? (
+                <a
+                  class={cn(buttonVariants({ size: "lg", variant: "outline" }))}
+                  href={github}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  <GitHubLogoIcon data-icon="inline-start" />
+                  GitHub
+                </a>
+              ) : null}
+            </div>
+          </div>
+        </div>
+        {interests.length > 0 && (
+          <>
+            <div class="artifact-window about-artifact">
+              <div class="artifact-toolbar">
+                {interests.map((interest, i) => (
+                  <div class="contents" data-panel hidden={i !== 0}>
+                    <span class="inline-flex items-center gap-2">
+                      <FileCode class="size-4" />
+                      {interest.image?.asset
+                        ? contentText(interest.image.caption) ||
+                          copy.captionPlaceholder
+                        : copy.artifacts[interest.style]}
+                    </span>
+                    <span class="artifact-caption">
+                      {interest.image?.asset ? copy.media : copy.placeholder}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div
+                class="artifact-stage preview-crossfade"
+                data-motion="instant"
+              >
+                {interests.map((interest, i) => {
+                  const { image } = interest;
+                  return (
+                    <div
+                      class="preview-layer"
+                      aria-hidden={i !== 0}
+                      data-active={String(i === 0)}
+                      data-tone={interestPresentation[interest.style].tone}
+                    >
+                      {image?.asset ? (
+                        <SanityImage
+                          class="object-cover"
+                          fill
+                          height={650}
+                          image={image}
+                          sizes="(min-width: 768px) 520px, 100vw"
+                          width={1040}
+                        />
+                      ) : (
+                        <ArtifactPlaceholder
+                          kind={interestPresentation[interest.style].artwork}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div
+              role="tablist"
+              aria-label={copy.selectorLabel}
+              class="about-interest-controls grid h-auto w-full min-w-0 auto-cols-[minmax(7rem,1fr)] grid-flow-col gap-1 overflow-x-auto"
+            >
+              {interests.map((item, i) => {
+                const Icon = interestPresentation[item.style].icon;
+                return (
+                  <button
+                    role="tab"
+                    aria-selected={i === 0}
+                    aria-controls={`${prefix}-panel-${i}`}
+                    id={`${prefix}-${i}`}
+                    tabindex={i === 0 ? 0 : -1}
+                    aria-label={item.title}
+                    class="inline-flex min-w-0 flex-col items-center justify-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-ring focus-visible:-outline-offset-2 aria-selected:border-foreground aria-selected:text-foreground"
+                  >
+                    <Icon class="size-4" />
+                    <span class="explorer-tab-label text-balance">
+                      {item.title}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div class="explorer-description">
+              {interests.map((item, i) => (
+                <div
+                  data-panel
+                  role="tabpanel"
+                  tabindex="0"
+                  aria-labelledby={`${prefix}-${i}`}
+                  id={`${prefix}-panel-${i}`}
+                  hidden={i !== 0}
+                >
+                  <h3 class="mb-2 font-medium text-lg">{item.title}</h3>
+                  <p class="text-muted-foreground text-sm leading-7">
+                    {item.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </Explorer>
+    </section>
+  )
+}

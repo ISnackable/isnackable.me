@@ -1,10 +1,6 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "extends": [
-    "ultracite/biome/core",
-    "ultracite/biome/react",
-    "ultracite/biome/next"
-  ],
+  "extends": ["ultracite/biome/core", "ultracite/biome/react"],
   "css": {
     "parser": {
       "cssModules": true
@@ -60,6 +56,11 @@
   "files": {
     "includes": [
       "**/*",
+      "!**/*.astro",
+      "!**/.astro",
+      "!**/dist",
+      "!**/public",
+      "!**/.wrangler",
       // Upstream skills contain example code, not project source.
       "!.agents",
       "!packages/design-system/components/ui",
@@ -67,7 +68,6 @@
       "!packages/design-system/hooks",
       // Keep the downloaded upstream Typeset stylesheet unchanged.
       "!packages/design-system/styles/typeset.css",
-      "!apps/studio/static/favicon.svg",
       "!packages/cms/sanity.types.ts",
       "!packages/design-system/components/*",
       // Check the adaptations maintained alongside the files app.

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import {
   mkdir,
   mkdtemp,
@@ -9,7 +10,6 @@ import {
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import nextEnv from "@next/env";
 import { build } from "tsup";
 
 const WORKSPACE_PACKAGES = /^@repo\//;
@@ -18,7 +18,17 @@ const directory = path.join(appRoot, "generated/lanyard");
 export const snapshotPath = path.join(directory, "inputs.json");
 
 export async function prepareInputs() {
-  nextEnv.loadEnvConfig(appRoot, false);
+  for (const file of [
+    ".env.production.local",
+    ".env.local",
+    ".env.production",
+    ".env",
+  ]) {
+    const pathToEnv = path.join(appRoot, file);
+    if (existsSync(pathToEnv)) {
+      process.loadEnvFile(pathToEnv);
+    }
+  }
   await mkdir(directory, { recursive: true });
   const staging = await mkdtemp(path.join(directory, ".inputs-"));
   try {
@@ -58,18 +68,15 @@ export async function prepareInputs() {
       )
     );
     const configured = Boolean(
-      process.env.NEXT_PUBLIC_SANITY_PROJECT_ID &&
-        process.env.NEXT_PUBLIC_SANITY_DATASET
+      process.env.PUBLIC_SANITY_PROJECT_ID && process.env.PUBLIC_SANITY_DATASET
     );
-    const data = configured
-      ? await previewInputs(messages)
-      : { publishedRevision: "unconfigured", inputs: [] };
+    const data = configured ? await previewInputs(messages) : { inputs: [] };
     // No timestamps or credentials: unchanged published content produces the
     // same bytes and therefore the same Turbo input hash on every build.
     const snapshot = {
       version: 1,
-      projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ?? "",
-      dataset: process.env.NEXT_PUBLIC_SANITY_DATASET ?? "",
+      projectId: process.env.PUBLIC_SANITY_PROJECT_ID ?? "",
+      dataset: process.env.PUBLIC_SANITY_DATASET ?? "",
       ...data,
     };
     const output = path.join(staging, "inputs.json");
@@ -84,11 +91,7 @@ export async function prepareInputs() {
 
 export async function readInputs() {
   const snapshot = JSON.parse(await readFile(snapshotPath, "utf8"));
-  if (
-    snapshot.version !== 1 ||
-    !Array.isArray(snapshot.inputs) ||
-    typeof snapshot.publishedRevision !== "string"
-  ) {
+  if (snapshot.version !== 1 || !Array.isArray(snapshot.inputs)) {
     throw new Error(
       "Invalid lanyard build inputs. Run pnpm --filter web lanyard:inputs before Turbo."
     );

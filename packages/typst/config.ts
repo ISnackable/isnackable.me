@@ -1,7 +1,3 @@
-/**
- * Fonts, package dependencies, and CJK detection shared by the server-side
- * and client-side (Web Worker) compilation paths.
- */
 export const CORE_FONTS = [
   "https://cdn.jsdelivr.net/gh/typst/typst-dev-assets@v0.13.1/files/fonts/IBMPlexSans-Regular.ttf",
   "https://cdn.jsdelivr.net/gh/typst/typst-dev-assets@v0.13.1/files/fonts/IBMPlexSans-Bold.ttf",
@@ -24,30 +20,4 @@ export function needsCJKFont(text: string): boolean {
   return CJK_REGEX.test(text);
 }
 
-export interface PreviewPackageSpec {
-  name: string;
-  namespace: "preview";
-  version: string;
-}
-
-const BRILLIANT_CV: PreviewPackageSpec = {
-  namespace: "preview",
-  name: "brilliant-cv",
-  version: "4.1.1",
-};
-
-export const BRILLIANT_CV_IMPORT = `@${BRILLIANT_CV.namespace}/${BRILLIANT_CV.name}:${BRILLIANT_CV.version}`;
-
-/**
- * Typst package dependency graph. Each key maps to its transitive
- * dependencies so the registry can prefetch them all up front.
- */
-export const PACKAGE_DEPENDENCIES: Record<string, PreviewPackageSpec[]> = {
-  [packageKey(BRILLIANT_CV)]: [
-    { namespace: "preview", name: "fontawesome", version: "0.6.2" },
-  ],
-};
-
-export function packageKey(spec: PreviewPackageSpec): string {
-  return `${spec.namespace}/${spec.name}/${spec.version}`;
-}
+export const BRILLIANT_CV_IMPORT = "@preview/brilliant-cv:4.1.1";

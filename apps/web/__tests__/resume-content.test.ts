@@ -3,17 +3,17 @@ import en from "@repo/internationalization/messages/en.json";
 import ja from "@repo/internationalization/messages/ja.json";
 import zh from "@repo/internationalization/messages/zh.json";
 import { evaluate, parse as parseGroq } from "groq-js";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { parse } from "smol-toml";
-import { expect, test, vi } from "vitest";
-import { StandardResume } from "../app/(main)/[locale]/resume/components/standard-resume";
-import { generateTypstProject } from "../app/(main)/[locale]/resume/lib/generate-typst-project";
+import { expect, test } from "vitest";
+import { generateTypstProject } from "../src/components/resume/generate-typst-project";
+import StandardResume from "../src/components/resume/StandardResume.astro";
+import { render } from "./render";
 
-vi.mock("@repo/internationalization/client", () => ({
-  useTranslations: () => (key: string) =>
-    key === "placeholderName" ? en.web.resume.placeholderName : key,
-}));
+const copy = {
+  locale: "en",
+  copy: en.web.resume,
+  retry: en.web.errors.retry,
+};
 
 const profile = {
   firstName: "Metadata first name",
@@ -43,25 +43,23 @@ test("the résumé query preserves a missing issuer instead of substituting Orga
   expect(result.certificates[0].issuer).toBeNull();
 });
 
-test("the web résumé uses only Display name, with a generic placeholder when it is empty", () => {
-  const missing = renderToStaticMarkup(
-    createElement(StandardResume, {
-      profile,
-      pdfHref: "/en/resume/pdf?revision=current",
-    })
-  );
+test("the web résumé uses only Display name, with a generic placeholder when it is empty", async () => {
+  const missing = await render(StandardResume, {
+    ...copy,
+    profile,
+    pdfHref: "/en/resume/pdf?revision=current",
+  });
   expect(missing).toContain(en.web.resume.placeholderName);
   expect(missing).not.toContain(profile.firstName);
   expect(missing).not.toContain(profile.lastName);
   expect(missing).toContain(
     'href="/en/resume/pdf?revision=current" rel="nofollow"'
   );
-  const authored = renderToStaticMarkup(
-    createElement(StandardResume, {
-      profile: { ...profile, displayName: "Résumé identity" },
-      pdfHref: "/en/resume/pdf?preview=1",
-    })
-  );
+  const authored = await render(StandardResume, {
+    ...copy,
+    profile: { ...profile, displayName: "Résumé identity" },
+    pdfHref: "/en/resume/pdf?preview=1",
+  });
   expect(authored).toContain("Résumé identity");
   expect(authored).not.toContain(en.web.resume.placeholderName);
 });

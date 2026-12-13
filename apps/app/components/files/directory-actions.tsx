@@ -1,5 +1,10 @@
-"use client";
-
+import { copyFileLinks } from "@files/lib/files/copy-links";
+import {
+  archiveByteLimit,
+  archiveEntryLimit,
+  archiveSelectionLimit,
+} from "@files/lib/files/limits";
+import { browseHref, filesApiHref } from "@files/lib/files/paths";
 import { formatFileSize } from "@repo/design-system/components/extend/file-format";
 import type { FileSystemItem } from "@repo/design-system/components/extend/file-system";
 import {
@@ -17,13 +22,6 @@ import type { FilesMessages } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
 import { DownloadIcon, EllipsisIcon, LinkIcon, XIcon } from "lucide-react";
 import { useId, useMemo, useRef } from "react";
-import { copyFileLinks } from "@/lib/files/copy-links";
-import {
-  archiveByteLimit,
-  archiveEntryLimit,
-  archiveSelectionLimit,
-} from "@/lib/files/limits";
-import { browseHref, filesApiHref } from "@/lib/files/paths";
 
 interface DirectoryActionsProps {
   readonly folder: readonly string[];

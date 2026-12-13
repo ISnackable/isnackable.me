@@ -1,0 +1,21 @@
+---
+import { legal } from "@repo/cms";
+import { defaultLocale } from "@repo/internationalization/locales";
+
+const { locale } = Astro.locals;
+const [page] = await legal.getPostsMeta(locale);
+if (page) {
+  return Astro.redirect(`/${locale}/legal/${encodeURIComponent(page.slug)}`);
+}
+
+if (locale !== defaultLocale) {
+  const [source] = await legal.getPostsMeta(defaultLocale);
+  if (source) {
+    return Astro.redirect(
+      `/${defaultLocale}/legal/${encodeURIComponent(source.slug)}`,
+    );
+  }
+}
+
+return Astro.rewrite("/404");
+---

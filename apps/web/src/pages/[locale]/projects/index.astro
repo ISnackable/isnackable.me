@@ -1,0 +1,48 @@
+---
+import { pages, projects } from "@repo/cms";
+import { contentText } from "@repo/cms/content/text";
+import ContentEmpty from "@/src/components/ContentEmpty.astro";
+import ProjectCard from "@/src/components/projects/ProjectCard.astro";
+import Layout from "@/src/layouts/Layout.astro";
+
+const { locale, dictionary } = Astro.locals;
+const { content } = dictionary.web;
+const [items, page] = await Promise.all([
+  projects.getMeta(locale, 50),
+  pages.get("projects", locale),
+]);
+---
+
+<Layout locale={locale} route={{ kind: "projects" }}>
+  <main class="portfolio-content site-shell content-page">
+    <header class="page-heading">
+      <p class="section-label">{content.projectsLabel}</p>
+      <h1>{contentText(page?.title) || dictionary.web.projects.meta.title}</h1>
+      {
+        contentText(page?.description) && (
+          <p class="page-description">{page?.description}</p>
+        )
+      }
+    </header>
+    {
+      items.length ? (
+        <div class="flex flex-col gap-8">
+          {items.map((project) => (
+            <ProjectCard
+              copy={content}
+              featured
+              headingLevel={2}
+              locale={locale}
+              project={project}
+            />
+          ))}
+        </div>
+      ) : (
+        <ContentEmpty
+          description={content.projectsEmptyBody}
+          title={content.projectsEmpty}
+        />
+      )
+    }
+  </main>
+</Layout>

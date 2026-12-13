@@ -1,7 +1,10 @@
+import { Resvg } from "@cf-wasm/resvg/workerd";
+import { satori } from "@cf-wasm/satori/workerd";
 import { contentText } from "@repo/cms/content/text";
-import { isLocale, type Locale } from "@repo/internationalization/locales";
+import type { Locale } from "@repo/internationalization/locales";
 import { Grid, socialCardSize } from "@repo/seo/social-card/grid";
-import { ImageResponse } from "next/og";
+import type { ComponentProps } from "react";
+
 import { getSeoContent, getSeoSite, type SeoRoute } from "./metadata";
 import { siteUrl } from "./site-url";
 import { getSocialFonts } from "./social-fonts";
@@ -46,10 +49,32 @@ function shorten(value: string | null | undefined, maxLength: number) {
         .trimEnd()}…`;
 }
 
-async function renderImage(route: SeoRoute, locale: string) {
-  if (!isLocale(locale)) {
-    return new Response(null, { status: 404 });
+export async function renderSocialCard(
+  card: ComponentProps<typeof Grid>,
+  locale: Locale
+) {
+  const fonts = await getSocialFonts(Object.values(card).join(" "), locale);
+  const svg = await satori(<Grid {...card} />, { ...socialCardSize, fonts });
+  const renderer = await Resvg.async(svg);
+  try {
+    const image = renderer.render();
+    try {
+      return new Response(new Uint8Array(image.asPng()), {
+        headers: {
+          "Content-Type": "image/png",
+          "Cache-Control":
+            "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+        },
+      });
+    } finally {
+      image.free();
+    }
+  } finally {
+    renderer.free();
   }
+}
+
+export async function socialImage(route: SeoRoute, locale: Locale) {
   const [content, site] = await Promise.all([
     getSeoContent(route, locale),
     getSeoSite(),
@@ -63,44 +88,5 @@ async function renderImage(route: SeoRoute, locale: string) {
   const description = shorten(content.description || site.description, 140);
   const brand = shorten(site.name === title ? "" : site.name, 44);
   const host = siteUrl.hostname;
-  const fonts = await getSocialFonts(
-    [label, title, description, brand, host].join(" "),
-    locale
-  );
-
-  return new ImageResponse(
-    <Grid
-      brand={brand}
-      description={description}
-      host={host}
-      label={label}
-      title={title}
-    />,
-    {
-      ...socialCardSize,
-      fonts,
-      headers: {
-        "Cache-Control":
-          "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
-      },
-    }
-  );
+  return renderSocialCard({ brand, description, host, label, title }, locale);
 }
-
-export { socialCardSize as size } from "@repo/seo/social-card/grid";
-
-/** Factory for locale-only metadata routes. */
-export const sectionSocialImage =
-  (kind: "home" | "blog" | "projects" | "resume") =>
-  async ({ params }: { params: Promise<{ locale: string }> }) => {
-    const { locale } = await params;
-    return renderImage({ kind }, locale);
-  };
-
-/** Factory for localized slug-based metadata routes. */
-export const entrySocialImage =
-  (kind: "post" | "project" | "legal") =>
-  async ({ params }: { params: Promise<{ locale: string; slug: string }> }) => {
-    const { locale, slug } = await params;
-    return renderImage({ kind, slug }, locale);
-  };

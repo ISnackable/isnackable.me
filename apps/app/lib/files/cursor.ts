@@ -1,4 +1,3 @@
-import "server-only";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { openJson, sealJson } from "./crypto";

@@ -1,4 +1,4 @@
-import "server-only";
+import type { BotAllowlist } from "@repo/security/bots";
 import { makeZip } from "client-zip";
 import {
   isPublishedFile,
@@ -10,7 +10,7 @@ import {
 import { openPublishedDrive, type PublishedDrive } from "./connection";
 import { fetchFile } from "./content";
 import { FilesError, filesErrorCode } from "./errors";
-import { attachment, noStore } from "./http";
+import { attachment, jsonError, noStore, readArchivePaths } from "./http";
 import { archiveByteLimit, archiveEntryLimit } from "./limits";
 
 interface ArchivePlan {
@@ -151,7 +151,7 @@ async function* zipEntries(
   }
 }
 
-export async function archiveResponse(
+async function archiveResponse(
   paths: readonly string[][],
   signal: AbortSignal
 ) {
@@ -189,4 +189,41 @@ export async function archiveResponse(
       "Cross-Origin-Resource-Policy": "same-origin",
     },
   });
+}
+
+export async function serveArchiveRequest(
+  request: Request,
+  secure: (
+    allow: BotAllowlist,
+    request: Request,
+    limit: { requestsPerMinute: number }
+  ) => Promise<Response | undefined>
+) {
+  const origin = request.headers.get("origin");
+  const fetchSite = request.headers.get("sec-fetch-site");
+  // Browsers can send Origin: null on same-origin forms under no-referrer.
+  if (
+    (fetchSite && fetchSite !== "same-origin") ||
+    (origin &&
+      origin !== new URL(request.url).origin &&
+      !(origin === "null" && fetchSite === "same-origin"))
+  ) {
+    return new Response(null, { headers: noStore, status: 403 });
+  }
+
+  const denied = await secure(["CATEGORY:PREVIEW"], request, {
+    requestsPerMinute: 5,
+  });
+  if (denied) {
+    return denied;
+  }
+
+  try {
+    return await archiveResponse(
+      await readArchivePaths(request),
+      request.signal
+    );
+  } catch (error) {
+    return jsonError(error);
+  }
 }

@@ -18,7 +18,15 @@ export async function fetchContributions(username: string, year: number) {
   );
   url.searchParams.set("y", String(year));
 
-  const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  // Cloudflare caches successful responses for a day. A failure can retry immediately.
+  const options = {
+    cf: {
+      cacheEverything: true,
+      cacheTtlByStatus: { "200": 86_400, "201-599": -1 },
+    },
+    signal: AbortSignal.timeout(8000),
+  };
+  const response = await fetch(url, options);
   if (!response.ok) {
     throw new Error(`GitHub contributions request failed: ${response.status}`);
   }

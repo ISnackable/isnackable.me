@@ -1,21 +1,10 @@
-import "server-only";
 import { stegaClean } from "@sanity/client/stega";
-import { unstable_rethrow } from "next/navigation";
-import {
-  cachedSanity,
-  type FetchOptions,
-  getDynamicFetchOptions,
-} from "../live";
+import { cachedSanity, type FetchOptions } from "../live";
 import { cleanArticleModules } from "../modules/presentation";
 
-import {
-  PROJECT_QUERY,
-  PROJECT_SLUGS_QUERY,
-  PROJECTS_META_QUERY,
-} from "../queries/projects";
+import { PROJECT_QUERY, PROJECTS_META_QUERY } from "../queries/projects";
 import type {
   PROJECT_QUERY_RESULT,
-  PROJECT_SLUGS_QUERY_RESULT,
   PROJECTS_META_QUERY_RESULT,
 } from "../sanity.types";
 
@@ -33,14 +22,11 @@ export const projects = {
 
     try {
       const { data } = await cachedSanity({
-        ...(await getDynamicFetchOptions()),
         query: PROJECTS_META_QUERY,
         params: { locale, limit },
-        tags: ["project"],
       });
       return data ?? [];
-    } catch (error) {
-      unstable_rethrow(error);
+    } catch {
       return [];
     }
   },
@@ -55,10 +41,9 @@ export const projects = {
     }
 
     const { data } = await cachedSanity({
-      ...(await getDynamicFetchOptions(options)),
+      ...options,
       query: PROJECT_QUERY,
       params: { slug, locale },
-      tags: [`project:${slug}`, "project", "translation.metadata"],
     });
     return data
       ? {
@@ -68,28 +53,5 @@ export const projects = {
           translations: stegaClean(data.translations),
         }
       : null;
-  },
-
-  /**
-   * Published project slugs and languages for translated metadata alternates.
-   * Tagged for Live API / webhook invalidation.
-   */
-  getSlugs: async (): Promise<PROJECT_SLUGS_QUERY_RESULT> => {
-    if (!enabled) {
-      return [];
-    }
-
-    try {
-      const { data } = await cachedSanity({
-        query: PROJECT_SLUGS_QUERY,
-        perspective: "published",
-        stega: false,
-        tags: ["project"],
-      });
-      return data;
-    } catch (error) {
-      unstable_rethrow(error);
-      return [];
-    }
   },
 };

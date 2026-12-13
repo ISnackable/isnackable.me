@@ -1,4 +1,4 @@
-import type { init } from "@sentry/nextjs";
+import type { init } from "@sentry/browser";
 
 export const sentryDefaults: Parameters<typeof init>[0] = {
   attachStacktrace: false,

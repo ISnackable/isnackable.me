@@ -1,52 +1,48 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
-test("resume PDF deployment includes the Typst compiler binary", async () => {
-  const trace: { files: string[] } = JSON.parse(
-    await readFile(
-      new URL(
-        "../../apps/web/.next/server/app/(main)/[locale]/resume/pdf/route.js.nft.json",
-        import.meta.url
-      ),
-      "utf8"
-    )
-  );
-
-  expect(trace.files).toEqual(
-    expect.arrayContaining([
-      expect.stringContaining("/typst_ts_web_compiler_bg.wasm"),
-    ])
-  );
-});
-
-test("resume download produces a PDF", async ({ request }) => {
-  test.setTimeout(120_000);
-  const response = await request.get("/en/resume/pdf", { timeout: 110_000 });
-  expect(response.status()).toBe(200);
-  expect(response.headers()["content-type"]).toContain("application/pdf");
-  expect(response.headers()["content-disposition"]).toContain("attachment;");
-  expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
-});
-
-test("preview PDF responses stay private after warming the published route", async ({
+test("the Typst compiler is a compressed Cloudflare asset", async ({
   request,
 }) => {
-  test.setTimeout(120_000);
-  const preview = JSON.parse(
-    await readFile(
-      new URL(
-        "../../apps/web/.next/server/preview-props.json",
-        import.meta.url
-      ),
-      "utf8"
-    )
-  );
-  const response = await request.get("/en/resume/pdf?preview=1", {
-    timeout: 110_000,
-    headers: { cookie: `__prerender_bypass=${preview.previewModeId}` },
-  });
+  const response = await request.get("/typst/compiler.gz");
   expect(response.status()).toBe(200);
-  expect(response.headers()["cache-control"]).toBe("private, no-store");
-  expect(response.headers()["content-type"]).toContain("application/pdf");
-  expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  const bytes = await response.body();
+  expect(bytes.byteLength).toBeLessThan(25 * 1024 * 1024);
+  expect(bytes.subarray(0, 2).toString("hex")).toBe("1f8b");
+});
+
+test("resume loads the PDF compiler only after a user requests a download", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const compilerRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/typst/compiler.gz")) {
+      compilerRequests.push(request.url());
+    }
+  });
+  await page.goto("/en/resume");
+  const link = page.getByRole("link", { name: "Download PDF" });
+  await expect(link).toBeVisible();
+  await expect(link).not.toHaveAttribute("data-automatic");
+  expect(compilerRequests).toHaveLength(0);
+  const [download] = await Promise.all([
+    page.waitForEvent("download", { timeout: 110_000 }),
+    link.click(),
+  ]);
+  expect(compilerRequests).toHaveLength(1);
+  expect(download.suggestedFilename().endsWith(".pdf")).toBe(true);
+  const document = await readFile(await download.path());
+  expect(document.subarray(0, 5).toString()).toBe("%PDF-");
+});
+
+test("the preview PDF URL rejects public requests after a published download", async ({
+  request,
+}) => {
+  const published = await request.get("/en/resume/pdf");
+  expect(published.status()).toBe(200);
+  expect(published.headers()["cache-control"]).toContain("no-store");
+  expect(await published.text()).toContain("data-automatic");
+  const preview = await request.get("/en/resume/pdf?preview=1");
+  expect(preview.status()).toBe(404);
 });

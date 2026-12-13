@@ -1,5 +1,4 @@
-import "server-only";
-import { Redis } from "@upstash/redis";
+import { Redis } from "@upstash/redis/cloudflare";
 import { keys } from "./keys";
 
 let client: Redis | undefined;
@@ -10,6 +9,11 @@ export function getRedis() {
   if (!(token && url)) {
     return;
   }
-  client ??= new Redis({ token, url, signal: () => AbortSignal.timeout(8000) });
+  client ??= new Redis({
+    token,
+    url,
+    enableAutoPipelining: false,
+    signal: () => AbortSignal.timeout(8000),
+  });
   return client;
 }

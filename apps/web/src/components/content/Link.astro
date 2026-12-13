@@ -1,0 +1,22 @@
+---
+import type { MarkProps } from "@portabletext/astro/types";
+import { stegaClean } from "@sanity/client/stega";
+type Props = MarkProps<{ href?: string; openInNewTab?: boolean }>;
+const mark = Astro.props.node.markDef;
+const href = stegaClean(mark?.href ?? "");
+const external = mark?.openInNewTab && /^(https?:|mailto:)/i.test(href);
+---
+
+{
+  href && !/^(javascript|data|vbscript):/i.test(href.trim()) ? (
+    <a
+      href={href}
+      rel={external ? "noreferrer" : undefined}
+      target={external ? "_blank" : undefined}
+    >
+      <slot />
+    </a>
+  ) : (
+    <slot />
+  )
+}

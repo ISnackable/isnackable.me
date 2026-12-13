@@ -1,7 +1,4 @@
-import "server-only";
 import { createHash } from "node:crypto";
-import { addAbortListener } from "node:events";
-import { after } from "next/server";
 import {
   isPublishedFile,
   listFolderEntries,
@@ -11,13 +8,14 @@ import {
 import { openPublishedDrive, type PublishedDrive } from "./connection";
 import { readCursor, sealCursor } from "./cursor";
 import { FilesError } from "./errors";
+import { jsonError, noStore, pathFromQuery } from "./http";
 import { requireFilesRedis } from "./redis";
 import type { BrowsePage } from "./types";
 
 const browseFreshSeconds = 15;
 const browseStaleSeconds = 15;
 const browseLifetimeSeconds = browseFreshSeconds + browseStaleSeconds;
-const pendingFirstPages = new Map<string, Promise<BrowsePage>>();
+type WaitUntil = (work: Promise<void>) => void;
 
 interface BrowseSnapshot {
   readonly freshUntil: number;
@@ -104,14 +102,16 @@ async function readBrowsePage(
 async function readFirstPage(
   drive: PublishedDrive,
   path: readonly string[],
-  key: string
+  key: string,
+  signal: AbortSignal,
+  waitUntil: WaitUntil
 ) {
   const redis = requireFilesRedis();
   const cached = await redis.get<BrowseSnapshot>(key).catch(() => null);
   const now = Date.now();
   if (cached && now < cached.freshUntil + browseStaleSeconds * 1000) {
     if (now >= cached.freshUntil) {
-      after(() =>
+      waitUntil(
         refreshSnapshot(redis, key, cached.freshUntil, () =>
           readBrowsePage(drive, path, null, AbortSignal.timeout(10_000))
         ).catch(() => undefined)
@@ -120,17 +120,18 @@ async function readFirstPage(
     return cached.page;
   }
 
-  const page = await readBrowsePage(drive, path, null);
+  const page = await readBrowsePage(drive, path, null, signal);
   await redis
     .set(key, snapshot(page), { ex: browseLifetimeSeconds, nx: true })
     .catch(() => undefined);
   return page;
 }
 
-export async function browseFiles(
+async function browseFiles(
   path: readonly string[],
   cursor: string | null,
-  signal: AbortSignal
+  signal: AbortSignal,
+  waitUntil: WaitUntil
 ) {
   signal.throwIfAborted();
   const drive = await openPublishedDrive();
@@ -141,22 +142,28 @@ export async function browseFiles(
 
   const hash = createHash("sha256").update(oneDrivePathKey(path)).digest("hex");
   const key = `files:browse:v2:${drive.connectionId}:${hash}`;
-  let pending = pendingFirstPages.get(key);
-  if (!pending) {
-    pending = readFirstPage(drive, path, key).finally(() => {
-      pendingFirstPages.delete(key);
-    });
-    pendingFirstPages.set(key, pending);
-  }
+  // Workers cannot share in-flight network requests between request contexts.
+  return readFirstPage(drive, path, key, signal, waitUntil);
+}
 
-  // Cancel the wait for this request while other callers can reuse the lookup.
-  let listener: ReturnType<typeof addAbortListener> | undefined;
-  const aborted = new Promise<never>((_, reject) => {
-    listener = addAbortListener(signal, () => reject(signal.reason));
-  });
+export async function serveBrowseRequest(
+  request: Request,
+  waitUntil: WaitUntil
+) {
+  const query = new URL(request.url).searchParams;
   try {
-    return await Promise.race([pending, aborted]);
-  } finally {
-    listener?.[Symbol.dispose]();
+    const path = pathFromQuery(query);
+    if (query.getAll("cursor").length > 1) {
+      throw new FilesError("invalid-cursor");
+    }
+    const page = await browseFiles(
+      path,
+      query.get("cursor"),
+      request.signal,
+      waitUntil
+    );
+    return Response.json(page, { headers: noStore });
+  } catch (error) {
+    return jsonError(error);
   }
 }

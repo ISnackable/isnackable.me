@@ -1,10 +1,5 @@
 import en from "@repo/internationalization/messages/en.json";
 import { beforeEach, expect, test, vi } from "vitest";
-import { generateMetadata as blogPostMetadata } from "../app/(main)/[locale]/blog/[slug]/page";
-import { generateMetadata as blogIndexMetadata } from "../app/(main)/[locale]/blog/page";
-import { generateMetadata as legalMetadata } from "../app/(main)/[locale]/legal/[slug]/page";
-import { generateMetadata as projectMetadata } from "../app/(main)/[locale]/projects/[slug]/page";
-import { generateMetadata as projectsIndexMetadata } from "../app/(main)/[locale]/projects/page";
 import { createWebMetadata } from "../lib/metadata";
 
 const { getPage, getPost, getProject, getLegal, getSettings } = vi.hoisted(
@@ -29,10 +24,7 @@ vi.mock("@repo/cms/client", () => ({
 vi.mock("@repo/internationalization/dictionaries", () => ({
   getPortfolioDictionary: async () => en,
 }));
-vi.mock("@/i18n/locale", () => ({ getPortfolioLocale: async () => "en" }));
-vi.mock("@/env", () => ({
-  env: { NEXT_PUBLIC_WEB_URL: "https://example.com" },
-}));
+vi.mock("@/lib/site-url", () => ({ siteUrl: new URL("https://example.com") }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -42,20 +34,19 @@ beforeEach(() => {
   });
 });
 
-test.each([
-  ["Blog", blogIndexMetadata],
-  ["Projects", projectsIndexMetadata],
-] as const)(
+test.each(["blog", "projects"] as const)(
   "%s descriptions inherit Site Settings when their own fields are empty",
-  async (_name, generate) => {
+  async (kind) => {
     getPage.mockResolvedValue({
       title: "Page heading",
       description: "",
       seo: { title: "Page heading", description: "", noIndex: false },
     });
-    const inherited = await generate();
-    expect(inherited.description).toBe("Default site description");
-    expect(inherited.openGraph?.description).toBe("Default site description");
+    const inherited = await createWebMetadata({ kind }, "en");
+    expect(inherited?.description).toBe("Default site description");
+    expect(inherited?.image).toBe(
+      `https://example.com/en/${kind}/opengraph-image`
+    );
     getPage.mockResolvedValue({
       title: "Page heading",
       description: "Visible introduction",
@@ -65,20 +56,20 @@ test.each([
         noIndex: true,
       },
     });
-    const authored = await generate();
-    expect(authored.description).toBe("SEO description");
-    expect(authored.robots).toMatchObject({ index: false, follow: false });
+    const authored = await createWebMetadata({ kind }, "en");
+    expect(authored?.description).toBe("SEO description");
+    expect(authored?.noIndex).toBe(true);
   }
 );
 
 test.each([
-  ["Post", blogPostMetadata, getPost],
-  ["Project", projectMetadata, getProject],
-  ["Legal page", legalMetadata, getLegal],
+  ["post", getPost],
+  ["project", getProject],
+  ["legal", getLegal],
 ] as const)(
   "%s metadata respects search visibility without changing document availability",
-  async (_name, generate, fetchDocument) => {
-    const params = { locale: "en", slug: "entry" };
+  async (kind, fetchDocument) => {
+    const route = { kind, slug: "entry" };
     const document = {
       title: "Document title",
       seo: {
@@ -89,22 +80,17 @@ test.each([
       translations: [],
     };
     const response = (value: typeof document) =>
-      fetchDocument === getLegal ? { ...params, document: value } : value;
+      kind === "legal"
+        ? { locale: "en", slug: route.slug, document: value }
+        : value;
     fetchDocument.mockResolvedValue(response(document));
-    expect(
-      (await generate({ params: Promise.resolve(params) })).robots
-    ).toMatchObject({
-      index: false,
-      follow: false,
-    });
+    expect((await createWebMetadata(route, "en"))?.noIndex).toBe(true);
     fetchDocument.mockResolvedValue(
       response({ ...document, seo: { ...document.seo, noIndex: false } })
     );
-    expect(
-      (await generate({ params: Promise.resolve(params) })).robots
-    ).toBeUndefined();
+    expect((await createWebMetadata(route, "en"))?.noIndex).toBe(false);
     fetchDocument.mockResolvedValue(null);
-    expect(await generate({ params: Promise.resolve(params) })).toEqual({});
+    expect(await createWebMetadata(route, "en")).toBeNull();
   }
 );
 
@@ -115,25 +101,23 @@ test("post metadata declares the canonical URL and actual translations using pub
     translations: [{ _type: "post", language: "ja", slug: "日本語" }],
   });
 
-  const metadata = await blogPostMetadata({
-    params: Promise.resolve({ locale: "en", slug: "first post" }),
-  });
-  expect(metadata.alternates).toEqual({
-    canonical: new URL("https://example.com/en/blog/first%20post"),
+  const metadata = await createWebMetadata(
+    { kind: "post", slug: "first post" },
+    "en"
+  );
+  expect(metadata).toMatchObject({
+    canonical: "https://example.com/en/blog/first%20post",
     languages: {
       en: "/en/blog/first%20post",
       ja: "/ja/blog/%E6%97%A5%E6%9C%AC%E8%AA%9E",
       "x-default": "/en/blog/first%20post",
     },
-  });
-  expect(metadata.openGraph).toMatchObject({
     type: "article",
-    url: new URL("https://example.com/en/blog/first%20post"),
-    alternateLocale: ["ja_JP"],
+    locale: "en_US",
+    alternateLocales: ["ja_JP"],
     publishedTime: "2026-11-01T00:00:00Z",
+    image: "https://example.com/en/blog/first%20post/opengraph-image",
   });
-  expect(metadata.openGraph).not.toHaveProperty("images");
-  expect(metadata.twitter).not.toHaveProperty("images");
   expect(getPost).toHaveBeenCalledWith("first post", "en", {
     perspective: "published",
     stega: false,
@@ -150,7 +134,7 @@ test("legacy legal URLs use the resolved document's canonical URL and alternates
     { kind: "legal", slug: "old-notice" },
     "ja"
   );
-  expect(metadata.alternates).toEqual({
+  expect(metadata).toMatchObject({
     canonical: "https://example.com/ja/legal/oshirase",
     languages: { ja: "/ja/legal/oshirase" },
   });
@@ -167,14 +151,17 @@ test("the homepage upload stays on the homepage and page uploads stay on their o
   const legal = { locale: "en", slug: "privacy" };
   getLegal.mockResolvedValue({ ...legal, document: { title: "Privacy" } });
 
-  const props = { params: Promise.resolve({ locale: "en", slug: "privacy" }) };
+  const route = { kind: "legal", slug: "privacy" } as const;
   const homepage = await createWebMetadata({ kind: "home" }, "en");
-  expect(homepage.openGraph?.images).toEqual([
-    { url: defaultUrl, alt: "Homepage artwork" },
-  ]);
-  const generated = await legalMetadata(props);
-  expect(generated.openGraph).not.toHaveProperty("images");
-  expect(generated.twitter).not.toHaveProperty("images");
+  expect(homepage).toMatchObject({
+    image: defaultUrl,
+    imageAlt: "Homepage artwork",
+  });
+  const generated = await createWebMetadata(route, "en");
+  expect(generated).toMatchObject({
+    image: "https://example.com/en/legal/privacy/opengraph-image",
+    imageAlt: "Privacy",
+  });
   getLegal.mockResolvedValue({
     ...legal,
     document: {
@@ -182,11 +169,6 @@ test("the homepage upload stays on the homepage and page uploads stay on their o
       seo: { image: { asset: { url: pageUrl }, alt: "Custom artwork" } },
     },
   });
-  const own = await legalMetadata(props);
-  expect(own.openGraph?.images).toEqual([
-    { url: pageUrl, alt: "Custom artwork" },
-  ]);
-  expect(own.twitter?.images).toEqual([
-    { url: pageUrl, alt: "Custom artwork" },
-  ]);
+  const own = await createWebMetadata(route, "en");
+  expect(own).toMatchObject({ image: pageUrl, imageAlt: "Custom artwork" });
 });

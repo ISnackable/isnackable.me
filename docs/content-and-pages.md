@@ -134,7 +134,7 @@ valid CMS GitHub profile. Missing optional personal copy and media stay absent.
 SEO visibility applies to page metadata and the sitemap. Hiding Home, Blog, or
 Projects affects only that language's URL; individual articles, projects, and
 legal pages also emit noindex metadata when hidden. The sitemap reads published
-page visibility with the same cache invalidation as other CMS content. It uses
+page visibility on request from the Sanity API CDN. It uses
 actual CMS modification dates where available and retains static routes when the
 CMS is unconfigured or unavailable.
 
@@ -160,17 +160,16 @@ invalid. Studio form components encode native DOM IDs and update their matching
 labels and description references. Document paths, stored values, validation,
 and Sanity's focus callbacks are preserved.
 
-## Cache and preview
+## Publishing and preview
 
-Pages use the strict, preview-aware Sanity cache with explicit perspective and
-stega options. Metadata disables stega. Presentation maps each page to its public
-route, and regular text/image overlays can open the relevant fields. Name path
-data and 3D text are cleaned before rendering; edit those through the Hero block.
+The Astro Worker renders pages on request. Published changes appear as the
+Sanity CDN refreshes. Metadata and sitemap entries always use published values.
+Changing the hero badge also requires a build to refresh its static previews.
 
-If you maintain a separate Sanity webhook, add `page` to its filter in addition
-to the existing document types. The route comment in
-`apps/web/app/api/revalidate/route.ts` contains the full filter and projection.
-Use `NEXT_PUBLIC_WEB_URL` for the public site origin and Studio preview origin.
+Set `PUBLIC_WEB_URL` to the site origin and configure `SANITY_API_READ_TOKEN`
+on the Worker to use Presentation. Studio opens the matching localized URL
+and enables draft content and editing overlays in a private session. Use the
+Hero block to edit the animated name paths and 3D badge text.
 
 ## What stays in source
 

@@ -1,12 +1,6 @@
-import "server-only";
 import { stegaClean } from "@sanity/client/stega";
-import { unstable_rethrow } from "next/navigation";
 import type { PageRoute } from "../content/pages";
-import {
-  cachedSanity,
-  type FetchOptions,
-  getDynamicFetchOptions,
-} from "../live";
+import { cachedSanity, type FetchOptions } from "../live";
 import { cleanModuleControls } from "../modules/presentation";
 
 import { PAGE_QUERY } from "../queries/pages";
@@ -25,10 +19,9 @@ export const pages = {
     }
     try {
       const { data } = await cachedSanity({
-        ...(await getDynamicFetchOptions(options)),
+        ...options,
         query: PAGE_QUERY,
         params: { route, locale },
-        tags: ["page"],
       });
       if (data) {
         return {
@@ -51,8 +44,7 @@ export const pages = {
         };
       }
       return null;
-    } catch (error) {
-      unstable_rethrow(error);
+    } catch {
       return null;
     }
   },

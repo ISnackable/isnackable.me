@@ -1,0 +1,43 @@
+---
+import type { WritingSectionContent } from "@repo/cms/content/pages";
+import { contentText } from "@repo/cms/content/text";
+import type { LATEST_POSTS_QUERY_RESULT } from "@repo/cms/sanity.types";
+import type { PortfolioDictionary } from "@repo/internationalization";
+import BlogCard from "../blog/BlogCard.astro";
+import ContentEmpty from "../ContentEmpty.astro";
+import SectionHeading from "../SectionHeading.astro";
+
+interface Props {
+  section: WritingSectionContent;
+  dictionary: PortfolioDictionary;
+  posts: LATEST_POSTS_QUERY_RESULT;
+  locale: string;
+}
+const { dictionary, posts, locale, section } = Astro.props;
+
+const { blog: blogLabel } = dictionary.common.navigation;
+const { content } = dictionary.web;
+---
+
+<section class="flex flex-col gap-9">
+  <SectionHeading
+    action={{ href: `/${locale}/blog`, label: content.allWriting }}
+    description={contentText(section.description)}
+    label={blogLabel}
+    title={contentText(section.title) || blogLabel}
+  />
+  {
+    posts.length ? (
+      <div class="grid gap-6 md:grid-cols-3">
+        {posts.map((post) => (
+          <BlogCard copy={content} locale={locale} post={post} />
+        ))}
+      </div>
+    ) : (
+      <ContentEmpty
+        description={content.writingEmptyBody}
+        title={content.writingEmpty}
+      />
+    )
+  }
+</section>

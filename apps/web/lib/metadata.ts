@@ -11,7 +11,6 @@ import {
   locales,
 } from "@repo/internationalization/locales";
 import { createMetadata, openGraphLocale } from "@repo/seo/metadata";
-import type { Metadata } from "next";
 import { localizedPath, routes } from "./routes";
 import { siteUrl } from "./site-url";
 
@@ -174,54 +173,43 @@ export async function getSeoSite() {
   };
 }
 
-export async function createWebMetadata(
-  route: SeoRoute,
-  locale: Locale
-): Promise<Metadata> {
-  const content = await getSeoContent(route, locale);
+export async function createWebMetadata(route: SeoRoute, locale: Locale) {
+  const [content, site] = await Promise.all([
+    getSeoContent(route, locale),
+    getSeoSite(),
+  ]);
   if (!content) {
-    return {};
+    return null;
   }
 
-  const {
-    image: homepageImage,
-    imageAlt: homepageImageAlt,
-    ...site
-  } = await getSeoSite();
-  const pageImage = httpsUrl(content.image);
-  const canonical = new URL(content.path, siteUrl);
+  const canonical = new URL(content.path, siteUrl).href;
   const fallback = content.languages[defaultLocale];
   const contentLocale = content.locale ?? locale;
-  const alternateLocale = locales
-    .filter(
-      (language) => language !== contentLocale && content.languages[language]
-    )
-    .map(openGraphLocale);
-
-  return createMetadata({
-    title: contentText(content.title),
-    description: contentText(content.description),
-    image: pageImage || (route.kind === "home" ? homepageImage : undefined),
-    imageAlt: pageImage ? contentText(content.imageAlt) : homepageImageAlt,
-    locale: contentLocale,
-    site,
-    metadataBase: siteUrl,
-    alternates: {
-      // Next.js treats URL objects as bases for the requested path.
-      canonical: route.kind === "legal" ? canonical.href : canonical,
-      languages: {
-        ...content.languages,
-        ...(fallback && { "x-default": fallback }),
-      },
+  const image = httpsUrl(content.image);
+  const homepageArtwork = route.kind === "home" && site.image;
+  return {
+    ...createMetadata({
+      title: contentText(content.title),
+      description: contentText(content.description),
+      image: image || homepageArtwork || `${canonical}/opengraph-image`,
+      imageAlt: image
+        ? contentText(content.imageAlt)
+        : (homepageArtwork && site.imageAlt) || undefined,
+      site,
+    }),
+    canonical,
+    languages: {
+      ...content.languages,
+      ...(fallback && { "x-default": fallback }),
     },
-    openGraph: {
-      type: route.kind === "post" ? "article" : "website",
-      url: canonical,
-      alternateLocale,
-      ...(route.kind === "post" && {
-        publishedTime: content.publishedTime || undefined,
-      }),
-    },
-    robots: content.noIndex ? { index: false, follow: false } : undefined,
-  });
+    locale: openGraphLocale(contentLocale),
+    alternateLocales: locales
+      .filter(
+        (language) => language !== contentLocale && content.languages[language]
+      )
+      .map(openGraphLocale),
+    type: route.kind === "post" ? "article" : "website",
+    publishedTime: route.kind === "post" ? content.publishedTime : undefined,
+    noIndex: content.noIndex,
+  };
 }
