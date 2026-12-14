@@ -7,6 +7,7 @@ import Comments from "@/src/components/Comments.astro";
 import { getGiscusConfig } from "@repo/comments/config";
 import JsonLd from "@/src/components/JsonLd.astro";
 import { articleDiscussionTerm } from "@/lib/comments";
+import { getContentSlug } from "@/lib/routes";
 import { siteUrl } from "@/lib/site-url";
 import ArticleBody from "@/src/components/ArticleBody.astro";
 import ArticleMeta from "@/src/components/ArticleMeta.astro";
@@ -14,7 +15,7 @@ import Sidebar from "@/src/components/blog/Sidebar.astro";
 import Layout from "@/src/layouts/Layout.astro";
 
 const { locale, dictionary, draft } = Astro.locals;
-const slug = Astro.params.slug!;
+const slug = getContentSlug(Astro.request);
 const post = await blog.getPost(slug, locale);
 if (!post) {
   return Astro.rewrite("/404");

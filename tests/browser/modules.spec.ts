@@ -1,5 +1,27 @@
 import { expect, test } from "@playwright/test";
-import { codeFixture } from "../fixtures/cms-modules";
+import { codeFixture, localizedSlug } from "../fixtures/cms-modules";
+
+test("localized slugs with reserved characters resolve to the same article and social card", async ({
+  page,
+  baseURL,
+}) => {
+  const path = `/ja/blog/${encodeURIComponent(localizedSlug)}`;
+  const response = await page.goto(path);
+  expect(response?.status()).toBe(200);
+  await expect(page.locator("main h1")).toHaveText("Module tests");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    new URL(path, baseURL).href
+  );
+  const image = `${path}/opengraph-image`;
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    new URL(image, baseURL).href
+  );
+  const card = await page.request.get(image);
+  expect(card.status()).toBe(200);
+  expect(card.headers()["content-type"]).toBe("image/png");
+});
 
 test("shared modules use theme defaults, stable anchors, and keyboard accordions", async ({
   page,

@@ -1,6 +1,7 @@
 import { filesHref, getBaseUrl } from "@repo/config/url";
 import { locales } from "@repo/internationalization/locales";
 import { expect, test, vi } from "vitest";
+import { getContentSlug } from "../lib/routes";
 import { GET } from "../src/pages/robots.txt";
 
 vi.mock("@/lib/site-url", () => ({ siteUrl: new URL("https://example.com") }));
@@ -12,6 +13,16 @@ test.each([
   [undefined, "http://localhost:3001/"],
 ])("normalizes the site origin %s", (input, expected) => {
   expect(getBaseUrl(input).href).toBe(expected);
+});
+
+test.each([
+  ["ja/blog", "日本語とC++"],
+  ["zh/projects", "问答&案例#1?"],
+  ["en/legal", "50%/%2B%20"],
+])("%s pages and social cards decode the slug only once", (path, slug) => {
+  const url = `https://example.com/${path}/${encodeURIComponent(slug)}`;
+  expect(getContentSlug(new Request(`${url}?q=search`))).toBe(slug);
+  expect(getContentSlug(new Request(`${url}/opengraph-image`))).toBe(slug);
 });
 
 test("robots excludes private routes and points to the public sitemap", async () => {

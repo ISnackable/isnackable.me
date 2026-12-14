@@ -1,11 +1,12 @@
 ---
 import { legal } from "@repo/cms";
 import { getPortfolioDictionary } from "@repo/internationalization";
+import { getContentSlug } from "@/lib/routes";
 import RichText from "@/src/components/RichText.astro";
 import Layout from "@/src/layouts/Layout.astro";
 
 const { locale } = Astro.locals;
-const slug = Astro.params.slug!;
+const slug = getContentSlug(Astro.request);
 const resolved = await legal.getPost(slug, locale);
 if (!resolved) {
   return Astro.rewrite("/404");

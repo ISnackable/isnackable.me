@@ -11,6 +11,13 @@ export function localizedPath(locale: string, path: string) {
   return `/${locale}${path}`;
 }
 
+// Astro normalizes params with decodeURI, which leaves reserved characters
+// escaped. Decode the original /:locale/:collection/:slug segment exactly once.
+export function getContentSlug(request: Request) {
+  const [, , slug] = new URL(request.url).pathname.split("/").filter(Boolean);
+  return decodeURIComponent(slug);
+}
+
 export function resumePdfHref(
   locale: string,
   options: { preview: true } | { revision?: string | null }

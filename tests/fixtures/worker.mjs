@@ -2,7 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { Miniflare } from "miniflare";
 import { hostname as host, webOrigin, webPort } from "./browser-servers.mjs";
-import { codeFixture, moduleFixtures } from "./cms-modules.ts";
+import { codeFixture, localizedSlug, moduleFixtures } from "./cms-modules.ts";
 import { filesBindings, filesFetch } from "./files-services.mjs";
 import { draftTitle, previewToken } from "./preview.mjs";
 
@@ -53,7 +53,6 @@ function outbound(request) {
 
 async function sanityFetch(request) {
   const url = new URL(request.url);
-  const slug = "test-module-fixture";
   const variables =
     request.method === "POST" ? (await request.clone().json()).params : null;
   const param = (name) =>
@@ -61,12 +60,13 @@ async function sanityFetch(request) {
   const isFixtureDraft =
     !process.env.SANITY_API_READ_TOKEN &&
     url.searchParams.get("perspective") === "drafts";
-  if (param("slug") === slug) {
+  const slug = param("slug");
+  if (slug === "test-module-fixture" || slug === localizedSlug) {
     const [note, gallery, quote, accordion] = moduleFixtures;
     return Response.json({
       ms: 1,
       result: {
-        _id: slug,
+        _id: "test-module-fixture",
         _type: "post",
         title: isFixtureDraft ? draftTitle : "Module tests",
         commentsEnabled: true,

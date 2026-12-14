@@ -4,6 +4,7 @@ import { projects, settings } from "@repo/cms";
 import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
 import { resolveSiteSettings } from "@repo/cms/content/site";
 import JsonLd from "@/src/components/JsonLd.astro";
+import { getContentSlug } from "@/lib/routes";
 import { siteUrl } from "@/lib/site-url";
 import ArticleBody from "@/src/components/ArticleBody.astro";
 import ArticleMeta from "@/src/components/ArticleMeta.astro";
@@ -12,7 +13,7 @@ import ProjectFacts from "@/src/components/projects/ProjectFacts.astro";
 import Layout from "@/src/layouts/Layout.astro";
 
 const { locale, dictionary } = Astro.locals;
-const slug = Astro.params.slug!;
+const slug = getContentSlug(Astro.request);
 const [project, otherProjects, siteDocument] = await Promise.all([
   projects.getPost(slug, locale),
   projects.getMeta(locale, 4),

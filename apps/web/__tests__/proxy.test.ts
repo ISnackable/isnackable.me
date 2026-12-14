@@ -1,31 +1,26 @@
-import type { APIContext } from "astro";
+import { defaultLocale, locales } from "@repo/internationalization/locales";
+import { linkPreviewBots } from "@repo/security/bots";
+import { createContext } from "astro/middleware";
 import { beforeEach, expect, test, vi } from "vitest";
 import { onRequest } from "../src/middleware";
 
 const secure = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/secure", () => ({ secure }));
-vi.mock("astro:middleware", () => ({ defineMiddleware: (fn: unknown) => fn }));
 beforeEach(() => secure.mockReset().mockResolvedValue(undefined));
 
-async function visit(path: string, init: RequestInit = {}, locale?: string) {
-  const url = new URL(path, "https://example.com");
-  const request = new Request(url, init);
-  const context = {
-    preferredLocale:
-      init.headers && new Headers(init.headers).get("Accept-Language"),
-    url,
+async function visit(
+  path: string,
+  init: RequestInit = {},
+  routePattern?: string
+) {
+  const request = new Request(new URL(path, "https://example.com"), init);
+  const context = createContext({
+    defaultLocale,
     request,
-    params: {},
-    locals: {},
-    originPathname: url.pathname,
-    cookies: {
-      get: (key: string) =>
-        key === "locale" && locale ? { value: locale } : undefined,
-      set: vi.fn(),
-    },
-    redirect: (target: string, status: number) =>
-      new Response(null, { status, headers: { Location: target } }),
-  } as unknown as APIContext;
+    userDefinedLocales: [...locales, "en-US", "ja-JP", "zh-TW"],
+  });
+  context.url.pathname = decodeURI(context.url.pathname);
+  context.routePattern = routePattern ?? context.url.pathname;
   const response = await onRequest(
     context,
     async () => new Response("allowed")
@@ -33,13 +28,29 @@ async function visit(path: string, init: RequestInit = {}, locale?: string) {
   return { response, request, context };
 }
 
-test.each(["/studio", "/api/draft-mode/enable", "/_server-islands/graph"])(
-  "bypasses routing on %s",
-  async (path) => {
-    expect((await visit(path)).response?.status).toBe(200);
-    expect(secure).not.toHaveBeenCalled();
-  }
-);
+test.each([
+  "/studio",
+  "/api/draft-mode/enable",
+  "/_server-islands/graph",
+  "/robots.txt",
+  "/sitemap.xml",
+])("bypasses locale routing and bot checks on %s", async (path) => {
+  expect((await visit(path)).response?.status).toBe(200);
+  expect(secure).not.toHaveBeenCalled();
+});
+
+test("unmatched API paths get the dictionary required by the 404 page", async () => {
+  const { context } = await visit("/api/unknown", {}, "/404");
+  expect(context.locals.dictionary.web.errors.notFoundTitle).toBeTruthy();
+});
+
+test.each([
+  ["/files/opengraph-image", "/[locale]/opengraph-image"],
+  ["/en/files/opengraph-image", "/[locale]/files/[...path]"],
+])("keeps the Files bot policy on %s", async (path, pattern) => {
+  const { request } = await visit(path, {}, pattern);
+  expect(secure).toHaveBeenCalledWith(linkPreviewBots, request);
+});
 
 test.each(["/en", "/en/blog/test", "/ja/projects"])(
   "protects %s and allows public crawlers",
@@ -60,13 +71,14 @@ test.each(["/en", "/en/blog/test", "/ja/projects"])(
 );
 
 test.each([
-  "/en/opengraph-image",
-  "/zh/blog/test/opengraph-image",
-  "/ja/projects/opengraph-image",
-])("only exempts reads on %s from bot checks", async (path) => {
-  await visit(path);
+  ["/en/opengraph-image", "/[locale]/opengraph-image"],
+  ["/zh/blog/test/opengraph-image", "/[locale]/blog/[slug]/opengraph-image"],
+  ["/ja/projects/opengraph-image", "/[locale]/projects/opengraph-image"],
+  ["/files-static/opengraph-image", "/files-static/opengraph-image"],
+])("only exempts reads on %s from bot checks", async (path, pattern) => {
+  await visit(path, {}, pattern);
   expect(secure).toHaveBeenCalledWith(null, expect.any(Request));
-  await visit(path, { method: "POST" });
+  await visit(path, { method: "POST" }, pattern);
   expect(secure).toHaveBeenLastCalledWith(
     expect.arrayContaining(["CATEGORY:PREVIEW"]),
     expect.any(Request)
@@ -77,16 +89,20 @@ test.each([
   ["/", "ja-JP", undefined, "/ja"],
   ["/blog?q=test", "en-US", "zh", "/zh/blog?q=test"],
   ["/files/a%20b", "*", "unknown", "/en/files/a%20b"],
-  ["/projects", "zh-TW", undefined, "/zh/projects"],
+  ["/files/100%25.pdf", "ja", undefined, "/ja/files/100%25.pdf"],
+  ["/blog/literal%252B", "ja", undefined, "/ja/blog/literal%252B"],
+  ["/projects", "en-US;q=0.2, zh-TW;q=0.9", undefined, "/zh/projects"],
+  ["/en/blog/50%25/", "en", undefined, "https://example.com/en/blog/50%25"],
   ["/ja/blog/?page=2", "en", undefined, "https://example.com/ja/blog?page=2"],
 ])(
   "canonicalizes %s preserving search parameters",
   async (path, language, cookie, location) => {
-    const { response } = await visit(
-      path,
-      { headers: { "accept-language": language } },
-      cookie
-    );
+    const { response } = await visit(path, {
+      headers: {
+        "Accept-Language": language,
+        ...(cookie && { Cookie: `locale=${cookie}` }),
+      },
+    });
     expect(response?.headers.get("location")).toBe(location);
     expect(response?.headers.get("x-content-type-options")).toBe("nosniff");
   }

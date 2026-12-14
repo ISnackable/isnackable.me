@@ -1,5 +1,7 @@
 import type { ModuleOf } from "../../packages/cms/modules/types";
 
+export const localizedSlug = "東京-C++&100%";
+
 export const codeFixture = {
   _key: "code-example",
   _type: "code",

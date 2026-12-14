@@ -12,13 +12,11 @@ import { nosecone, noseconeOptions } from "@repo/security/proxy";
 import { secure } from "@/lib/secure";
 
 const securityHeaders = nosecone(noseconeOptions);
-const socialImage =
-  /^\/(?:en|ja|zh)(?:\/(?:blog|projects|resume)|\/(?:blog|projects|legal)\/[^/]+)?\/opengraph-image$/;
 const trailingSlash = /\/+$/;
 const publicRoute = /^\/(?:$|(?:blog|projects|legal|resume|files)(?:\/|$))/;
 
 export const onRequest = defineMiddleware(async (context, next) => {
-  const { request, cookies, url } = context;
+  const { request, cookies, url, routePattern } = context;
   const { pathname, search } = url;
   const [, first, second] = pathname.split("/");
   const filesApi = first === "api" && second === "files";
@@ -27,7 +25,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return response;
   }
-  if (first === "_server-islands" || (first === "api" && !filesApi)) {
+  if (
+    routePattern === "/robots.txt" ||
+    routePattern === "/sitemap.xml" ||
+    routePattern.startsWith("/_server-islands/") ||
+    (routePattern.startsWith("/api/") && !filesApi)
+  ) {
     return next();
   }
 
@@ -37,6 +40,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     first === "files-static" ||
     (isLocale(first) && second === "files");
   const read = request.method === "GET" || request.method === "HEAD";
+  const socialImage =
+    (isLocale(first) || first === "files-static") &&
+    routePattern.endsWith("/opengraph-image");
   const headers = files ? filesSecurityHeaders(pathname) : securityHeaders;
   async function protect() {
     if (filesApi) {
@@ -45,20 +51,19 @@ export const onRequest = defineMiddleware(async (context, next) => {
       }
       return await secure(["CATEGORY:PREVIEW"], request);
     }
-    if (
-      read &&
-      (socialImage.test(pathname) ||
-        pathname === "/files-static/opengraph-image")
-    ) {
+    if (read && socialImage) {
       return await secure(null, request);
     }
     return await secure(files ? linkPreviewBots : publicContentBots, request);
   }
 
   function route() {
-    if (pathname.length > 1 && pathname.endsWith("/")) {
+    // Astro decodes the URL before routing. Preserve literal percent signs
+    // and other escaped characters in slugs and OneDrive names on redirects.
+    const { pathname: encodedPath } = new URL(request.url);
+    if (encodedPath.length > 1 && encodedPath.endsWith("/")) {
       return context.redirect(
-        url.origin + pathname.replace(trailingSlash, "") + search,
+        url.origin + encodedPath.replace(trailingSlash, "") + search,
         308
       );
     }
@@ -68,7 +73,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
         ? stored
         : resolveLocale(context.preferredLocale ?? defaultLocale);
       const redirect = context.redirect(
-        `/${language}${pathname === "/" ? "" : pathname}${search}`,
+        `/${language}${pathname === "/" ? "" : encodedPath}${search}`,
         307
       );
       redirect.headers.set("Vary", "Accept-Language, Cookie");
@@ -83,7 +88,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
       isLocale(first) &&
       cookies.get("locale")?.value !== locale &&
       read &&
-      !socialImage.test(pathname)
+      !socialImage
     ) {
       cookies.set("locale", locale, {
         path: "/",
