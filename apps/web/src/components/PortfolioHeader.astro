@@ -148,7 +148,7 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
 <script>
   import { isLocale } from "@repo/internationalization/locales";
   import { getPathnameWithoutLocale } from "@repo/internationalization/localized-pathname";
-  import { getPortfolioLanguageSwitchPath } from "@/i18n/switch-path";
+  import { getPortfolioLanguageSwitchPath } from "@/lib/switch-path";
 
   const root = document.documentElement;
   const header = document.querySelector<HTMLElement>("#portfolio-header")!;

@@ -1,6 +1,6 @@
 import en from "@repo/internationalization/messages/en.json";
 import { beforeEach, expect, test, vi } from "vitest";
-import { createWebMetadata } from "../lib/metadata";
+import { createWebMetadata } from "../src/lib/metadata";
 
 const { getPage, getPost, getProject, getLegal, getSettings } = vi.hoisted(
   () => ({

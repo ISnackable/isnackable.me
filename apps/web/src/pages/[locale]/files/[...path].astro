@@ -7,8 +7,8 @@ import { resolveSiteSettings } from "@repo/cms/content/site";
 import { siteConfig } from "@repo/config/site";
 import { fonts } from "@repo/design-system/lib/fonts";
 import { getFilesDictionary } from "@repo/internationalization/dictionaries";
-import PortfolioHeader from "@/src/components/PortfolioHeader.astro";
-import SiteHead from "@/src/components/SiteHead.astro";
+import PortfolioHeader from "@/components/PortfolioHeader.astro";
+import SiteHead from "@/components/SiteHead.astro";
 
 const { locale } = Astro.locals;
 const [dictionary, document] = await Promise.all([

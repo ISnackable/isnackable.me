@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { resumePdfHref } from "../lib/routes";
 import { loadResume } from "../src/components/resume/load-resume";
+import { resumePdfHref } from "../src/lib/routes";
 
 const getResume = vi.hoisted(() => vi.fn());
 vi.mock("@repo/cms", () => ({ resume: { get: getResume } }));

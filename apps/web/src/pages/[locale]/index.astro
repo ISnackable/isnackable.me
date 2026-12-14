@@ -7,11 +7,11 @@ import {
 } from "@repo/cms/content/pages";
 import { resolveSiteSettings } from "@repo/cms/content/site";
 import { contentText } from "@repo/cms/content/text";
-import ModuleFrame from "@/src/components/content/ModuleFrame.astro";
-import Hero from "@/src/components/home/Hero.astro";
-import HomeSection from "@/src/components/home/HomeSection.astro";
-import SectionReveal from "@/src/components/SectionReveal.astro";
-import Layout from "@/src/layouts/Layout.astro";
+import ModuleFrame from "@/components/content/ModuleFrame.astro";
+import Hero from "@/components/home/Hero.astro";
+import HomeSection from "@/components/home/HomeSection.astro";
+import SectionReveal from "@/components/SectionReveal.astro";
+import Layout from "@/layouts/Layout.astro";
 
 const { locale, dictionary } = Astro.locals;
 const [page, siteDocument] = await Promise.all([

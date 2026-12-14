@@ -30,7 +30,7 @@ own query file directly.
 
 Root files are integration entrypoints and configuration. Put a content operation
 with its domain. Avoid adding loose helper files or a generic `utils` directory.
-Blog URL parsing and pagination links live in `apps/web/lib/blog-discovery.ts`.
+Blog URL parsing and pagination links live in `apps/web/src/lib/blog-discovery.ts`.
 The CMS owns filtering parameters, queries and collection reads.
 
 To change a content feature, start with its schema, update its query projection,

@@ -2,8 +2,8 @@
 import { legal } from "@repo/cms";
 import { getPortfolioDictionary } from "@repo/internationalization";
 import { getContentSlug } from "@/lib/routes";
-import RichText from "@/src/components/RichText.astro";
-import Layout from "@/src/layouts/Layout.astro";
+import RichText from "@/components/RichText.astro";
+import Layout from "@/layouts/Layout.astro";
 
 const { locale } = Astro.locals;
 const slug = getContentSlug(Astro.request);

@@ -17,7 +17,7 @@ export default getViteConfig(
           import.meta.dirname,
           "../../packages/observability/node_modules/@sentry/browser"
         ),
-        "@": path.resolve(import.meta.dirname, "./"),
+        "@": path.resolve(import.meta.dirname, "./src"),
         "@files": path.resolve(import.meta.dirname, "../app"),
         "@repo": path.resolve(import.meta.dirname, "../../packages"),
       },

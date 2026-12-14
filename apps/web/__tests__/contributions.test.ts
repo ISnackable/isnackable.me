@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { fetchContributions } from "../lib/contributions";
+import { fetchContributions } from "../src/lib/contributions";
 
 afterEach(() => vi.unstubAllGlobals());
 

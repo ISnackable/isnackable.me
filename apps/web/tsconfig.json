@@ -5,7 +5,7 @@
     "jsxImportSource": "react",
     "types": ["node"],
     "paths": {
-      "@/*": ["./*"],
+      "@/*": ["./src/*"],
       "@files/*": ["../app/*"],
       "@repo/*": ["../../packages/*"]
     }

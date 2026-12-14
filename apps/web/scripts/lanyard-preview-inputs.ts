@@ -4,8 +4,8 @@ import { httpsUrl } from "@repo/cms/content/site";
 import { PAGE_QUERY } from "@repo/cms/queries/pages";
 import { locales } from "@repo/internationalization/locales";
 import { createClient } from "@sanity/client";
-import { lanyardPreviewKey } from "../lib/lanyard-preview-key";
 import { lanyardDictionary } from "../src/components/home/lanyard-profile";
+import { lanyardPreviewKey } from "../src/lib/lanyard-preview-key";
 
 export { locales } from "@repo/internationalization/locales";
 

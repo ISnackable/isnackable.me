@@ -49,6 +49,6 @@ The [development guide](docs/development.md) describes Worker deployment and run
 ## Style notes
 
 - Use shared design-system variants and semantic theme tokens in Astro templates. Reuse generated controls in React islands.
-- TypeScript: strict, `NodeNext` modules (apps use `Bundler` resolution). `@/*` = app-local, `@repo/*` = packages.
+- TypeScript: strict, `NodeNext` modules (apps use `Bundler` resolution). `@/*` = `apps/web/src/*` in the portfolio, `@repo/*` = packages.
 - When adding a new shared package, use the Turborepo generator: `npx turbo gen` (loads `turbo/generators/config.ts`, templates in `turbo/generators/templates/`).
 - Mirror path aliases in the relevant app’s Vitest configuration when tests use them.

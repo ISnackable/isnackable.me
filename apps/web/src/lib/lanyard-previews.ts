@@ -1,13 +1,13 @@
-import type { LanyardDictionary } from "../src/components/home/lanyard-content";
+import type { LanyardDictionary } from "../components/home/lanyard-content";
 import {
   LANYARD_PREVIEW_VERSION,
   type LanyardPreviewManifest,
-} from "../src/components/home/lanyard-preview";
+} from "../components/home/lanyard-preview";
 import { lanyardPreviewKey } from "./lanyard-preview-key";
 
 // Bundle the generated manifest into the Worker. Local dev can run before capture.
 const manifests = import.meta.glob<LanyardPreviewManifest>(
-  "../generated/lanyard/previews.json",
+  "../../generated/lanyard/previews.json",
   { eager: true, import: "default" }
 );
 export function getLanyardPreview(
@@ -15,7 +15,7 @@ export function getLanyardPreview(
   portrait: string
 ) {
   return findLanyardPreview(
-    manifests["../generated/lanyard/previews.json"],
+    manifests["../../generated/lanyard/previews.json"],
     dictionary,
     portrait
   );

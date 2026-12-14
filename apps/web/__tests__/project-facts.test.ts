@@ -1,7 +1,7 @@
 import type { PROJECT_QUERY_RESULT } from "@repo/cms";
 import messages from "@repo/internationalization/messages/en.json";
 import { expect, test } from "vitest";
-import ProjectFacts from "@/src/components/projects/ProjectFacts.astro";
+import ProjectFacts from "@/components/projects/ProjectFacts.astro";
 import { render } from "./render";
 
 const legacyProject: NonNullable<PROJECT_QUERY_RESULT> = {

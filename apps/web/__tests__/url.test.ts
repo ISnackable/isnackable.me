@@ -1,7 +1,7 @@
 import { filesHref, getBaseUrl } from "@repo/config/url";
 import { locales } from "@repo/internationalization/locales";
 import { expect, test, vi } from "vitest";
-import { getContentSlug } from "../lib/routes";
+import { getContentSlug } from "../src/lib/routes";
 import { GET } from "../src/pages/robots.txt";
 
 vi.mock("@/lib/site-url", () => ({ siteUrl: new URL("https://example.com") }));
