@@ -14,8 +14,6 @@ import type {
   POST_QUERY_RESULT,
 } from "../sanity.types";
 
-import { enabled } from "./enabled";
-
 export const postsPerPage = 6;
 
 export interface BlogFilters {
@@ -30,9 +28,6 @@ export const blog = {
     filters: BlogFilters
   ): Promise<BLOG_INDEX_QUERY_RESULT> => {
     const empty = { posts: [], tags: [], total: 0 };
-    if (!enabled) {
-      return empty;
-    }
     try {
       const start = (filters.page - 1) * postsPerPage;
       const { data } = await cachedSanity({
@@ -55,10 +50,6 @@ export const blog = {
     locale: string,
     options?: FetchOptions
   ): Promise<POST_QUERY_RESULT | null> => {
-    if (!enabled) {
-      return null;
-    }
-
     const { data } = await cachedSanity({
       ...options,
       query: POST_QUERY,
@@ -78,10 +69,6 @@ export const blog = {
     locale: string,
     limit: number
   ): Promise<LATEST_POSTS_QUERY_RESULT> => {
-    if (!enabled) {
-      return [];
-    }
-
     try {
       const { data } = await cachedSanity({
         query: LATEST_POSTS_QUERY,

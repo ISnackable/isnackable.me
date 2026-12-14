@@ -8,18 +8,12 @@ import type {
   PROJECTS_META_QUERY_RESULT,
 } from "../sanity.types";
 
-import { enabled } from "./enabled";
-
 export const projects = {
   /** Latest projects for a locale, sorted featured-first then by date. */
   getMeta: async (
     locale: string,
     limit: number
   ): Promise<PROJECTS_META_QUERY_RESULT> => {
-    if (!enabled) {
-      return [];
-    }
-
     try {
       const { data } = await cachedSanity({
         query: PROJECTS_META_QUERY,
@@ -36,10 +30,6 @@ export const projects = {
     locale: string,
     options?: FetchOptions
   ): Promise<PROJECT_QUERY_RESULT | null> => {
-    if (!enabled) {
-      return null;
-    }
-
     const { data } = await cachedSanity({
       ...options,
       query: PROJECT_QUERY,

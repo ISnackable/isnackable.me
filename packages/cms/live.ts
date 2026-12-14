@@ -1,9 +1,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import {
-  type ClientPerspective,
-  type ClientReturn,
-  type QueryParams,
-  validateApiPerspective,
+import type {
+  ClientPerspective,
+  ClientReturn,
+  QueryParams,
 } from "@sanity/client";
 import {
   perspectiveCookieName,
@@ -12,7 +11,7 @@ import {
 import { client } from "./client";
 import { isPreviewSession, previewCookie } from "./preview-session";
 
-const variantPattern = /^[\w-]+$/;
+const previewId = /^[\w-]+$/;
 
 interface Cookies {
   get(name: string): { value: string } | undefined;
@@ -32,13 +31,14 @@ interface RequestState {
 const requests = new AsyncLocalStorage<RequestState>();
 
 function readPerspective(value = "drafts"): ClientPerspective {
-  const perspective = value.includes(",") ? value.split(",") : value;
-  try {
-    validateApiPerspective(perspective);
-    return perspective === "raw" ? "drafts" : perspective;
-  } catch {
-    return "drafts";
+  if (value === "drafts" || value === "published") {
+    return value;
   }
+  // Sanity serializes a stack as comma-separated IDs, even for a single release.
+  const stack = value.split(",");
+  return stack.every((id) => id !== "raw" && previewId.test(id))
+    ? stack
+    : "drafts";
 }
 
 async function readPreview(
@@ -52,7 +52,7 @@ async function readPreview(
   const variant = cookies.get(variantCookieName)?.value;
   return {
     perspective: readPerspective(cookies.get(perspectiveCookieName)?.value),
-    variant: variant && variantPattern.test(variant) ? variant : undefined,
+    variant: variant && previewId.test(variant) ? variant : undefined,
     stega: true,
   };
 }
@@ -88,9 +88,6 @@ export async function cachedSanity<const Query extends string>({
   params = {},
   ...options
 }: FetchOptions & { query: Query; params?: QueryParams }) {
-  if (!client) {
-    throw new Error("Sanity is not configured");
-  }
   const queryOptions = getDynamicFetchOptions(options);
   const queries = requests.getStore()?.queries;
   const key = JSON.stringify([query, params, queryOptions]);

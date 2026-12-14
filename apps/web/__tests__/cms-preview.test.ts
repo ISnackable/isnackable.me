@@ -5,9 +5,13 @@ import {
   withSanity,
 } from "@repo/cms/live";
 import { createPreviewSession, previewCookie } from "@repo/cms/preview-session";
-import { perspectiveCookieName } from "@sanity/preview-url-secret/constants";
+import {
+  perspectiveCookieName,
+  variantCookieName,
+} from "@sanity/preview-url-secret/constants";
 import { createContext } from "astro/middleware";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { syncPreviewPreferences } from "../src/components/draft-tools";
 import { GET as disable } from "../src/pages/api/draft-mode/disable";
 import { GET as enable } from "../src/pages/api/draft-mode/enable";
 
@@ -35,6 +39,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -50,6 +55,24 @@ test("public queries cannot opt into draft reads via options or cookies", async 
     return Promise.resolve(new Response());
   });
 });
+
+test.each([
+  { cookie: "published", expected: "published" },
+  { cookie: "release-a", expected: ["release-a"] },
+  { cookie: "release-a,,drafts", expected: "drafts" },
+  { cookie: "raw,drafts", expected: "drafts" },
+])(
+  "reads the Presentation perspective cookie $cookie",
+  async ({ cookie, expected }) => {
+    const { cookies } = context();
+    cookies.set(previewCookie, await createPreviewSession(token));
+    cookies.set(perspectiveCookieName, cookie);
+    await withSanity(cookies, () => {
+      expect(getDynamicFetchOptions().perspective).toEqual(expected);
+      return Promise.resolve(new Response());
+    });
+  }
+);
 
 test("enabling preview requires a read token and a validated same-origin redirect", async () => {
   const ctx = context();
@@ -94,6 +117,44 @@ test("authenticated Presentation previews honor release, variant and stega setti
   expect(isDraftMode()).toBe(false);
   expect((await disable(ctx)).status).toBe(303);
   expect(ctx.cookies.get(previewCookie)?.value).toBeFalsy();
+  expect(ctx.cookies.has(perspectiveCookieName)).toBe(false);
+  expect(ctx.cookies.has(variantCookieName)).toBe(false);
+});
+
+test("Presentation waits for both preferences, refreshes once and clears deselected variants", async () => {
+  const reload = vi.fn();
+  const set = vi.fn();
+  const remove = vi.fn();
+  const get = vi.fn();
+  vi.stubGlobal("window", { location: { reload } });
+  vi.stubGlobal("cookieStore", { get, set, delete: remove });
+
+  const variantWrite = Promise.withResolvers<void>();
+  set
+    .mockResolvedValueOnce(undefined)
+    .mockReturnValueOnce(variantWrite.promise);
+  const change = syncPreviewPreferences("release-a,drafts", "variant-a");
+  await vi.waitFor(() => expect(set).toHaveBeenCalledTimes(2));
+  expect(reload).not.toHaveBeenCalled();
+  variantWrite.resolve();
+  await change;
+  expect(reload).toHaveBeenCalledOnce();
+  expect(set).toHaveBeenCalledWith({
+    name: perspectiveCookieName,
+    value: "release-a%2Cdrafts",
+    path: "/",
+    sameSite: "lax",
+  });
+  get.mockImplementation((name: string) => ({
+    value: name === perspectiveCookieName ? "release-a%2Cdrafts" : "variant-a",
+  }));
+  await syncPreviewPreferences("release-a,drafts", "variant-a");
+  expect(set).toHaveBeenCalledTimes(2);
+  expect(reload).toHaveBeenCalledOnce();
+
+  await syncPreviewPreferences("release-a,drafts");
+  expect(remove).toHaveBeenCalledWith({ name: variantCookieName, path: "/" });
+  expect(reload).toHaveBeenCalledTimes(2);
 });
 
 test("expired sessions or rotated tokens prevent reads of draft content", async () => {

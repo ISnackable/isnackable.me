@@ -5,9 +5,6 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { GET } from "../src/pages/sitemap.xml";
 
 const { cachedSanity } = vi.hoisted(() => ({ cachedSanity: vi.fn() }));
-vi.mock("@repo/cms/keys", () => ({
-  keys: () => ({ PUBLIC_SANITY_PROJECT_ID: "example" }),
-}));
 vi.mock("@repo/cms/live", () => ({ cachedSanity }));
 vi.mock("@/lib/site-url", () => ({ siteUrl: new URL("https://example.com") }));
 

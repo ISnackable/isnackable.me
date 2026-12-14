@@ -9,17 +9,11 @@ import type {
   LEGAL_PAGES_META_QUERY_RESULT,
 } from "../sanity.types";
 
-import { enabled } from "./enabled";
-
 async function getLocalizedPost(
   slug: string,
   locale: Locale,
   options?: FetchOptions
 ): Promise<LEGAL_PAGE_QUERY_RESULT | null> {
-  if (!enabled) {
-    return null;
-  }
-
   const { data } = await cachedSanity({
     ...options,
     query: LEGAL_PAGE_QUERY,
@@ -38,10 +32,6 @@ export const legal = {
   getPostsMeta: async (
     locale: string
   ): Promise<LEGAL_PAGES_META_QUERY_RESULT> => {
-    if (!enabled) {
-      return [];
-    }
-
     try {
       const { data } = await cachedSanity({
         query: LEGAL_PAGES_META_QUERY,

@@ -5,7 +5,6 @@ import { resume } from "@repo/cms/data/resume";
 import { expect, test, vi } from "vitest";
 
 const { cachedSanity } = vi.hoisted(() => ({ cachedSanity: vi.fn() }));
-vi.mock("@repo/cms/data/enabled", () => ({ enabled: true }));
 vi.mock("@repo/cms/live", () => ({ cachedSanity }));
 
 test.each([

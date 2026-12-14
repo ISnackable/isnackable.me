@@ -3,12 +3,11 @@ import { cachedSanity } from "../live";
 
 import { SITEMAP_QUERY } from "../queries/sitemap";
 import type { SitemapEntry } from "../types";
-import { enabled } from "./enabled";
 
 export const sitemap = {
   /**
    * Combines filesystem routes with CMS content and page visibility.
-   * Unconfigured or unavailable datasets retain only the supplied static routes.
+   * Unavailable datasets retain only the supplied static routes.
    */
   getPaths: async (
     locales: readonly string[],
@@ -19,18 +18,12 @@ export const sitemap = {
         href: `/${locale}${route ? `/${route}` : ""}`,
       }))
     );
-    if (!enabled) {
-      return staticPaths;
-    }
-
     try {
-      const { data } = await cachedSanity({
+      const { data: result } = await cachedSanity({
         query: SITEMAP_QUERY,
         perspective: "published",
         stega: false,
       });
-
-      const result = data;
 
       if (!result) {
         return staticPaths;

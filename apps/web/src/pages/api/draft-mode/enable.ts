@@ -9,7 +9,7 @@ import type { APIRoute } from "astro";
 
 export const GET: APIRoute = async ({ cookies, url, redirect }) => {
   const token = process.env.SANITY_API_READ_TOKEN;
-  if (!(client && token)) {
+  if (!token) {
     return new Response("Preview unavailable", { status: 503 });
   }
   const preview = await validatePreviewUrl(client, url.href);

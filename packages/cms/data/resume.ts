@@ -4,15 +4,10 @@ import { cachedSanity, type FetchOptions } from "../live";
 import { RESUME_LANGUAGES_QUERY, RESUME_QUERY } from "../queries/resume";
 import type { RESUME_LANGUAGES_QUERY_RESULT } from "../sanity.types";
 
-import { enabled } from "./enabled";
-
 export const resume = {
   getLanguages: async (
     options?: FetchOptions
   ): Promise<RESUME_LANGUAGES_QUERY_RESULT> => {
-    if (!enabled) {
-      return [];
-    }
     try {
       const { data } = await cachedSanity({
         ...options,
@@ -32,10 +27,6 @@ export const resume = {
     locale: string,
     options?: FetchOptions
   ): Promise<ResumeData | null> => {
-    if (!enabled) {
-      return null;
-    }
-
     const { data } = await cachedSanity({
       ...options,
       query: RESUME_QUERY,
