@@ -723,62 +723,66 @@ test("the badge keeps authored faces, flips without dragging, follows themes, an
   expect(errors).toEqual([]);
 });
 
-test("worker initialization keeps the page responsive under mobile CPU throttling", async ({
-  page,
-  isMobile,
-}, testInfo) => {
-  test.skip(!isMobile, "Measure the constrained mobile path");
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
-  await mountFixture(page, true, {
-    captureText: false,
-    withPreview: true,
-  });
-  await expect(page.locator("body")).toHaveAttribute(
-    "data-worker-started",
-    "true"
-  );
-  await page.locator("#startup-action").click();
-  await expect(page.locator("#startup-action")).toHaveText("Clicked");
-  await expect(page.locator("body")).toHaveAttribute(
-    "data-worker-ready",
-    "true",
-    { timeout: 20_000 }
-  );
-  const measurements = await page.locator("body").evaluate((element) => ({
-    maximumMainThreadGap: Number(element.dataset.startupMaxGap),
-    initializationMilliseconds: Number(element.dataset.startupElapsed),
-    longTasks: JSON.parse(element.dataset.longTasks ?? "[]").filter(
-      (task: { start: number; duration: number }) =>
-        task.start + task.duration >= Number(element.dataset.workerBegan)
-    ),
-    workerBegan: Number(element.dataset.workerBegan),
-    workerConstructed: Number(element.dataset.workerConstructed),
-    gapStart: Number(element.dataset.gapStart),
-    gapEnd: Number(element.dataset.gapEnd),
-  }));
-  const performanceResult = {
-    ...measurements,
-    cpuThrottle: 6,
-    heartbeat: "requestAnimationFrame",
-    graphicsRenderer: await page
-      .locator("body")
-      .evaluate(
-        (element) =>
-          JSON.parse(element.dataset.rendererStats ?? "{}").graphicsRenderer
+// Tracing records snapshots during the throttled frame measurement. Keep the
+// startup report below and leave tracing enabled for the functional tests.
+const performanceTest = test.extend({ trace: "off" });
+
+performanceTest(
+  "worker initialization keeps the page responsive under mobile CPU throttling",
+  async ({ page, isMobile }, testInfo) => {
+    performanceTest.skip(!isMobile, "Measure the constrained mobile path");
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+    await mountFixture(page, true, {
+      captureText: false,
+      withPreview: true,
+    });
+    await expect(page.locator("body")).toHaveAttribute(
+      "data-worker-started",
+      "true"
+    );
+    await page.locator("#startup-action").click();
+    await expect(page.locator("#startup-action")).toHaveText("Clicked");
+    await expect(page.locator("body")).toHaveAttribute(
+      "data-worker-ready",
+      "true",
+      { timeout: 20_000 }
+    );
+    const measurements = await page.locator("body").evaluate((element) => ({
+      maximumMainThreadGap: Number(element.dataset.startupMaxGap),
+      initializationMilliseconds: Number(element.dataset.startupElapsed),
+      longTasks: JSON.parse(element.dataset.longTasks ?? "[]").filter(
+        (task: { start: number; duration: number }) =>
+          task.start + task.duration >= Number(element.dataset.workerBegan)
       ),
-    clientBundleBytes: clientBundle.length,
-    workerBundleBytes: workerBundle.length,
-  };
-  const report = testInfo.outputPath("startup-performance.json");
-  await writeFile(report, JSON.stringify(performanceResult, null, 2));
-  await testInfo.attach("startup-performance", {
-    path: report,
-    contentType: "application/json",
-  });
-  expect(measurements.maximumMainThreadGap).toBeLessThan(150);
-  await cdp.detach();
-});
+      workerBegan: Number(element.dataset.workerBegan),
+      workerConstructed: Number(element.dataset.workerConstructed),
+      gapStart: Number(element.dataset.gapStart),
+      gapEnd: Number(element.dataset.gapEnd),
+    }));
+    const performanceResult = {
+      ...measurements,
+      cpuThrottle: 6,
+      heartbeat: "requestAnimationFrame",
+      graphicsRenderer: await page
+        .locator("body")
+        .evaluate(
+          (element) =>
+            JSON.parse(element.dataset.rendererStats ?? "{}").graphicsRenderer
+        ),
+      clientBundleBytes: clientBundle.length,
+      workerBundleBytes: workerBundle.length,
+    };
+    const report = testInfo.outputPath("startup-performance.json");
+    await writeFile(report, JSON.stringify(performanceResult, null, 2));
+    await testInfo.attach("startup-performance", {
+      path: report,
+      contentType: "application/json",
+    });
+    expect(measurements.maximumMainThreadGap).toBeLessThan(150);
+    await cdp.detach();
+  }
+);
 
 test("worker failure keeps a sharp static preview without starting main-thread WebGL", async ({
   page,
