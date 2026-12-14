@@ -16,7 +16,8 @@ All commands run from the repo root unless noted. Package manager is **pnpm** (w
 - `pnpm build` prepares the lanyard inputs and runs Turbo. The build depends on tests and upstream builds.
 - `pnpm test` runs the portfolio and Files regression tests. Use `pnpm --filter web exec vitest run <path>` for a single test.
 - `pnpm build:browser` and `pnpm test:browser` build and exercise the Worker in Miniflare on port 3101.
-- `pnpm check` and `pnpm fix` run Biome via Ultracite. Use the Astro Prettier plugin for `.astro` files as described in [development](docs/development.md).
+- `pnpm check` runs Biome via Ultracite and the recommended Landmines rules via Oxlint. Run `pnpm lint` to see existing test-double warnings. Lower the allowances as you fix them. See [development](docs/development.md) for details.
+- `pnpm fix` applies Biome fixes. Use the Astro Prettier plugin for `.astro` files.
 - `pnpm typecheck` checks all workspaces, including Astro templates. Use `pnpm --filter <pkg> typecheck` for one workspace.
 - `pnpm --filter @repo/cms typegen` regenerates Sanity types.
 - `pnpm bump-ui` regenerates shadcn components in design-system.

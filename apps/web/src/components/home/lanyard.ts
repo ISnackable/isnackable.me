@@ -150,7 +150,7 @@ function mountBadge(container: HTMLElement) {
             fill: "forwards",
           }
         );
-        animation.finished.then(finish).catch(() => undefined);
+        animation.onfinish = finish;
       });
     });
   };

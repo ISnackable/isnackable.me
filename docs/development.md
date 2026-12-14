@@ -61,9 +61,23 @@ pnpm --filter web exec wrangler deploy --dry-run
 pnpm --filter web start
 ```
 
-Run `pnpm fix` for Biome formatting and fixes. Format Astro components with
+`pnpm check` runs Biome via Ultracite, then runs the recommended
+[Landmines](https://github.com/interfere-inc/landmines) rules via Oxlint.
+Oxlint's built-in correctness checks are off to avoid duplicating Biome.
+The Landmines correctness rules remain enabled.
+
+Run `pnpm fix` for Biome fixes.
+Format Astro components with
 `pnpm --filter web exec prettier --plugin prettier-plugin-astro --write 'src/**/*.astro' '__tests__/fixtures/*.astro'`.
 Run `pnpm --filter @repo/cms typegen` after changing schemas or GROQ projections.
+
+Landmines checks all tests. Six rules track existing findings with exact per-file counts in
+[`.oxlintrc.json`](../.oxlintrc.json). Lower a count or remove the entry when
+you fix a finding. The `no-test-doubles` rule has no per-file count option,
+so only the listed test files use warnings for that rule. Run `pnpm lint` to
+see them. The quiet check still fails if their combined count exceeds the
+`--max-warnings` limit in [package.json](../package.json). Lower that limit as
+mocks are removed and take files off the list once they are clean.
 
 Build at the repository root so the lanyard snapshot is prepared before Turbo
 hashes inputs. The build runs tests, generates document viewer assets, compresses

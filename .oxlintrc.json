@@ -1,0 +1,113 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./node_modules/@interfere/landmines/configs/recommended.json"],
+  "categories": {
+    "correctness": "off"
+  },
+  "ignorePatterns": [
+    "packages/cms/sanity.types.ts",
+    "packages/design-system/components/ui/**",
+    "packages/design-system/hooks/**",
+    "packages/design-system/lib/**"
+  ],
+  "rules": {
+    "landmines/no-cold-import-in-test": [
+      "error",
+      {
+        "allow": {
+          "apps/app/__tests__/onedrive-auth.test.ts": 1,
+          "apps/web/__tests__/client-instrumentation.test.ts": 3,
+          "apps/web/__tests__/music-player.test.ts": 1
+        }
+      }
+    ],
+    "landmines/no-conditional-expect": [
+      "error",
+      {
+        "allow": {
+          "apps/app/__tests__/files.test.ts": 4,
+          "apps/web/__tests__/hero-content.test.ts": 7,
+          "apps/web/__tests__/internationalization.test.ts": 1,
+          "apps/web/__tests__/page-builder.test.ts": 2,
+          "tests/browser/articles.spec.ts": 4,
+          "tests/browser/files.spec.ts": 3,
+          "tests/browser/folder.spec.ts": 3,
+          "tests/browser/internationalization.spec.ts": 3,
+          "tests/browser/lanyard.spec.ts": 4,
+          "tests/browser/preview.spec.ts": 4,
+          "tests/browser/smoke.spec.ts": 6
+        }
+      }
+    ],
+    "landmines/no-fixed-sleep": [
+      "error",
+      {
+        "allow": {
+          "tests/browser/lanyard.spec.ts": 5
+        }
+      }
+    ],
+    "landmines/no-flake-masking": [
+      "error",
+      {
+        "allow": {
+          "tests/browser/lanyard.spec.ts": 2,
+          "tests/browser/pdf.spec.ts": 1
+        }
+      }
+    ],
+    "landmines/no-parameter-branch": [
+      "error",
+      {
+        "allow": {
+          "apps/web/__tests__/cms-structure.test.ts": 1
+        }
+      }
+    ],
+    "landmines/no-unsignaled-poll": [
+      "error",
+      {
+        "allow": {
+          "apps/app/__tests__/files.test.ts": 2,
+          "apps/web/__tests__/cms-preview.test.ts": 1
+        }
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "apps/app/__tests__/design-system.test.tsx",
+        "apps/app/__tests__/files-navigation.test.tsx",
+        "apps/app/__tests__/files.test.ts",
+        "apps/app/__tests__/onedrive-auth.test.ts",
+        "apps/web/__tests__/client-instrumentation.test.ts",
+        "apps/web/__tests__/cms-auto-tag.test.ts",
+        "apps/web/__tests__/cms-detail-errors.test.ts",
+        "apps/web/__tests__/cms-preview.test.ts",
+        "apps/web/__tests__/cms-structure.test.ts",
+        "apps/web/__tests__/contributions.test.ts",
+        "apps/web/__tests__/folder-hydration.test.ts",
+        "apps/web/__tests__/folder.test.ts",
+        "apps/web/__tests__/footer.test.ts",
+        "apps/web/__tests__/hero-content.test.ts",
+        "apps/web/__tests__/modules.test.ts",
+        "apps/web/__tests__/music-player.test.ts",
+        "apps/web/__tests__/page-metadata.test.ts",
+        "apps/web/__tests__/proxy.test.ts",
+        "apps/web/__tests__/resume-pdf.test.ts",
+        "apps/web/__tests__/sanity-images.test.ts",
+        "apps/web/__tests__/sitemap.test.ts",
+        "apps/web/__tests__/studio-form.test.ts",
+        "apps/web/__tests__/typst-compiler.test.ts",
+        "apps/web/__tests__/url.test.ts",
+        "tests/browser/accessibility.spec.ts",
+        "tests/browser/lanyard.spec.ts",
+        "tests/browser/modules.spec.ts"
+      ],
+      "rules": {
+        "landmines/no-test-doubles": "warn"
+      }
+    }
+  ]
+}

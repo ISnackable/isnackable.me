@@ -1,5 +1,5 @@
 import { fetchFilesJson } from "@files/lib/files/client";
-import type { FilesError } from "@files/lib/files/errors";
+import { type FilesError, filesErrorCode } from "@files/lib/files/errors";
 import { browseHref, filesApiHref } from "@files/lib/files/paths";
 import { canPreview, previewType } from "@files/lib/files/preview";
 import type { BrowsePage, FilesErrorCode } from "@files/lib/files/types";
@@ -17,6 +17,10 @@ interface BrowseProps {
   readonly locale: Locale;
   readonly messages: FilesMessages;
   readonly path: readonly string[];
+}
+
+function reportBrowseError(error: unknown) {
+  console.error("Failed to update the file listing", filesErrorCode(error));
 }
 
 function BrowseError({
@@ -79,7 +83,7 @@ export function BrowseView({ locale, messages, path }: BrowseProps) {
   useEffect(() => {
     if (error?.code === "invalid-cursor" && size > 1) {
       // The first page supplies a fresh continuation for the restarted list.
-      void setSize(1).catch(() => undefined);
+      void setSize(1).catch(reportBrowseError);
     }
   }, [error, setSize, size]);
 
@@ -140,7 +144,7 @@ export function BrowseView({ locale, messages, path }: BrowseProps) {
         messages={messages}
         onLoadMore={() => {
           void (loadError ? mutate() : setSize(size + 1)).catch(
-            () => undefined
+            reportBrowseError
           );
         }}
         pending={isValidating && size > pages.length}
