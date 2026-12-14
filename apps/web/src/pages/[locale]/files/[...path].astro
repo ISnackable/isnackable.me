@@ -16,7 +16,8 @@ const [dictionary, document] = await Promise.all([
   settings.get({ perspective: "published", stega: false }),
 ]);
 const siteName = resolveSiteSettings(document).name;
-const { pathname } = Astro.url;
+// Astro.url normalizes percent escapes before Files decodes each segment.
+const { pathname } = new URL(Astro.request.url);
 const path = filesPathname(pathname);
 const image = new URL(
   `${siteConfig.files.assetPrefix}/opengraph-image`,

@@ -1,4 +1,4 @@
-import { env } from "@files/env";
+import { readFilesEnv } from "@files/env";
 import { z } from "zod";
 import { FilesError } from "./errors";
 import { readFilePath } from "./paths";
@@ -18,6 +18,10 @@ export interface FilesSettings {
 }
 
 function loadSettings(): FilesSettings {
+  const env = readFilesEnv();
+  if (!env) {
+    throw new FilesError("unconfigured");
+  }
   const {
     FILES_BASE_DIRECTORY: configuredPath,
     FILES_CLIENT_ID: clientId,
@@ -27,10 +31,8 @@ function loadSettings(): FilesSettings {
     FILES_SIGNING_SECRET: secret,
     FILES_TENANT_ID: tenantId,
   } = env;
-  const baseDirectory = readFilePath(
-    configuredPath?.replace(outerSlashes, "") ?? null
-  );
-  if (!(baseDirectory?.length && clientId && clientSecret && secret)) {
+  const baseDirectory = readFilePath(configuredPath.replace(outerSlashes, ""));
+  if (!baseDirectory?.length) {
     throw new FilesError("unconfigured");
   }
 

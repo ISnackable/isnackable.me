@@ -18,17 +18,9 @@ import {
   refreshToken,
 } from "../../../tests/fixtures/files-token-cache.mjs";
 
-const { config, redis, records } = vi.hoisted(() => {
+const { redis, records } = vi.hoisted(() => {
   const values = new Map<string, string>();
   return {
-    config: {
-      FILES_BASE_DIRECTORY: "Public",
-      FILES_CLIENT_ID: "760779e6-ee5d-4149-9c24-d896ca371112",
-      FILES_CLIENT_SECRET: "fixture-microsoft-client-secret",
-      FILES_PROTECTED_FOLDERS: "{}",
-      FILES_SIGNING_SECRET: "fixture-only-signing-secret-000000",
-      FILES_TENANT_ID: undefined as string | undefined,
-    },
     records: values,
     redis: {
       eval: vi.fn(
@@ -65,17 +57,24 @@ const connection = {
   rootPath: ["Public"],
 };
 
-vi.mock("@files/env", () => ({ env: config }));
 vi.mock("@files/lib/files/redis", () => ({ requireFilesRedis: () => redis }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   network.mockReset();
   records.clear();
+  vi.stubEnv("FILES_BASE_DIRECTORY", "Public");
+  vi.stubEnv("FILES_CLIENT_ID", clientId);
+  vi.stubEnv("FILES_CLIENT_SECRET", "fixture-microsoft-client-secret");
+  vi.stubEnv("FILES_CONTENT_HOSTS", "");
+  vi.stubEnv("FILES_PROTECTED_FOLDERS", "{}");
+  vi.stubEnv("FILES_SIGNING_SECRET", "fixture-only-signing-secret-000000");
+  vi.stubEnv("FILES_TENANT_ID", "");
   vi.stubGlobal("fetch", network);
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
@@ -115,21 +114,17 @@ test("cached credentials and the published folder are saved together and read wi
 
 test("the folder path isolates the encrypted connection", async () => {
   await saveDriveConnection(record());
-  config.FILES_BASE_DIRECTORY = "Another folder";
+  vi.stubEnv("FILES_BASE_DIRECTORY", "Another folder");
   vi.resetModules();
-  try {
-    const shifted = await import("@files/lib/files/connection");
-    await expect(shifted.openPublishedDrive()).rejects.toThrow("unconfigured");
-    expect(network).not.toHaveBeenCalled();
-  } finally {
-    config.FILES_BASE_DIRECTORY = "Public";
-  }
+  const shifted = await import("@files/lib/files/connection");
+  await expect(shifted.openPublishedDrive()).rejects.toThrow("unconfigured");
+  expect(network).not.toHaveBeenCalled();
 });
 
 test("a work account uses its tenant and a separate saved connection", async () => {
   await saveDriveConnection(record());
   const tenantId = "760779e6-ee5d-4149-9c24-d896ca371120";
-  config.FILES_TENANT_ID = tenantId;
+  vi.stubEnv("FILES_TENANT_ID", tenantId);
   vi.resetModules();
   try {
     const work = await import("@files/lib/files/connection");
@@ -151,21 +146,30 @@ test("a work account uses its tenant and a separate saved connection", async () 
       id: drive.driveId,
     });
   } finally {
-    config.FILES_TENANT_ID = undefined;
     vi.resetModules();
   }
 });
 
-test("legacy folder protection requires an explicit change before publishing", async () => {
-  config.FILES_PROTECTED_FOLDERS = '{"private":"fixture-hash"}';
-  vi.resetModules();
-  try {
-    const { getSettings } = await import("@files/lib/files/settings");
-    expect(() => getSettings()).toThrow("unconfigured");
-  } finally {
-    config.FILES_PROTECTED_FOLDERS = "{}";
+test.each([
+  ["FILES_PROTECTED_FOLDERS", '{"private":"fixture-hash"}'],
+  ["FILES_CLIENT_ID", "invalid"],
+  ["FILES_SIGNING_SECRET", "too-short"],
+])(
+  "invalid %s returns a setup error without contacting services",
+  async (key, value) => {
+    vi.stubEnv(key, value);
+    vi.resetModules();
+    const { serveBrowseRequest } = await import("@files/lib/files/browse");
+    const response = await serveBrowseRequest(
+      new Request("https://files.example.test/api/files/browse?path="),
+      vi.fn()
+    );
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "unconfigured" });
+    expect(redis.get).not.toHaveBeenCalled();
+    expect(network).not.toHaveBeenCalled();
   }
-});
+);
 
 test("concurrent Graph requests share one token refresh and persist the rotated cache", async () => {
   await saveDriveConnection(record());

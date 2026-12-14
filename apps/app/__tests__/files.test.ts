@@ -15,7 +15,7 @@ import {
 import {
   browseHref,
   filesApiHref,
-  readBrowsePath,
+  filesPathname,
   readFilePath,
 } from "@files/lib/files/paths";
 import { previewType, shortcutUrl } from "@files/lib/files/preview";
@@ -52,12 +52,12 @@ const listingCache = {
 const downloadArchive = (request: Request) =>
   serveArchiveRequest(request, secure);
 vi.mock("@files/env", () => ({
-  env: {
+  readFilesEnv: () => ({
     FILES_BASE_DIRECTORY: "Public/Shared",
     FILES_CLIENT_ID: "fixture-client",
     FILES_CLIENT_SECRET: "fixture-client-secret",
     FILES_SIGNING_SECRET: "fixture-signing-key",
-  },
+  }),
 }));
 vi.mock("@files/lib/files/connection", () => ({
   openPublishedDrive: () => Promise.resolve(drive),
@@ -139,9 +139,12 @@ test("filename links encode spaces, Unicode, and literal percent and hash charac
     "/ja/files/%E8%B3%87%E6%96%99/50%25%20%231%20%2B%20text.txt"
   );
   expect(readFilePath(api.searchParams.get("path"))).toEqual(path);
-  expect(readBrowsePath(href.split("/").slice(3))).toEqual(path);
-  expect(readBrowsePath(["literal%252F.txt"])).toEqual(["literal%2F.txt"]);
-  expect(readBrowsePath(["encoded%2Fslash.txt"])).toBeNull();
+  expect(filesPathname(href)).toEqual(path);
+  expect(filesPathname("/en/files/100%25/literal%252F.txt")).toEqual([
+    "100%",
+    "literal%2F.txt",
+  ]);
+  expect(filesPathname("/en/files/encoded%2Fslash.txt")).toBeNull();
   expect(readFilePath("literal%2F.txt")).toEqual(["literal%2F.txt"]);
 });
 

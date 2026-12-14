@@ -3,7 +3,7 @@ import { DesignSystemProvider } from "@repo/design-system";
 import type { FilesDictionary } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
 import { SWRConfig } from "swr";
-import { Router } from "wouter";
+import { type AroundNavHandler, Router } from "wouter";
 import { usePathname } from "wouter/use-browser-location";
 import { BrowseView } from "./browse-view";
 import { FilesStatus } from "./status";
@@ -14,13 +14,19 @@ interface Props {
   readonly pathname: string;
 }
 
+// Reset only on link navigation so history traversal can restore its own scroll.
+const navigateFiles: AroundNavHandler = (navigate, to, options) => {
+  navigate(to, options);
+  window.scrollTo(0, 0);
+};
+
 export default function FilesBrowser({ dictionary, locale, pathname }: Props) {
   const location = usePathname({ ssrPath: pathname });
   const path = filesPathname(location);
   const { files } = dictionary;
 
   return (
-    <Router ssrPath={pathname}>
+    <Router aroundNav={navigateFiles} ssrPath={pathname}>
       <DesignSystemProvider>
         <main className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-7 pb-16 sm:px-6 sm:pt-10">
           <SWRConfig value={{ shouldRetryOnError: false }}>
