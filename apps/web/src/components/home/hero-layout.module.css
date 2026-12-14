@@ -2,7 +2,8 @@
 .scene {
   position: relative;
   padding-block: 40px 0;
-  overflow-x: clip;
+  /* The badge canvas starts above the scene to frame its entrance. */
+  overflow: clip;
 }
 
 .stage {

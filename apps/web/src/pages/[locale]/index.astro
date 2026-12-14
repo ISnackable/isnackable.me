@@ -19,16 +19,15 @@ const [page, siteDocument] = await Promise.all([
   settings.get(),
 ]);
 const site = resolveSiteSettings(siteDocument);
-const sections = page ? (page.sections ?? []) : getDefaultHomeSections();
+const sections = (
+  page ? (page.sections ?? []) : getDefaultHomeSections()
+).filter((section) => !section.attributes?.hidden);
 const hero = sections.find((section) => section._type === "heroSection");
 
 // Hero scenes span the viewport. Group adjacent content in the narrower shell.
 type ContentSection = Exclude<PageSection, HeroSectionContent>;
 const groups: (HeroSectionContent | ContentSection[])[] = [];
 for (const section of sections) {
-  if (section.attributes?.hidden) {
-    continue;
-  }
   const last = groups.at(-1);
   if (section._type === "heroSection") {
     groups.push(section);

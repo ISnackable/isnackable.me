@@ -83,6 +83,7 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
             locales.map((language) => (
               <button
                 role="menuitem"
+                tabindex="-1"
                 lang={language}
                 aria-current={language === locale ? "page" : undefined}
                 class="block w-full rounded-sm px-2 py-1.5 text-left whitespace-nowrap text-sm outline-none hover:bg-accent focus:bg-accent"
@@ -204,12 +205,17 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
   )!;
   const menu = document.getElementById("languages")!;
   const languages = Array.from(menu.querySelectorAll("button"));
-  function showLanguages(open: boolean) {
+  function showLanguages(open: boolean, index = 0) {
     menu.hidden = !open;
     button.ariaExpanded = String(open);
-    if (open) languages[0]?.focus();
+    if (open) languages.at(index)?.focus();
   }
   button.onclick = () => showLanguages(Boolean(menu.hidden));
+  button.onkeydown = (e) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    showLanguages(true, e.key === "ArrowUp" ? -1 : 0);
+  };
   document.addEventListener("pointerdown", (e) => {
     if (!button.parentElement?.contains(e.target as Node)) showLanguages(false);
   });
@@ -218,18 +224,21 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
       showLanguages(false);
   });
   menu.onkeydown = (e) => {
-    if (e.key === "Escape") {
+    if (e.key === "Escape" || e.key === "Tab") {
       showLanguages(false);
       button.focus();
+      return;
     }
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      const offset = e.key === "ArrowDown" ? 1 : -1;
-      const index = languages.indexOf(e.target as HTMLButtonElement);
-      languages[
-        (index + offset + languages.length) % languages.length
-      ]?.focus();
-    }
+    const index = languages.indexOf(e.target as HTMLButtonElement);
+    const target: Record<string, number> = {
+      Home: 0,
+      End: -1,
+      ArrowDown: (index + 1) % languages.length,
+      ArrowUp: index - 1,
+    };
+    if (!(e.key in target)) return;
+    e.preventDefault();
+    languages.at(target[e.key])?.focus();
   };
   for (const item of languages) {
     item.onclick = () => {

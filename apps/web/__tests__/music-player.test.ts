@@ -88,9 +88,16 @@ function expectTrack(track: Track) {
   );
 }
 
+test("preloaded metadata is displayed when the player mounts", () => {
+  vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(132);
+  renderPlayer(tracks);
+  expect(container.querySelector(".total")?.textContent).toBe("2:12");
+});
+
 test("CMS title, artwork and audio edits start a consistent new playback session", () => {
   renderPlayer(tracks);
-  nextTrack();
+  const original = container.querySelector("audio");
+  container.querySelector<HTMLButtonElement>('[data-action="next"]')?.click();
   const edited = tracks.map((track) => ({
     ...track,
     title: `${track.title} edited`,
@@ -98,6 +105,8 @@ test("CMS title, artwork and audio edits start a consistent new playback session
     src: track.src.replace(".mp3", "-edited.mp3"),
   }));
   renderPlayer(edited);
+  vi.advanceTimersByTime(800);
+  expect(container.querySelector("audio")).not.toBe(original);
   expectTrack(edited[0]);
   nextTrack();
   expectTrack(edited[1]);

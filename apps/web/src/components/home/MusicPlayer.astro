@@ -120,12 +120,12 @@ const range = Array.from({ length: 10 }, (_, index) => index);
         data-action="toggle"
         type="button"
       >
-        <span data-pause-icon hidden>
+        <span class="contents" data-pause-icon hidden>
           <svg fill="currentColor" height="14" viewBox="0 0 24 24" width="14">
             <title>{labels.pause}</title>
             <path d="M6 5h3v14H6zM15 5h3v14H15z"></path>
           </svg>
-        </span><span data-play-icon>
+        </span><span class="contents" data-play-icon>
           <svg fill="currentColor" height="14" viewBox="0 0 24 24" width="14">
             <title>{labels.play}</title>
             <path d="M7 5v14l11-7z"></path>

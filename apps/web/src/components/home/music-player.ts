@@ -178,6 +178,8 @@ function mountPlayer(container: HTMLElement, tracks: Track[]) {
   audio.onpause = () => setPlayback(false);
   audio.onloadedmetadata = progress;
   audio.ontimeupdate = progress;
+  // A preloaded track can have metadata before the custom element upgrades.
+  progress();
   audio.onended = () => {
     if (mode === "one") {
       seek(0);
@@ -319,8 +321,12 @@ class MusicPlayer extends HTMLElement {
     }
     this.disconnectedCallback();
     const [first] = tracks;
-    playerElement<HTMLAudioElement>(this, "audio").src = first.src;
-    const image = playerElement<HTMLImageElement>(this, "img");
+    // A media element can only be connected to one Web Audio source.
+    const oldAudio = playerElement<HTMLAudioElement>(this, "audio");
+    const audio = oldAudio.cloneNode() as HTMLAudioElement;
+    audio.src = first.src;
+    oldAudio.replaceWith(audio);
+    const image = playerElement<HTMLImageElement>(this, ".cover:last-child");
     image.src = first.cover;
     image.alt = `${first.title} — ${first.artist}`;
     if (first.coverSrcSet) {
@@ -328,8 +334,9 @@ class MusicPlayer extends HTMLElement {
     } else {
       image.removeAttribute("srcset");
     }
-    playerElement(this, ".track").textContent = first.title;
-    playerElement(this, ".artist").textContent = first.artist;
+    const layer = playerElement(this, ".ti-layer:last-child");
+    playerElement(layer, ".track").textContent = first.title;
+    playerElement(layer, ".artist").textContent = first.artist;
     this.connectedCallback();
   }
 }
