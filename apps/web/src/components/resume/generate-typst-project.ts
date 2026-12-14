@@ -9,23 +9,7 @@ import { BRILLIANT_CV_IMPORT } from "@repo/typst/config";
 import type { TypstProject } from "@repo/typst/types";
 import { stegaClean } from "@sanity/client/stega";
 import { stringify } from "smol-toml";
-
-type SectionKey =
-  | "education"
-  | "professional"
-  | "projects"
-  | "certificates"
-  | "publications"
-  | "skills";
-
-const DEFAULT_SECTION_ORDER: SectionKey[] = [
-  "education",
-  "professional",
-  "projects",
-  "certificates",
-  "publications",
-  "skills",
-];
+import { resumeSections, type SectionKey } from "./sections";
 
 const SECTION_TITLES: Record<string, Record<SectionKey, string>> = {
   en: {
@@ -526,7 +510,7 @@ function metadata(
 
 function cvEntrypoint(
   locale: string,
-  sectionOrder: SectionKey[],
+  sectionOrder: readonly SectionKey[],
   profilePhotoPath: string | null
 ) {
   const profileDir = `profile_${locale}`;
@@ -568,21 +552,25 @@ export function generateTypstProject(
   const profileDir = `profile_${locale}`;
   const files: Record<string, string> = {};
   const assets: Record<string, string> = {};
-  const logoPaths = new Map<string, string>();
-
-  const profilePhotoPath = addAsset(
-    assets,
-    profile.profilePhoto,
-    "assets/avatar"
-  );
-  const bibliographyPath = addAsset(
-    assets,
-    profile.publicationBibliography?.bibFile,
-    "assets/publications",
-    "bib"
-  );
+  const sectionOrder = resumeSections(profile.sectionOrder);
+  const profilePhotoPath =
+    profile.layout?.showProfilePhoto === false
+      ? null
+      : addAsset(assets, profile.profilePhoto, "assets/avatar");
+  const bibliographyPath = sectionOrder.includes("publications")
+    ? addAsset(
+        assets,
+        profile.publicationBibliography?.bibFile,
+        "assets/publications",
+        "bib"
+      )
+    : null;
 
   const collectLogos = (entries?: ResumeEntry[] | null) => {
+    const paths = new Map<string, string>();
+    if (profile.layout?.showEntryLogos === false) {
+      return paths;
+    }
     for (const entry of entries ?? []) {
       const entryId = entry?._key ?? entry?._id;
       if (!(entry && entryId)) {
@@ -594,58 +582,54 @@ export function generateTypstProject(
         `assets/logos/${entryId.replace(LOGO_ID_SANITIZE_REGEX, "-")}`
       );
       if (path) {
-        logoPaths.set(entryId, path);
+        paths.set(entryId, path);
       }
     }
+    return paths;
   };
-
-  collectLogos(profile.experiences);
-  collectLogos(profile.projects);
-  collectLogos(profile.education);
-  collectLogos(profile.publications);
-
-  const sectionOrder = (profile.sectionOrder ?? DEFAULT_SECTION_ORDER)
-    .map(clean)
-    .filter((section): section is SectionKey =>
-      DEFAULT_SECTION_ORDER.includes(section as SectionKey)
-    )
-    .filter((section, index, sections) => sections.indexOf(section) === index);
 
   files["cv.typ"] = cvEntrypoint(locale, sectionOrder, profilePhotoPath);
   files[`${profileDir}/metadata.toml`] = stringify(
     metadata(profile, locale, Boolean(profilePhotoPath), placeholderName)
   );
-  files[`${profileDir}/education.typ`] = sectionFile(
-    sectionTitle(locale, "education"),
-    profile.education,
-    logoPaths
-  );
-  files[`${profileDir}/professional.typ`] = experienceSectionFile(
-    sectionTitle(locale, "professional"),
-    profile.experiences,
-    logoPaths
-  );
-  files[`${profileDir}/projects.typ`] = sectionFile(
-    sectionTitle(locale, "projects"),
-    profile.projects,
-    logoPaths
-  );
-  files[`${profileDir}/certificates.typ`] = honorsFile(
-    sectionTitle(locale, "certificates"),
-    profile.certificates
-  );
-  files[`${profileDir}/publications.typ`] = publicationsFile(
-    sectionTitle(locale, "publications"),
-    bibliographyPath,
-    profile,
-    logoPaths
-  );
-  files[`${profileDir}/skills.typ`] = skillsFile(
-    sectionTitle(locale, "skills"),
-    profile.skills
-  );
+  for (const section of sectionOrder) {
+    const path = `${profileDir}/${section}.typ`;
+    const title = sectionTitle(locale, section);
+    switch (section) {
+      case "professional":
+        files[path] = experienceSectionFile(
+          title,
+          profile.experiences,
+          collectLogos(profile.experiences)
+        );
+        break;
+      case "education":
+      case "projects":
+        files[path] = sectionFile(
+          title,
+          profile[section],
+          collectLogos(profile[section])
+        );
+        break;
+      case "certificates":
+        files[path] = honorsFile(title, profile.certificates);
+        break;
+      case "publications":
+        files[path] = publicationsFile(
+          title,
+          bibliographyPath,
+          profile,
+          collectLogos(bibliographyPath ? null : profile.publications)
+        );
+        break;
+      case "skills":
+        files[path] = skillsFile(title, profile.skills);
+        break;
+      default:
+        throw new Error(`Unknown résumé section: ${section}`);
+    }
+  }
 
-  // Might not be a valid filename but yolo (we will assume the user has a valid first/last name)
   const filenameName = [profile.firstName, profile.lastName, "resume"]
     .map(clean)
     .filter(Boolean)
@@ -654,6 +638,7 @@ export function generateTypstProject(
   return {
     files,
     assets,
+    locale,
     mainFile: "cv.typ",
     filename: `${filenameName}.pdf`,
   };

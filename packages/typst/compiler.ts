@@ -9,7 +9,7 @@ import {
   withAccessModel,
   withPackageRegistry,
 } from "@myriaddreamin/typst.ts/options.init";
-import { CJK_FONTS, CORE_FONTS, needsCJKFont } from "./config";
+import { CJK_FONTS, CORE_FONTS, JAPANESE_FONTS, needsCJKFont } from "./config";
 import type { TypstProject } from "./types";
 
 async function getModule() {
@@ -21,21 +21,31 @@ async function getModule() {
   return new Response(bytes).arrayBuffer();
 }
 
+// Typst's default loader passes HTTP error pages to the font parser.
+const fetchFont: typeof fetch = async (...args) => {
+  const response = await fetch(...args);
+  if (!response.ok) {
+    throw new Error(`Unable to load Typst font (${response.status})`);
+  }
+  return response;
+};
+
 // Each export runs in a dedicated browser worker, released after the download.
 export async function compileTypstProject(
   project: TypstProject
 ): Promise<Blob> {
   const accessModel = new MemoryAccessModel();
   const compiler = createTypstCompiler();
+  const cjkFonts = project.locale === "ja" ? JAPANESE_FONTS : CJK_FONTS;
   const fonts = Object.values(project.files).some(needsCJKFont)
-    ? [...CORE_FONTS, ...CJK_FONTS]
+    ? [...CORE_FONTS, ...cjkFonts]
     : CORE_FONTS;
 
   const [, ...assets] = await Promise.all([
     compiler.init({
       getModule,
       beforeBuild: [
-        loadFonts(fonts, { assets: false }),
+        loadFonts(fonts, { assets: false, fetcher: fetchFont }),
         withAccessModel(accessModel),
         withPackageRegistry(new FetchPackageRegistry(accessModel)),
       ],

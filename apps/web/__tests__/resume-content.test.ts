@@ -3,6 +3,7 @@ import en from "@repo/internationalization/messages/en.json";
 import ja from "@repo/internationalization/messages/ja.json";
 import zh from "@repo/internationalization/messages/zh.json";
 import { evaluate, parse as parseGroq } from "groq-js";
+import { JSDOM } from "jsdom";
 import { parse } from "smol-toml";
 import { expect, test } from "vitest";
 import { generateTypstProject } from "../src/components/resume/generate-typst-project";
@@ -60,8 +61,71 @@ test("the web résumé uses only Display name, with a generic placeholder when i
     profile: { ...profile, displayName: "Résumé identity" },
     pdfHref: "/en/resume/pdf?preview=1",
   });
-  expect(authored).toContain("Résumé identity");
-  expect(authored).not.toContain(en.web.resume.placeholderName);
+  const { document } = new JSDOM(authored).window;
+  expect(document.querySelector("h1")?.textContent?.trim()).toBe(
+    "Résumé identity"
+  );
+  expect(
+    document.querySelector("#download-resume")?.getAttribute("data-placeholder")
+  ).toBe(en.web.resume.placeholderName);
+});
+
+test("a preview keeps its selected sections and the portrait has an initials fallback", async () => {
+  const html = await render(StandardResume, {
+    ...copy,
+    profile: {
+      ...profile,
+      displayName: "Test Author",
+      profilePhoto: {
+        asset: {
+          _id: "image-example-2000x1000-png",
+          url: "https://cdn.sanity.io/images/example/production/example-2000x1000.png",
+        },
+      },
+      sectionOrder: [`projects${"\u200b".repeat(8)}`],
+      experiences: [{ title: "Omitted job" }],
+      projects: [{ title: "Selected project" }],
+    },
+    pdfHref: "/en/resume/pdf?preview=1",
+  });
+  const { document } = new JSDOM(html).window;
+  expect(document.querySelector("h3")?.textContent).toContain(
+    "Selected project"
+  );
+  expect(html).not.toContain("Omitted job");
+  const portrait = document.querySelector("#resume-portrait");
+  expect(portrait?.querySelector("img")?.alt).toBe("Test Author");
+  expect(portrait?.querySelector("span")?.textContent?.trim()).toBe("TA");
+});
+
+test("the PDF worker only fetches visible assets in selected sections", () => {
+  const logo = { asset: { url: "https://cdn.sanity.io/logo.png" } };
+  const content = {
+    ...profile,
+    profilePhoto: logo,
+    projects: [{ _key: "visible", title: "Selected", logo }],
+    education: [{ _key: "hidden", title: "学歴", logo }],
+    publicationBibliography: { bibFile: logo },
+    sectionOrder: ["projects"],
+  };
+  const project = generateTypstProject(
+    content,
+    "en",
+    en.web.resume.placeholderName
+  );
+  expect(project.files["profile_en/education.typ"]).toBeUndefined();
+  expect(project.assets).toEqual({
+    "assets/avatar.png": logo.asset.url,
+    "assets/logos/visible.png": logo.asset.url,
+  });
+  const hidden = generateTypstProject(
+    { ...content, layout: { showEntryLogos: false, showProfilePhoto: false } },
+    "en",
+    en.web.resume.placeholderName
+  );
+  expect(hidden.assets).toEqual({});
+  expect(hidden.files["cv.typ"]).not.toContain("profile-photo");
+  expect(hidden.files["profile_en/projects.typ"]).not.toContain("logo:");
 });
 
 test.each([
@@ -134,6 +198,10 @@ test("PDF exports leave absent entry details blank and localize the footer", () 
     ja.web.resume.placeholderName
   );
   const metadata = parse(project.files["profile_ja/metadata.toml"]);
+  expect(project.locale).toBe("ja");
+  expect(metadata.layout).toMatchObject({
+    fonts: { regular_fonts: ["IBM Plex Sans", "Noto Sans CJK JP"] },
+  });
   expect(metadata.cv_footer).toBe("履歴書");
   expect(project.files["profile_ja/projects.typ"]).toContain(
     "society: [プロジェクト名],\n  title: [],\n  date: [],\n  location: []"

@@ -16,13 +16,7 @@ import WrenchIcon from "@lucide/astro/icons/wrench";
 import ExternalLinkIcon from "@lucide/astro/icons/external-link";
 import { badgeVariants } from "@repo/design-system/components/ui/badge";
 import ExperienceDetails from "./ExperienceDetails.astro";
-type SectionKey =
-  | "professional"
-  | "projects"
-  | "publications"
-  | "education"
-  | "certificates"
-  | "skills";
+import type { SectionKey } from "./sections";
 
 const SECTION_ICONS: Record<SectionKey, typeof BriefcaseIcon> = {
   professional: BriefcaseIcon,

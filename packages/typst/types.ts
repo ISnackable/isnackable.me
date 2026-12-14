@@ -12,6 +12,8 @@ export interface TypstProject {
   filename: string;
   /** Generated `.typ` / `.toml` source files keyed by path. */
   files: Record<string, string>;
+  /** Locale used to choose language-specific CJK glyphs. */
+  locale: string;
   /** Entrypoint path (e.g. `cv.typ`). */
   mainFile: string;
 }

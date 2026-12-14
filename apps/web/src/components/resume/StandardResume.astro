@@ -15,22 +15,7 @@ import PhoneIcon from "@lucide/astro/icons/phone";
 import Download from "./Download.astro";
 import ResumeSection from "./ResumeSection.astro";
 import SanityImage from "../SanityImage.astro";
-type SectionKey =
-  | "professional"
-  | "projects"
-  | "publications"
-  | "education"
-  | "certificates"
-  | "skills";
-
-const DEFAULT_SECTION_ORDER: SectionKey[] = [
-  "education",
-  "professional",
-  "projects",
-  "certificates",
-  "publications",
-  "skills",
-];
+import { resumeSections, type SectionKey } from "./sections";
 
 const MAIN_SECTIONS: SectionKey[] = [
   "professional",
@@ -115,12 +100,9 @@ const socialLinks = [
   },
 ].filter((s) => s.url !== null);
 
-const sectionOrder = (
-  profile.sectionOrder?.filter(Boolean) as SectionKey[] | undefined
-)?.filter((s) => DEFAULT_SECTION_ORDER.includes(s));
-const orderedSections = sectionOrder?.length
-  ? sectionOrder
-  : DEFAULT_SECTION_ORDER;
+const orderedSections = resumeSections(profile.sectionOrder).filter((key) =>
+  profile[key === "professional" ? "experiences" : key]?.some(Boolean),
+);
 
 const mainSections = orderedSections.filter((s) => MAIN_SECTIONS.includes(s));
 const sidebarSections = orderedSections.filter((s) =>
@@ -137,8 +119,14 @@ const sidebarSections = orderedSections.filter((s) =>
         {
           showPhoto ? (
             <div class="relative shrink-0">
-              <div class="relative flex size-24 shrink-0 select-none items-center justify-center overflow-hidden rounded-full border bg-primary/10 font-bold text-4xl text-primary md:size-28">
-                {photo?.asset?._id ? (
+              <div
+                id="resume-portrait"
+                class="relative flex size-24 shrink-0 select-none items-center justify-center overflow-hidden rounded-full border bg-primary/10 font-bold text-4xl text-primary md:size-28"
+              >
+                <span class="hidden only:block" aria-hidden="true">
+                  {initials}
+                </span>
+                {photo?.asset?._id && (
                   <SanityImage
                     image={{
                       ...photo,
@@ -151,8 +139,6 @@ const sidebarSections = orderedSections.filter((s) =>
                     sizes="112px"
                     priority
                   />
-                ) : (
-                  initials
                 )}
               </div>
             </div>
@@ -228,7 +214,7 @@ const sidebarSections = orderedSections.filter((s) =>
             href={pdfHref}
             label={copy.downloadPdf}
             locale={locale}
-            placeholderName={displayName}
+            placeholderName={copy.placeholderName}
             retry={retry}
           />
           {
@@ -284,3 +270,13 @@ const sidebarSections = orderedSections.filter((s) =>
     </div>
   </div>
 </main>
+
+<script>
+  const portrait = document.querySelector<HTMLImageElement>(
+    "#resume-portrait img",
+  );
+  if (portrait) {
+    portrait.addEventListener("error", () => portrait.remove());
+    if (portrait.complete && !portrait.naturalWidth) portrait.remove();
+  }
+</script>
