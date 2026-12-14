@@ -14,7 +14,7 @@ const lang = stegaClean(node.language ?? "text");
 
 <div
   data-slot="code-block"
-  class="not-typeset relative flex w-full min-w-0 flex-col overflow-hidden rounded-lg border border-input text-sm text-foreground dark:bg-input/30"
+  class="relative flex w-full min-w-0 flex-col overflow-hidden rounded-lg border border-input text-sm text-foreground has-[>[data-slot=code-block-content]:focus-visible]:border-ring has-[>[data-slot=code-block-content]:focus-visible]:ring-3 has-[>[data-slot=code-block-content]:focus-visible]:ring-ring/50 dark:bg-input/30"
 >
   <div data-slot="code-block-header" class="flex items-center gap-2 px-4 pt-4">
     <span class="min-w-0 truncate font-sans font-medium"
@@ -22,7 +22,7 @@ const lang = stegaClean(node.language ?? "text");
     >
     <button
       class={buttonVariants({
-        size: "icon-sm",
+        size: "icon-xs",
         variant: "ghost",
         class: "group -my-1 ms-auto -me-1.5",
       })}
@@ -33,13 +33,16 @@ const lang = stegaClean(node.language ?? "text");
         class="hidden group-data-copied:block"
       />
     </button>
+    <span aria-live="polite" class="sr-only"></span>
   </div>
   <div
     role="region"
+    dir="ltr"
+    tabindex="0"
     aria-label={node.filename || "Code"}
     data-language={lang}
     data-slot="code-block-content"
-    class="min-w-0 overflow-auto p-4 pt-2 text-start font-mono leading-relaxed"
+    class="min-w-0 scroll-fade-x scrollbar-thin overflow-auto p-4 pt-2 text-start font-mono leading-relaxed outline-none"
   >
     <Prism code={code} lang={lang} />
   </div>
@@ -77,6 +80,7 @@ const lang = stegaClean(node.language ?? "text");
   for (const button of document.querySelectorAll<HTMLButtonElement>(
     "[data-copy-code]",
   )) {
+    const status = button.nextElementSibling!;
     button.onclick = async () => {
       try {
         await navigator.clipboard.writeText(button.dataset.copyCode ?? "");
@@ -85,9 +89,11 @@ const lang = stegaClean(node.language ?? "text");
       } catch {
         button.ariaLabel = "Copy failed";
       }
+      status.textContent = button.ariaLabel;
       setTimeout(() => {
         button.removeAttribute("data-copied");
         button.ariaLabel = "Copy";
+        status.textContent = "";
       }, 2000);
     };
   }

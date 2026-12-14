@@ -2,10 +2,10 @@
 import { SanityImage } from "@sanity/astro/image";
 import type { SanityImageProps } from "@repo/cms/components/sanity-image";
 
-type Props = Omit<SanityImageProps, "className" | "style" | "fetchPriority"> & {
+interface Props extends SanityImageProps {
   class?: string;
-  fetchpriority?: "high" | "low" | "auto";
-};
+  fit?: "contain" | "cover";
+}
 const {
   image,
   fill,

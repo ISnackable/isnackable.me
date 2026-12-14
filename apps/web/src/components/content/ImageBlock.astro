@@ -5,6 +5,9 @@ interface Props {
   node: NonNullable<SanityImageProps["image"]> & { caption?: string | null };
 }
 const { node } = Astro.props;
+if (!node.asset) {
+  return null;
+}
 ---
 
 <figure class="my-6">

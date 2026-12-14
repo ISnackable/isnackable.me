@@ -4,6 +4,7 @@ import {
 } from "@repo/cms/components/sanity-image";
 import { JSDOM } from "jsdom";
 import { expect, test, vi } from "vitest";
+import ArticleBody from "../src/components/ArticleBody.astro";
 import SanityImage from "../src/components/SanityImage.astro";
 import { render } from "./render";
 
@@ -57,6 +58,24 @@ test("dimensioned collage and filled About images preserve editorial crop and fo
   expect(collageUrl.searchParams.get("rect")).toBe("700,0,1300,1000");
   expect(about.className).toContain("absolute");
   expect(about.width).toBe(1040);
+});
+
+test("article blur previews stay inside the contained cover image", async () => {
+  const html = await render(ArticleBody, {
+    content: [],
+    title: "Example",
+    image: {
+      ...image,
+      asset: {
+        _id: "image-example-2000x1000-jpg",
+        url: "https://cdn.sanity.io/images/example/production/example-2000x1000.jpg",
+        metadata: { lqip: "data:image/jpeg;base64,AA==" },
+      },
+    },
+  });
+  const cover = new JSDOM(html).window.document.querySelector("img");
+  expect(cover?.getAttribute("style")).toContain("background-size:contain");
+  expect(cover?.getAttribute("style")).not.toContain("object-position:");
 });
 
 test("dimensioned image URLs preserve editorial crop and focal point", () => {

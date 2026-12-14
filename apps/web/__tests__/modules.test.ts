@@ -9,8 +9,10 @@ import {
 import { BLOG_INDEX_QUERY, PAGE_QUERY, POST_QUERY } from "@repo/cms/queries";
 import { stegaBrand } from "@sanity/client/stega";
 import { evaluate, parse } from "groq-js";
+import { JSDOM } from "jsdom";
 import { expect, expectTypeOf, test, vi } from "vitest";
 import {
+  codeFixture,
   moduleFixtures,
   textBlocks,
 } from "../../../tests/fixtures/cms-modules";
@@ -46,6 +48,23 @@ test("the same four module renderers work in page sections and Portable Text", a
   expect(article).toContain("The complete explanation.");
   expect(article).toContain("<h2");
   expect(article).toContain('<h2 data-module-title="true">A useful note</h2>');
+});
+
+test("article code supports keyboard scrolling and announces copy feedback", async () => {
+  const html = await render(PortableText, { value: [codeFixture] });
+  const { document } = new JSDOM(html).window;
+  const code = document.querySelector('[data-slot="code-block-content"]');
+  expect(code?.getAttribute("tabindex")).toBe("0");
+  expect(code?.getAttribute("aria-label")).toBe(codeFixture.filename);
+  expect(code?.querySelector("code")?.textContent).toBe(codeFixture.code);
+  expect(document.querySelector('[aria-live="polite"]')).not.toBeNull();
+});
+
+test("article images with unresolved assets omit the entire figure", async () => {
+  const image = { _type: "image", _key: "a", asset: null, caption: "Photo" };
+  const html = await render(PortableText, { value: [image] });
+  expect(html).not.toContain("<figure");
+  expect(html).not.toContain("Photo");
 });
 
 test("partial Portable Text overrides retain module renderers and heading permalinks", async () => {
