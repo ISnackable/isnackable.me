@@ -2,6 +2,7 @@ import { client } from "@repo/cms/client";
 import {
   createPreviewSession,
   previewCookie,
+  previewLifetimeSeconds,
   privatePreviewResponse,
 } from "@repo/cms/preview-session";
 import {
@@ -54,6 +55,7 @@ export const GET: APIRoute = async ({ cookies, url, redirect }) => {
     sameSite: "lax",
     secure: url.protocol === "https:",
     httpOnly: true,
+    maxAge: previewLifetimeSeconds,
   });
   return privatePreviewResponse(redirect(target.href, 303));
 };

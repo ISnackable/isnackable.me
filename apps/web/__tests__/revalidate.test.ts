@@ -1,6 +1,7 @@
 import { encodeSignatureHeader, SIGNATURE_HEADER_NAME } from "@sanity/webhook";
-import { expect, test } from "vitest";
-import { verifyPublishEvent } from "../src/pages/api/sanity/revalidate";
+import { createContext } from "astro/middleware";
+import { expect, test, vi } from "vitest";
+import { POST, verifyPublishEvent } from "../src/pages/api/sanity/revalidate";
 
 const secret = "test-publish-signing-secret";
 const body = JSON.stringify({ _id: "post-1" });
@@ -12,6 +13,37 @@ function publish(payload: string, signature: string) {
     method: "POST",
   });
 }
+
+test("only authenticated publish events can invalidate the portfolio tag", async () => {
+  const signature = await encodeSignatureHeader(body, Date.now(), secret);
+  const invalidated: unknown[] = [];
+  function submit(header: string) {
+    const context = createContext({
+      defaultLocale: "en",
+      request: publish(body, header),
+    });
+    Object.assign(context.cache, {
+      enabled: true,
+      invalidate(options: unknown) {
+        invalidated.push(options);
+        return Promise.resolve();
+      },
+    });
+    return POST(context);
+  }
+
+  vi.stubEnv("SANITY_WEBHOOK_SECRET", secret);
+  try {
+    const bad = await submit("forged");
+    expect(bad.status).toBe(401);
+    expect(invalidated).toEqual([]);
+    const good = await submit(signature);
+    expect(good.status).toBe(204);
+    expect(invalidated).toEqual([{ tags: ["portfolio"] }]);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
 
 test("checks the exact signed payload from Sanity", async () => {
   const signature = await encodeSignatureHeader(body, Date.now(), secret);

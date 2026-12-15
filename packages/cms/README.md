@@ -35,7 +35,8 @@ The CMS owns filtering parameters, queries and collection reads.
 To change a content feature, start with its schema, update its query projection,
 run `pnpm --filter @repo/cms typegen`, then update its data read and consuming UI.
 Astro middleware runs each page request inside `withSanity`. Published reads use
-the public Sanity API CDN without a token. Metadata and sitemap reads always
+the public Sanity API without a token. They use its CDN unless the publish
+webhook is configured. Metadata and sitemap reads always
 use published content. See [edge caching and publishing](../../docs/development.md#edge-caching-and-publishing)
 for the optional signed webhook and cache durations.
 

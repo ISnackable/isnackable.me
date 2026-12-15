@@ -58,7 +58,8 @@ export async function cachedSanity<const Query extends string>({
     perspective:
       perspective === "published" || !preview ? "published" : preview,
     stega: Boolean(preview && perspective !== "published" && stega !== false),
-    useCdn: !preview,
+    // Do not refill a purged Cloudflare entry from a stale Sanity CDN edge.
+    useCdn: !(preview || process.env.SANITY_WEBHOOK_SECRET),
   } as const;
   const key = JSON.stringify([query, params, options]);
   let result = state?.queries.get(key);

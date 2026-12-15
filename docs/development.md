@@ -102,7 +102,9 @@ For prompt updates, create a **Sanity document webhook** after deploying.
    the fixed `portfolio` tag because navigation, translations and cards share
    documents. A missing secret or unavailable purge returns 503. An invalid
    signature returns 401. Content still expires by TTL without a webhook.
-   The Sanity API CDN may take a moment to reflect a publish.
+   With a webhook secret configured, Worker cache misses query Sanity's origin
+   directly so a stale Sanity CDN response cannot refill a purged page or card.
+   Without a webhook, published reads use the Sanity API CDN.
 
 Presentation validates a same-origin preview URL and sets a four-hour signed
 HttpOnly cookie. It accepts drafts and published content, bypasses the Sanity

@@ -1,6 +1,7 @@
 import { jwtVerify, SignJWT } from "jose";
 
 export const previewCookie = "sanity-preview";
+export const previewLifetimeSeconds = 4 * 60 * 60;
 export type PreviewPerspective = "drafts" | "published";
 const audience = "studio-preview";
 
@@ -16,7 +17,7 @@ export function createPreviewSession(
   return new SignJWT({ perspective })
     .setProtectedHeader({ alg: "HS256" })
     .setAudience(audience)
-    .setExpirationTime("4h")
+    .setExpirationTime(`${previewLifetimeSeconds}s`)
     .sign(signingKey(token));
 }
 

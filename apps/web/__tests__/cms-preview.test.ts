@@ -44,6 +44,7 @@ function assertPrivate(response: Response) {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("SANITY_API_READ_TOKEN", token);
+  vi.stubEnv("SANITY_WEBHOOK_SECRET", undefined);
   secretFetch.mockResolvedValue({
     private: {
       _id: "secret",
@@ -70,6 +71,20 @@ test("public requests ignore invalid sessions and cannot enable stega", async ()
     return new Response();
   });
   expect(fetch).toHaveBeenCalledWith(query, {}, { ...published, useCdn: true });
+  expect(previewFetch).not.toHaveBeenCalled();
+});
+
+test("published cache misses read the origin when webhook invalidation is enabled", async () => {
+  vi.stubEnv("SANITY_WEBHOOK_SECRET", "test-publish-secret");
+  await withSanity(context().cookies, async () => {
+    await cachedSanity({ query });
+    return new Response();
+  });
+  expect(fetch).toHaveBeenCalledWith(
+    query,
+    {},
+    { ...published, useCdn: false }
+  );
   expect(previewFetch).not.toHaveBeenCalled();
 });
 
@@ -119,6 +134,7 @@ test.each(["drafts", "published"])(
     );
     const cookie = Array.from(ctx.cookies.headers()).join();
     expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("Max-Age=14400");
     expect(cookie).toContain("Secure");
     expect(cookie).not.toContain(token);
     expect(cookie).not.toContain("studio-secret");
