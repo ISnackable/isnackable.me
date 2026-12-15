@@ -1,5 +1,3 @@
-'use client';
-
 /*
 React Bits Folder-TS-TW, installed through the official shadcn registry.
 https://reactbits.dev/r/Folder-TS-TW.json

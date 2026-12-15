@@ -1,5 +1,3 @@
-"use client"
-
 import * as React from "react"
 import { createPluginRegistration, refreshPages } from "@embedpdf/core"
 import { EmbedPDF, useRegistry } from "@embedpdf/core/react"
