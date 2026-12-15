@@ -15,7 +15,7 @@
       "error",
       {
         "allow": {
-          "apps/app/__tests__/onedrive-auth.test.ts": 1,
+          "packages/files/__tests__/onedrive-auth.test.ts": 1,
           "apps/web/__tests__/client-instrumentation.test.ts": 3,
           "apps/web/__tests__/music-player.test.ts": 1
         }
@@ -25,7 +25,7 @@
       "error",
       {
         "allow": {
-          "apps/app/__tests__/files.test.ts": 4,
+          "packages/files/__tests__/files.test.ts": 4,
           "apps/web/__tests__/hero-content.test.ts": 7,
           "apps/web/__tests__/internationalization.test.ts": 1,
           "apps/web/__tests__/page-builder.test.ts": 2,
@@ -34,7 +34,6 @@
           "tests/browser/folder.spec.ts": 3,
           "tests/browser/internationalization.spec.ts": 3,
           "tests/browser/lanyard.spec.ts": 4,
-          "tests/browser/preview.spec.ts": 4,
           "tests/browser/smoke.spec.ts": 6
         }
       }
@@ -43,7 +42,7 @@
       "error",
       {
         "allow": {
-          "tests/browser/lanyard.spec.ts": 5
+          "tests/browser/lanyard.spec.ts": 4
         }
       }
     ],
@@ -51,8 +50,7 @@
       "error",
       {
         "allow": {
-          "tests/browser/lanyard.spec.ts": 2,
-          "tests/browser/pdf.spec.ts": 1
+          "tests/browser/lanyard.spec.ts": 2
         }
       }
     ],
@@ -68,8 +66,7 @@
       "error",
       {
         "allow": {
-          "apps/app/__tests__/files.test.ts": 2,
-          "apps/web/__tests__/cms-preview.test.ts": 1
+          "packages/files/__tests__/files.test.ts": 2
         }
       }
     ]
@@ -77,12 +74,7 @@
   "overrides": [
     {
       "files": [
-        "apps/app/__tests__/design-system.test.tsx",
-        "apps/app/__tests__/files-navigation.test.tsx",
-        "apps/app/__tests__/files.test.ts",
-        "apps/app/__tests__/onedrive-auth.test.ts",
         "apps/web/__tests__/client-instrumentation.test.ts",
-        "apps/web/__tests__/cms-auto-tag.test.ts",
         "apps/web/__tests__/cms-detail-errors.test.ts",
         "apps/web/__tests__/cms-preview.test.ts",
         "apps/web/__tests__/cms-structure.test.ts",
@@ -95,12 +87,15 @@
         "apps/web/__tests__/music-player.test.ts",
         "apps/web/__tests__/page-metadata.test.ts",
         "apps/web/__tests__/proxy.test.ts",
-        "apps/web/__tests__/resume-pdf.test.ts",
         "apps/web/__tests__/sanity-images.test.ts",
         "apps/web/__tests__/sitemap.test.ts",
         "apps/web/__tests__/studio-form.test.ts",
-        "apps/web/__tests__/typst-compiler.test.ts",
         "apps/web/__tests__/url.test.ts",
+        "packages/cms/functions/auto-tag/__tests__/handler.test.ts",
+        "packages/files/__tests__/design-system.test.tsx",
+        "packages/files/__tests__/files-navigation.test.tsx",
+        "packages/files/__tests__/files.test.ts",
+        "packages/files/__tests__/onedrive-auth.test.ts",
         "tests/browser/accessibility.spec.ts",
         "tests/browser/lanyard.spec.ts",
         "tests/browser/modules.spec.ts"

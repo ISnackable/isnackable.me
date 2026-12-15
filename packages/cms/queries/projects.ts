@@ -1,6 +1,10 @@
 import { defineQuery } from "groq";
 import { contentFragment } from "./content";
-import { imageFragment, seoFragment, translationFragment } from "./fragments";
+import {
+  entrySeoFragment,
+  imageFragment,
+  translationFragment,
+} from "./fragments";
 
 export const PROJECTS_META_QUERY = defineQuery(`
   *[_type == "project" && language == $locale && defined(slug.current) && seo.noIndex != true] | order(coalesce(featured, false) desc, date desc, _id asc)[0...$limit]{
@@ -40,6 +44,6 @@ export const PROJECT_QUERY = defineQuery(`
     },
     ${contentFragment},
     ${translationFragment},
-    ${seoFragment}
+    ${entrySeoFragment}
   }
 `);

@@ -34,6 +34,9 @@ export const secure = async (
       userAgent: request.headers.get("user-agent")?.trim() || "(missing)",
     });
 
+    if (decision.isErrored()) {
+      return protectionUnavailable(request);
+    }
     if (decision.isDenied()) {
       const reason = decision.reason;
       const rateLimited = reason.isRateLimit();
@@ -53,7 +56,17 @@ export const secure = async (
         }
       );
     }
-  } catch (error) {
-    console.error("Arcjet request protection failed", error);
+  } catch {
+    return protectionUnavailable(request);
   }
 };
+
+function protectionUnavailable(request: Request) {
+  console.warn("Arcjet request protection unavailable");
+  if (new URL(request.url).pathname.startsWith("/api/files/")) {
+    return Response.json(
+      { error: "unavailable" },
+      { status: 503, headers: { "Cache-Control": "private, no-store" } }
+    );
+  }
+}

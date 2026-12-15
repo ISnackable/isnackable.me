@@ -1,4 +1,5 @@
 ---
+import { contentPath } from "@repo/config/routes";
 import type { ProjectMeta } from "@repo/cms";
 import { badgeVariants } from "@repo/design-system/components/ui/badge";
 
@@ -30,7 +31,7 @@ const Heading = headingLevel === 2 ? "h2" : "h3";
 <a
   class="content-link project-link group"
   data-astro-prefetch="hover"
-  href={`/${locale}/projects/${encodeURIComponent(project.slug)}`}
+  href={contentPath(locale, "projects", project.slug)}
 >
   <article
     data-slot="card"

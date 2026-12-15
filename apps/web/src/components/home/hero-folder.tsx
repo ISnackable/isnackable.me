@@ -1,5 +1,6 @@
 import type { HeroSectionContent } from "@repo/cms/content/pages";
 import { contentText } from "@repo/cms/content/text";
+import { contentPath } from "@repo/config/routes";
 import type { PortfolioDictionary } from "@repo/internationalization";
 import { stegaClean } from "@sanity/client/stega";
 import { ArrowUpRightIcon, FileCode2Icon, FileTextIcon } from "lucide-react";
@@ -19,7 +20,7 @@ export function HeroFolder({
   return (
     <Folder label={label}>
       {items.map(({ _key, document }) => {
-        if (!document) {
+        if (!document?.slug) {
           return null;
         }
         const isProject = document._type === "project";
@@ -27,7 +28,11 @@ export function HeroFolder({
         return (
           <a
             className="hero-folder-card"
-            href={`/${locale}/${isProject ? "projects" : "blog"}/${encodeURIComponent(stegaClean(document.slug ?? ""))}`}
+            href={contentPath(
+              locale,
+              isProject ? "projects" : "blog",
+              stegaClean(document.slug)
+            )}
             key={_key}
           >
             <span className="hero-folder-card-meta">

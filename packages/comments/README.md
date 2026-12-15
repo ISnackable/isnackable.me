@@ -1,13 +1,12 @@
-# Comments
+# Article comments
 
-Optional Giscus integration, independent of Sanity. `index.tsx` renders the themed
-widget; `config.ts` validates public provider identifiers and maps UI languages;
-`keys.ts` exposes environment settings for the consuming app to compose.
+`@repo/comments/config` validates Giscus identifiers and maps reader locales to
+widget languages. The Astro component in `apps/web/src/components/Comments.astro`
+loads the web component lazily, follows the active theme and removes the section
+if the browser blocks it. Threads use the published Sanity document ID so
+renaming a post keeps its discussion.
 
-The app supplies a stable discussion `term`, locale, and validated configuration.
-It also decides placement, whether comments are enabled, and whether a preview
-should display them. This package does not fetch content or depend on `@repo/cms`.
-
-Configure the four `GISCUS_*` variables documented in `apps/web/.env.example` using
-the [Giscus configurator](https://giscus.app). Blank configuration disables the
-integration in the web app. No GitHub token is needed.
+Enable Discussions and install the Giscus app on the public GitHub repository.
+Copy the four `GISCUS_*` values from [Giscus](https://giscus.app) into Worker
+runtime settings. Enable comments on each post in Studio. Preview sessions and
+incomplete configurations omit the widget. No GitHub token is required.

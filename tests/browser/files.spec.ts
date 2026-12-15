@@ -886,6 +886,11 @@ test("returning focus refreshes the visible folder", async ({ page }) => {
 test("the Files page enforces a production CSP and loads its PDF engine locally", async ({
   page,
 }) => {
+  const wasmResponse = page.waitForResponse(
+    (res) =>
+      new URL(res.url()).pathname.endsWith(".wasm") &&
+      res.url().includes("pdfium")
+  );
   const response = await page.goto(`${origin}/en/files/Documents/sample.pdf`);
   const csp = response?.headers()["content-security-policy"] ?? "";
   expect(csp).toContain("connect-src 'self'");
@@ -898,9 +903,8 @@ test("the Files page enforces a production CSP and loads its PDF engine locally"
   expect(response?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
   await expect(locationCrumb(page, "sample.pdf")).toBeVisible();
   await expect(page.getByRole("button", { name: "Search text" })).toBeEnabled();
-  const wasm = await page.request.get(
-    `${origin}/files-static/viewers/pdfium.wasm`
-  );
+  const wasm = await wasmResponse;
+  expect(new URL(wasm.url()).origin).toBe(origin);
   expect(wasm.status()).toBe(200);
   expect(wasm.headers()["content-type"]).toContain("application/wasm");
 

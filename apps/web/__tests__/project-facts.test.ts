@@ -25,7 +25,6 @@ const legacyProject: NonNullable<PROJECT_QUERY_RESULT> = {
   seo: {
     title: "Legacy project",
     description: "",
-    image: null,
     noIndex: false,
   },
 };

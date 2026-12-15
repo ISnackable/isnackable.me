@@ -1,4 +1,5 @@
 ---
+import { contentPath } from "@repo/config/routes";
 import GitHubLogoIcon from "./GitHub.svg";
 import LinkedInLogoIcon from "./LinkedIn.svg";
 import { legal, settings } from "@repo/cms";
@@ -18,7 +19,7 @@ interface Props {
 const { locale, dictionary } = Astro.props;
 
 const [localizedLegalPages, document] = await Promise.all([
-  legal.getPostsMeta(locale),
+  legal.getPostsMeta(locale).catch(() => null),
   settings.get(),
 ]);
 const site = resolveSiteSettings(document);
@@ -33,11 +34,12 @@ const socialLinks = [
 
 const { navigation } = dictionary.common;
 const { footer } = dictionary.web;
-const legalLocale = localizedLegalPages.length ? locale : defaultLocale;
+// Try the default language only after a successful, empty localized read.
+const legalLocale = localizedLegalPages?.length === 0 ? defaultLocale : locale;
 const legalPages =
   legalLocale === locale
-    ? localizedLegalPages
-    : await legal.getPostsMeta(legalLocale);
+    ? (localizedLegalPages ?? [])
+    : await legal.getPostsMeta(legalLocale).catch(() => []);
 const [firstLegalPage] = legalPages;
 const navLinks = [
   { href: `/${locale}`, label: navigation.home },
@@ -100,7 +102,7 @@ const navLinks = [
                       <li>
                         <a
                           class="hover:text-foreground"
-                          href={`/${legalLocale}/legal/${encodeURIComponent(post.slug)}`}
+                          href={contentPath(legalLocale, "legal", post.slug)}
                           hreflang={legalLocale}
                           lang={legalLocale}
                         >
@@ -113,7 +115,7 @@ const navLinks = [
               ) : (
                 <a
                   class="hover:text-foreground"
-                  href={`/${legalLocale}/legal/${encodeURIComponent(firstLegalPage.slug)}`}
+                  href={contentPath(legalLocale, "legal", firstLegalPage.slug)}
                   hreflang={legalLocale}
                   lang={legalLocale}
                 >

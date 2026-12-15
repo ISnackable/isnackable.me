@@ -14,15 +14,11 @@ export const projects = {
     locale: string,
     limit: number
   ): Promise<PROJECTS_META_QUERY_RESULT> => {
-    try {
-      const { data } = await cachedSanity({
-        query: PROJECTS_META_QUERY,
-        params: { locale, limit },
-      });
-      return data ?? [];
-    } catch {
-      return [];
-    }
+    const { data } = await cachedSanity({
+      query: PROJECTS_META_QUERY,
+      params: { locale, limit },
+    });
+    return data;
   },
 
   getPost: async (

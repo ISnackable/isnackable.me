@@ -12,15 +12,16 @@ cp apps/web/.env.example apps/web/.env.local
 cp packages/cms/.env.example packages/cms/.env.local
 ```
 
+Use the same public `production` dataset for local development and the deployed site.
 Set `PUBLIC_SANITY_PROJECT_ID` and `PUBLIC_SANITY_DATASET` in both copies.
+Studio edits here affect the real dataset. Use drafts to test changes.
 The CMS copy is for Sanity CLI commands. Set `PUBLIC_WEB_URL` in the web copy
 to `http://localhost:3001` for local work. Add that exact origin with
 credentials enabled in the Sanity project's API CORS settings for Studio.
 
 Run `pnpm dev` and open [the portfolio](http://localhost:3001). The same
 Astro server hosts [Studio](http://localhost:3001/studio) and
-[Files](http://localhost:3001/files). Publish site settings and a homepage in
-Studio to populate a new dataset. See [the content guide](content-and-pages.md).
+[Files](http://localhost:3001/files).  See [the content guide](content-and-pages.md).
 
 ## Environment
 
@@ -33,22 +34,83 @@ setting. Never put a token in a public variable.
 | --- | --- |
 | `PUBLIC_SANITY_PROJECT_ID`, `PUBLIC_SANITY_DATASET`, `PUBLIC_WEB_URL` | Build environment |
 | `PUBLIC_GA_MEASUREMENT_ID`, `PUBLIC_SENTRY_DSN` | Optional build settings for analytics and browser error reports |
-| `SANITY_API_READ_TOKEN` | Worker secret for Presentation previews or a private dataset. Also provide it during the build for a private dataset. Use a Viewer token. |
+| `SANITY_API_READ_TOKEN` | Server-only Viewer token for Sanity Presentation. Published reads and the badge build use no token. |
+| `SANITY_WEBHOOK_SECRET` | Optional Worker secret for signed cache invalidation. Use a different random value from all other secrets. |
 | `ARCJET_KEY` | Optional Worker secret for request protection |
-| `GISCUS_REPO`, `GISCUS_REPO_ID`, `GISCUS_CATEGORY`, `GISCUS_CATEGORY_ID` | Optional runtime settings from [Giscus](https://giscus.app). Set all four to enable comments on opted-in posts. |
-| Files credentials | Follow [OneDrive setup](files.md) if using Files. Reconnect the owner account once when migrating. |
+| `GISCUS_REPO`, `GISCUS_REPO_ID`, `GISCUS_CATEGORY`, `GISCUS_CATEGORY_ID` | Runtime settings from [Giscus](https://giscus.app). Set all four to enable comments on opted-in posts. |
+| Files credentials | Follow [OneDrive setup](files.md). Reconnect the owner account once when migrating. |
 
 For local work, keep credentials in the ignored web environment file. Wrangler
 also supports `.dev.vars` for local Worker secrets. If you use that file, put
 all local Worker bindings there. Build scripts read the shell or web env files.
 
-The Worker renders published content on request using Sanity's API CDN.
-Presentation uses a signed session, bypasses the CDN and disables caching.
-No revalidation webhook is required. The badge's static previews and portrait
-are generated at build time. Rebuild after changing the badge to refresh them.
-See [lanyard capture](../apps/web/scripts/lanyard/README.md) for local options.
-The résumé is HTML. Its PDF download compiles in a browser worker on demand
-and needs JavaScript and access to the Typst packages and fonts.
+## Architecture
+
+Use **one Astro Worker on one origin**. Astro 7 runs in server mode with the
+Cloudflare adapter. Hashed assets and badge previews are static. CMS routes
+render on demand so a new slug, translation or draft is reachable without a
+build. Studio uses `/studio` and OneDrive uses `/files`. A separate Worker
+would make sense if Files needed isolated secrets, a different owner or its own
+deployment schedule. Keep its access checks in `@repo/files/server`.
+
+- Public pages use the [Sanity image service](https://www.sanity.io/docs/astro)
+  and Sanity CDN transforms. Native image binaries such as `@astrojs/image-napi`
+  cannot run inside the Worker. Astro fonts ship locally from npm.
+- The badge starts its Three.js worker when visible. Its static fallback and
+  portrait come from the [capture pipeline](../apps/web/scripts/lanyard/README.md).
+  Rebuild after editing the badge face or portrait. The interactive folder
+  and Files use React islands. Studio manages its own React client.
+- Article and project cards render with Takumi WebAssembly on the share route.
+  Local font assets cover Latin, Japanese and Simplified Chinese. The renderer
+  is absent from reader JavaScript. Test cold image requests against your
+  [Workers CPU budget](https://developers.cloudflare.com/workers/platform/limits/).
+  Plan for Workers Paid for on-demand image rendering and large ZIP downloads.
+- Upload each résumé PDF under **Profile → Downloadable PDF**. No client
+  compiler or PDF service is required. The HTML résumé and download are
+  independent. Publishing edits to the HTML does not rewrite the file.
+- Configure [Giscus](../packages/comments/README.md) for comments. Missing IDs
+  or a blocked widget leave the article readable. The Google measurement ID
+  enables Partytown, and a valid public Sentry DSN enables browser error reports.
+  Neither runs in preview or on a Giscus sign-in callback. Arcjet activates
+  with its Worker key. If configured protection is unavailable, Files API
+  requests fail closed and public pages remain readable.
+
+## Edge caching and publishing
+
+[Astro route caching](https://docs.astro.build/en/guides/caching/) uses
+[Workers Caching](https://developers.cloudflare.com/workers/cache/). Only
+successful, query-free public reads on the listed routes qualify. HTML uses a
+60-second TTL and 30 seconds of stale-while-revalidate. A first visit or
+language switch sets a locale cookie and bypasses the cache. Subsequent visits
+with only that cookie can share a response. Public cards cache for one hour
+with 60 seconds of stale-while-revalidate. `Vary: Cookie` separates variants.
+Authorization, extra cookies, Studio, Files, redirects, errors, API routes
+and preview sessions do not opt in. The adapter sets a CDN default of
+`no-store`. Cache hits happen before Worker execution, including Arcjet.
+Keep authentication and personalized data out of cacheable routes.
+
+For prompt updates, create a **Sanity document webhook** after deploying.
+
+1. Generate a secret with `openssl rand -hex 32`. Save the same value as
+   `SANITY_WEBHOOK_SECRET` in Worker secrets and the webhook's Secret field.
+2. Select `production`, HTTPS POST to the production origin at
+   `/api/sanity/revalidate`, and create, update and delete events. Leave draft
+   and version events off. Use a small projection such as
+   `{"_id": coalesce(after()._id, before()._id)}`.
+3. Verify a publish returns 204 in Sanity's delivery log. The handler accepts
+   a signed body up to 4096 bytes within five minutes of signing. It purges
+   the fixed `portfolio` tag because navigation, translations and cards share
+   documents. A missing secret or unavailable purge returns 503. An invalid
+   signature returns 401. Content still expires by TTL without a webhook.
+   The Sanity API CDN may take a moment to reflect a publish.
+
+Presentation validates a same-origin preview URL and sets a four-hour signed
+HttpOnly cookie. It accepts drafts and published content, bypasses the Sanity
+CDN, returns `private, no-store` and loads the native Visual Editing overlay.
+SEO and share cards always use published values. Use a Viewer token only.
+Configure a stable [Astro encryption key](https://docs.astro.build/en/guides/server-islands/)
+with `pnpm --filter web exec astro create-key` and supply `ASTRO_KEY` privately
+at build time so cached server islands survive deployments.
 
 ## Checks and local production build
 
@@ -67,8 +129,11 @@ Oxlint's built-in correctness checks are off to avoid duplicating Biome.
 The Landmines correctness rules remain enabled.
 
 Run `pnpm fix` for Biome fixes.
-Format Astro components with
-`pnpm --filter web exec prettier --plugin prettier-plugin-astro --write 'src/**/*.astro' '__tests__/fixtures/*.astro'`.
+Run `pnpm format:astro` for Astro components.
+`pnpm boundaries` enforces workspace dependency rules and `pnpm unused` checks
+files and imports with Knip. Both also run in `pnpm check`.
+Use `pnpm ui:add <name> --diff` to inspect individual shadcn changes, then
+`pnpm ui:add <name>` to add a component. Keep authored extensions separate.
 Run `pnpm --filter @repo/cms typegen` after changing schemas or GROQ projections.
 
 Landmines checks all tests. Six rules track existing findings with exact per-file counts in
@@ -80,8 +145,8 @@ see them. The quiet check still fails if their combined count exceeds the
 mocks are removed and take files off the list once they are clean.
 
 Build at the repository root so the lanyard snapshot is prepared before Turbo
-hashes inputs. The build runs tests, generates document viewer assets, compresses
-the Typst compiler, prepares social card fonts and builds the Worker. Use the
+hashes inputs. The build runs tests, captures badge previews with pinned
+Chromium, bundles the PDF viewer engine and social fonts, and builds the Worker. Use the
 production preview to check the output locally.
 
 For browser coverage, install Chromium and build for the test origin. The
@@ -112,6 +177,24 @@ pnpm test:browser
    Workers settings and use secrets for sensitive values. You can also set a
    secret with `pnpm --filter web exec wrangler secret put SANITY_API_READ_TOKEN`.
 5. Test the Worker before moving traffic. Verify localized pages, a share image,
-   Studio sign-in and Presentation. If enabled, check the Files connection and
-   downloads. Attach the production domain in **Workers & Pages → Settings →
+   Studio sign-in, both preview perspectives, Giscus and a download in Files.
+   Check the résumé link per language and webhook delivery. The schema no
+   longer uses publication or bibliography fields. Existing documents are
+   untouched. Review any field cleanup separately before changing production data.
+   Attach the production domain in **Workers & Pages → Settings →
    Domains & Routes** when ready.
+
+## Project skills
+
+After installing dependencies, use the [skills CLI](https://github.com/vercel-labs/skills)
+to restore the pinned project skills locally. Review upstream instructions
+before using them. The installed skill directories remain outside Git.
+
+```sh
+pnpm dlx skills@1.9.0 install --agent codex --frozen-lockfile
+```
+
+Use the Sanity toolkit for schemas, Portable Text and previews, Cloudflare's
+Workers, Wrangler and web performance skills for the runtime, and the installed
+Turbo documentation for workspace changes. Use [Astro Docs MCP](https://mcp.docs.astro.build/mcp)
+for first-party Astro guidance.

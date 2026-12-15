@@ -5,7 +5,6 @@ const defaultSections = [
   "professional",
   "projects",
   "certificates",
-  "publications",
   "skills",
 ] as const;
 

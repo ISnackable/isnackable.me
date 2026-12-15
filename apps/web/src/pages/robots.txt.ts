@@ -1,7 +1,6 @@
 import { siteConfig } from "@repo/config/site";
 import { filesHref } from "@repo/config/url";
 import { locales } from "@repo/internationalization/locales";
-import { localizedPath, routes } from "@/lib/routes";
 import { siteUrl } from "@/lib/site-url";
 
 export function GET() {
@@ -10,11 +9,7 @@ export function GET() {
     "/studio",
     "/monitoring",
     siteConfig.files.path,
-    routes.resumePdf,
-    ...locales.flatMap((locale) => [
-      filesHref(locale),
-      localizedPath(locale, routes.resumePdf),
-    ]),
+    ...locales.map(filesHref),
   ];
   return new Response(
     [

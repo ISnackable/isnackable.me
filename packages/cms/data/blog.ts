@@ -27,23 +27,18 @@ export const blog = {
     locale: string,
     filters: BlogFilters
   ): Promise<BLOG_INDEX_QUERY_RESULT> => {
-    const empty = { posts: [], tags: [], total: 0 };
-    try {
-      const start = (filters.page - 1) * postsPerPage;
-      const { data } = await cachedSanity({
-        query: BLOG_INDEX_QUERY,
-        params: {
-          locale,
-          topic: filters.tag,
-          search: blogSearchTerms(filters.q),
-          start,
-          end: start + postsPerPage,
-        },
-      });
-      return data ? { ...data, tags: stegaClean(data.tags) } : empty;
-    } catch {
-      return empty;
-    }
+    const start = (filters.page - 1) * postsPerPage;
+    const { data } = await cachedSanity({
+      query: BLOG_INDEX_QUERY,
+      params: {
+        locale,
+        topic: filters.tag,
+        search: blogSearchTerms(filters.q),
+        start,
+        end: start + postsPerPage,
+      },
+    });
+    return { ...data, tags: stegaClean(data.tags) };
   },
   getPost: async (
     slug: string,
@@ -69,14 +64,10 @@ export const blog = {
     locale: string,
     limit: number
   ): Promise<LATEST_POSTS_QUERY_RESULT> => {
-    try {
-      const { data } = await cachedSanity({
-        query: LATEST_POSTS_QUERY,
-        params: { locale, limit },
-      });
-      return data ?? [];
-    } catch {
-      return [];
-    }
+    const { data } = await cachedSanity({
+      query: LATEST_POSTS_QUERY,
+      params: { locale, limit },
+    });
+    return data;
   },
 };

@@ -1,15 +1,20 @@
 import { defineMiddleware } from "astro:middleware";
-import { filesSecurityHeaders } from "@files/security-headers";
 import { isDraftMode, withSanity } from "@repo/cms/live";
+import { filesSecurityHeaders } from "@repo/files/server/security-headers";
 import { getPortfolioDictionary } from "@repo/internationalization";
 import {
   defaultLocale,
   isLocale,
   resolveLocale,
 } from "@repo/internationalization/locales";
-import { linkPreviewBots, publicContentBots } from "@repo/security/bots";
+import {
+  filesApiBots,
+  linkPreviewBots,
+  publicContentBots,
+} from "@repo/security/bots";
 import { nosecone, noseconeOptions } from "@repo/security/proxy";
 import { secure } from "@/lib/secure";
+import { cacheReaderResponse } from "@/server/reader-cache";
 
 const securityHeaders = nosecone(noseconeOptions);
 const trailingSlash = /\/+$/;
@@ -29,7 +34,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     routePattern === "/robots.txt" ||
     routePattern === "/sitemap.xml" ||
     routePattern.startsWith("/_server-islands/") ||
-    (routePattern.startsWith("/api/") && !filesApi)
+    routePattern === "/api/draft-mode/enable" ||
+    routePattern === "/api/draft-mode/disable" ||
+    routePattern === "/api/sanity/revalidate"
   ) {
     return next();
   }
@@ -49,7 +56,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
       if (pathname === "/api/files/archive" && request.method === "POST") {
         return;
       }
-      return await secure(["CATEGORY:PREVIEW"], request);
+      return await secure(filesApiBots, request);
     }
     if (read && socialImage) {
       return await secure(null, request);
@@ -105,6 +112,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   const response = (await protect()) ?? (await route());
+  cacheReaderResponse(context, response);
   headers.forEach((value, key) => {
     if (!response.headers.has(key)) {
       response.headers.set(key, value);

@@ -1,9 +1,15 @@
-# Optional OneDrive sharing
+# OneDrive sharing
 
 The portfolio works without a OneDrive connection. The Files page at
 `/files` shows a setup message until the owner connects a drive. Astro serves
 the page, previews and downloads through the same Cloudflare Worker as the
 portfolio. No separate Files deployment is needed.
+
+`@repo/files` owns `ui/` for browsing and lazy file viewers, `contracts/` for
+paths, formats, limits and error types, and `server/` for the OneDrive and
+Upstash clients, access checks, archive generation and security headers.
+Astro routes in `apps/web/src/pages/api/files` expose the server operations.
+Vite bundles the PDF engine as a local asset. These routes bypass reader caching.
 
 **Everything inside the selected folder is public.** Move private files
 outside it first. A nonempty `FILES_PROTECTED_FOLDERS` setting blocks
@@ -38,7 +44,7 @@ publishing. Clear it only after checking the folder contents.
    `sample.txt` with the path of a public file relative to the selected folder.
 
    ```sh
-   pnpm --filter app connect:onedrive "sample.txt"
+   pnpm --filter @repo/files connect:onedrive "sample.txt"
    ```
 
    Sign in with the account that owns the folder. The command checks the

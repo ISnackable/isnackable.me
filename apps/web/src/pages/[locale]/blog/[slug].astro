@@ -1,4 +1,5 @@
 ---
+import { contentPath } from "@repo/config/routes";
 import ArrowLeftIcon from "@lucide/astro/icons/arrow-left";
 import { blog } from "@repo/cms";
 import { getTableOfContents } from "@repo/cms/content/rich-text/headings";
@@ -16,6 +17,7 @@ import Layout from "@/layouts/Layout.astro";
 
 const { locale, dictionary, draft } = Astro.locals;
 const slug = getContentSlug(Astro.request);
+if (!slug) return Astro.rewrite("/404");
 const post = await blog.getPost(slug, locale);
 if (!post) {
   return Astro.rewrite("/404");
@@ -31,7 +33,7 @@ const readingTime = content.readTime.replace(
   String(getReadingTime(body)),
 );
 const permalink = new URL(
-  `/${locale}/blog/${encodeURIComponent(post.slug ?? slug)}`,
+  contentPath(locale, "blog", post.slug ?? slug),
   siteUrl,
 );
 ---

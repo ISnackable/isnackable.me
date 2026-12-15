@@ -1,19 +1,14 @@
 import { RESUME_QUERY } from "@repo/cms/queries";
 import en from "@repo/internationalization/messages/en.json";
-import ja from "@repo/internationalization/messages/ja.json";
-import zh from "@repo/internationalization/messages/zh.json";
 import { evaluate, parse as parseGroq } from "groq-js";
 import { JSDOM } from "jsdom";
-import { parse } from "smol-toml";
 import { expect, test } from "vitest";
-import { generateTypstProject } from "../src/components/resume/generate-typst-project";
 import StandardResume from "../src/components/resume/StandardResume.astro";
 import { render } from "./render";
 
 const copy = {
   locale: "en",
   copy: en.web.resume,
-  retry: en.web.errors.retry,
 };
 
 const profile = {
@@ -48,26 +43,19 @@ test("the web résumé uses only Display name, with a generic placeholder when i
   const missing = await render(StandardResume, {
     ...copy,
     profile,
-    pdfHref: "/en/resume/pdf?revision=current",
   });
   expect(missing).toContain(en.web.resume.placeholderName);
   expect(missing).not.toContain(profile.firstName);
   expect(missing).not.toContain(profile.lastName);
-  expect(missing).toContain(
-    'href="/en/resume/pdf?revision=current" rel="nofollow"'
-  );
+  expect(missing).not.toContain("download-resume");
   const authored = await render(StandardResume, {
     ...copy,
     profile: { ...profile, displayName: "Résumé identity" },
-    pdfHref: "/en/resume/pdf?preview=1",
   });
   const { document } = new JSDOM(authored).window;
   expect(document.querySelector("h1")?.textContent?.trim()).toBe(
     "Résumé identity"
   );
-  expect(
-    document.querySelector("#download-resume")?.getAttribute("data-placeholder")
-  ).toBe(en.web.resume.placeholderName);
 });
 
 test("a preview keeps its selected sections and the portrait has an initials fallback", async () => {
@@ -86,7 +74,6 @@ test("a preview keeps its selected sections and the portrait has an initials fal
       experiences: [{ title: "Omitted job" }],
       projects: [{ title: "Selected project" }],
     },
-    pdfHref: "/en/resume/pdf?preview=1",
   });
   const { document } = new JSDOM(html).window;
   expect(document.querySelector("h3")?.textContent).toContain(
@@ -98,122 +85,63 @@ test("a preview keeps its selected sections and the portrait has an initials fal
   expect(portrait?.querySelector("span")?.textContent?.trim()).toBe("TA");
 });
 
-test("the PDF worker only fetches visible assets in selected sections", () => {
-  const logo = { asset: { url: "https://cdn.sanity.io/logo.png" } };
-  const content = {
-    ...profile,
-    profilePhoto: logo,
-    projects: [{ _key: "visible", title: "Selected", logo }],
-    education: [{ _key: "hidden", title: "学歴", logo }],
-    publicationBibliography: { bibFile: logo },
-    sectionOrder: ["projects"],
-  };
-  const project = generateTypstProject(
-    content,
-    "en",
-    en.web.resume.placeholderName
-  );
-  expect(project.files["profile_en/education.typ"]).toBeUndefined();
-  expect(project.assets).toEqual({
-    "assets/avatar.png": logo.asset.url,
-    "assets/logos/visible.png": logo.asset.url,
-  });
-  const hidden = generateTypstProject(
-    { ...content, layout: { showEntryLogos: false, showProfilePhoto: false } },
-    "en",
-    en.web.resume.placeholderName
-  );
-  expect(hidden.assets).toEqual({});
-  expect(hidden.files["cv.typ"]).not.toContain("profile-photo");
-  expect(hidden.files["profile_en/projects.typ"]).not.toContain("logo:");
-});
-
-test.each([
-  ["en", en],
-  ["ja", ja],
-  ["zh", zh],
-] as const)(
-  "%s PDF uses the localized placeholder without borrowing first and last names",
-  (locale, dictionary) => {
-    const placeholder = dictionary.web.resume.placeholderName;
-    const project = generateTypstProject(profile, locale, placeholder);
-    const metadata = parse(project.files[`profile_${locale}/metadata.toml`]);
-    expect(metadata.personal).toMatchObject({
-      display_name: placeholder,
-      first_name: placeholder,
-      last_name: "",
-    });
-  }
-);
-
-test("PDF header and footer share Display name, and certificate issuers do not borrow legacy organizations", () => {
-  const project = generateTypstProject(
-    {
+test("section order controls the two HTML columns and the profile photo toggle is respected", async () => {
+  const html = await render(StandardResume, {
+    ...copy,
+    profile: {
       ...profile,
-      displayName: "Résumé identity",
-      certificates: [
-        { title: "Legacy entry", society: "Unrelated organization" },
-        {
-          title: "Current entry",
-          issuer: "Correct issuer",
-          society: "Another legacy organization",
-        },
+      displayName: "Test Author",
+      showProfilePhoto: false,
+      sectionOrder: [
+        "skills",
+        "projects",
+        "certificates",
+        "professional",
+        "projects",
       ],
-    },
-    "en",
-    en.web.resume.placeholderName
-  );
-  const metadata = parse(project.files["profile_en/metadata.toml"]);
-  expect(metadata.personal).toMatchObject({
-    display_name: "Résumé identity",
-    first_name: "Résumé identity",
-    last_name: "",
-  });
-  const certificates = project.files["profile_en/certificates.typ"];
-  expect(certificates).toContain("Correct issuer");
-  expect(certificates).not.toContain("Unrelated organization");
-  expect(certificates).not.toContain("Another legacy organization");
-});
-
-test("PDF exports leave absent entry details blank and localize the footer", () => {
-  const project = generateTypstProject(
-    {
-      ...profile,
-      projects: [{ title: "プロジェクト名" }],
+      skills: [{ type: "Languages", items: ["Japanese"] }],
+      projects: [{ title: "My project" }],
+      certificates: [{ title: "Credential", issuer: "Issuer" }],
       experiences: [
         {
-          society: "勤務先",
-          roles: [{ title: "職名" }, { title: "前職", date: "2024–2025" }],
-        },
-        {
-          title: "研究員",
-          society: "研究所",
-          date: "2025年",
-          location: "東京",
+          title: "Company",
+          roles: [{ title: "Engineer", description: ["Built a website"] }],
         },
       ],
-      certificates: [{ title: "資格名" }],
     },
-    "ja",
-    ja.web.resume.placeholderName
-  );
-  const metadata = parse(project.files["profile_ja/metadata.toml"]);
-  expect(project.locale).toBe("ja");
-  expect(metadata.layout).toMatchObject({
-    fonts: { regular_fonts: ["IBM Plex Sans", "Noto Sans CJK JP"] },
   });
-  expect(metadata.cv_footer).toBe("履歴書");
-  expect(project.files["profile_ja/projects.typ"]).toContain(
-    "society: [プロジェクト名],\n  title: [],\n  date: [],\n  location: []"
+  const { document } = new JSDOM(html).window;
+  expect(document.querySelector("#resume-portrait")).toBeNull();
+  expect(
+    Array.from(document.querySelectorAll("h2"), (heading) => heading.id)
+  ).toEqual([
+    "projects-heading",
+    "professional-heading",
+    "skills-heading",
+    "certificates-heading",
+  ]);
+  expect(document.querySelector("h4")?.textContent?.trim()).toBe("Engineer");
+  expect(document.querySelector("li")?.textContent).toContain(
+    "Built a website"
   );
-  const experience = project.files["profile_ja/professional.typ"];
-  expect(experience).toContain("society: [勤務先],\n  location: []");
-  expect(experience).toContain('title: [職名],\n  date: ""');
-  expect(experience).toContain('title: [前職],\n  date: "2024–2025"');
-  expect(experience).toContain(
-    "society: [研究所],\n  title: [研究員],\n  date: [2025年],\n  location: [東京]"
-  );
-  expect(project.files["profile_ja/certificates.typ"]).toContain(
-    "date: [],\n  title: [資格名]"
-  );
+  expect(document.body.textContent).toContain("Issuer");
+});
+
+test("only web page URLs are linked from project and contact fields", async () => {
+  const html = await render(StandardResume, {
+    ...copy,
+    profile: {
+      ...profile,
+      contact: { homepage: "javascript:alert(1)" },
+      projects: [
+        { title: "A project", url: "https://example.org/project" },
+        { title: "Invalid URL", url: "javascript:alert(1)" },
+      ],
+    },
+  });
+  const { document } = new JSDOM(html).window;
+  expect(
+    Array.from(document.querySelectorAll("a"), (link) => link.href)
+  ).toEqual(["https://example.org/project"]);
+  expect(document.body.textContent).toContain("Invalid URL");
 });

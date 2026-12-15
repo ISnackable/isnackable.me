@@ -46,14 +46,17 @@ export interface LanyardPointer {
 export type LanyardEvent =
   | { type: "ready"; revision: number }
   | { type: "cursor"; value: string }
+  | { type: "side"; back: boolean }
   | { type: "error"; message?: string };
 export interface LanyardRenderer {
+  cancel(): void;
   configure(
     configuration: LanyardConfiguration,
     size: LanyardSize,
     revision: number
   ): void;
   dispose(): void;
+  flip(): void;
   pointer(event: LanyardPointer): void;
   resize(size: LanyardSize): void;
   reveal(revision: number): void;
@@ -75,6 +78,8 @@ export type LanyardCommand =
     }
   | { type: "reveal"; revision: number }
   | { type: "pointer"; pointer: LanyardPointer }
+  | { type: "cancel" }
+  | { type: "flip" }
   | { type: "visibility"; visible: boolean };
 
 const createCanvas = (): BadgeCanvas =>
@@ -248,6 +253,7 @@ interface Applied {
 }
 
 interface Press {
+  offset: THREE.Vector3;
   point: THREE.Vector3;
   pointerId: number;
   time: number;
@@ -856,7 +862,8 @@ const stepSimulation = (
   sim: Simulation,
   dt: number,
   physics: Physics,
-  time: number
+  time: number,
+  drag?: THREE.Vector3
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Preserve the upstream physics integration order.
 ) => {
   const steps = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6));
@@ -906,7 +913,19 @@ const stepSimulation = (
       up,
       (physics.twist * (sim.turn - sim.twist) - physics.twistDamping * spin) * h
     );
-    body.velocity.y -= physics.gravity * h;
+    if (drag) {
+      // A critically damped spring follows the pointer while the strap still
+      // applies tension and torque. On release the current velocity carries on.
+      const rate = 48;
+      body.velocity
+        .multiplyScalar(Math.max(0, 1 - 2 * rate * h))
+        .addScaledVector(
+          scratch.c.subVectors(drag, body.position),
+          rate * rate * h
+        );
+    } else {
+      body.velocity.y -= physics.gravity * h;
+    }
     body.velocity.x += windX * 0.35 * h;
     body.velocity.z += windZ * 0.35 * h;
     body.position.addScaledVector(body.velocity, h);
@@ -1133,6 +1152,8 @@ export function createLanyardRenderer(
   let alive = true;
   let placed = false;
   let press: Press | null = null;
+  let drag: THREE.Vector3 | undefined;
+  const restPosition = new THREE.Vector3();
 
   const paintFaces = () => {
     const s = settingsRef.current;
@@ -1474,7 +1495,7 @@ export function createLanyardRenderer(
     const steps = Math.floor((accumulatedTime + 1e-9) / PHYSICS_STEP);
     for (let step = 0; step < steps; step++) {
       time += PHYSICS_STEP;
-      stepSimulation(sim, PHYSICS_STEP, current, time);
+      stepSimulation(sim, PHYSICS_STEP, current, time, drag);
     }
     accumulatedTime = Math.max(0, accumulatedTime - steps * PHYSICS_STEP);
     const body = sim.body;
@@ -1493,7 +1514,14 @@ export function createLanyardRenderer(
   };
 
   const start = () => {
-    if (raf || !visible || !alive || !ready || !released) {
+    if (
+      raf ||
+      !visible ||
+      !alive ||
+      !ready ||
+      !released ||
+      settingsRef.current.reducedMotion
+    ) {
       return;
     }
     sim.calm = 0;
@@ -1527,7 +1555,25 @@ export function createLanyardRenderer(
     }
   };
 
-  const flip = (point: THREE.Vector3) => {
+  // With reduced motion there is no animation loop. Render a single pose
+  // for a drag or a flip, and keep the strap attached to the badge.
+  const renderReduced = () => {
+    const { body } = sim;
+    body.position.copy(drag ?? restPosition);
+    body.quaternion.setFromAxisAngle(scratch.a.set(0, 1, 0), sim.turn);
+    body.velocity.set(0, 0, 0);
+    body.angular.set(0, 0, 0);
+    sim.twist = sim.turn;
+    sim.twistRaw = sim.turn;
+    const hang = scratch.b.copy(body.hang).add(body.position);
+    for (let i = 1; i <= JOINTS; i++) {
+      sim.nodes[i].lerpVectors(sim.anchor, hang, i / JOINTS);
+      sim.velocities[i].set(0, 0, 0);
+    }
+    render();
+  };
+
+  const flip = (point: THREE.Vector3 = sim.body.position) => {
     const body = sim.body;
     const up = scratch.a.set(0, 1, 0).applyQuaternion(body.quaternion);
     let direction = sim.turn > 0 ? -1 : 1;
@@ -1539,13 +1585,32 @@ export function createLanyardRenderer(
           : 1;
     }
     sim.turn = sim.turn === 0 ? Math.PI * direction : 0;
-    body.angular.addScaledVector(up, FLIP_SPIN * direction);
+    emit({ type: "side", back: sim.turn !== 0 });
+    if (settingsRef.current.reducedMotion) {
+      renderReduced();
+    } else {
+      body.angular.addScaledVector(up, FLIP_SPIN * direction);
+      start();
+    }
+  };
+
+  const cancelPress = () => {
+    press = null;
+    setCursor("");
+    if (drag) {
+      drag = undefined;
+      if (settingsRef.current.reducedMotion) {
+        renderReduced();
+      } else {
+        start();
+      }
+    }
   };
 
   const onPointerDown = (event: LanyardPointer) => {
     // A second finger belongs to a browser gesture, not a pending card tap.
     if (!event.isPrimary) {
-      press = null;
+      cancelPress();
       return;
     }
     if (!settingsRef.current.interactive || event.button > 0) {
@@ -1561,7 +1626,8 @@ export function createLanyardRenderer(
       x: event.clientX,
       y: event.clientY,
       time: event.time,
-      point: hit.point.clone(),
+      point: hit.point,
+      offset: sim.body.position.clone().sub(hit.point),
     };
   };
 
@@ -1569,11 +1635,33 @@ export function createLanyardRenderer(
     if (!settingsRef.current.interactive) {
       return;
     }
-    if (
-      press &&
-      Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6
-    ) {
-      press = null;
+    if (press && press.pointerId === event.pointerId) {
+      if (
+        !drag &&
+        Math.hypot(event.clientX - press.x, event.clientY - press.y) <= 6
+      ) {
+        return;
+      }
+      // Follow the grabbed point on a camera-parallel plane and bound the
+      // center so a pointer outside the canvas cannot throw the badge away.
+      toPointer(event);
+      const { ray } = raycaster;
+      drag ??= new THREE.Vector3();
+      ray.at((press.point.z - ray.origin.z) / ray.direction.z, drag);
+      drag.add(press.offset);
+      const halfHeight =
+        camera.position.z * Math.tan((camera.fov * Math.PI) / 360);
+      const limitX = Math.max(0, halfHeight * camera.aspect - layout.width / 2);
+      const limitY = Math.max(0, halfHeight - layout.height / 2);
+      drag.x = clamp(drag.x, -limitX, limitX);
+      drag.y = clamp(drag.y, -limitY, limitY);
+      setCursor("grabbing");
+      if (settingsRef.current.reducedMotion) {
+        renderReduced();
+      } else {
+        start();
+      }
+      return;
     }
     if (event.pointerType === "touch") {
       return;
@@ -1583,6 +1671,10 @@ export function createLanyardRenderer(
   };
 
   const onPointerUp = (event: LanyardPointer) => {
+    if (drag) {
+      cancelPress();
+      return;
+    }
     const currentPress = press;
     press = null;
     if (!currentPress || currentPress.pointerId !== event.pointerId) {
@@ -1607,12 +1699,6 @@ export function createLanyardRenderer(
       return;
     }
     flip(currentPress.point);
-    start();
-  };
-
-  const cancelPress = () => {
-    press = null;
-    setCursor("");
   };
 
   const resize = (size: LanyardSize) => {
@@ -1642,6 +1728,7 @@ export function createLanyardRenderer(
     for (let step = 0; step < 180; step++) {
       stepSimulation(sim, 1 / 120, currentPhysics, 0);
     }
+    restPosition.copy(sim.body.position);
     if (!settingsRef.current.reducedMotion) {
       sim.body.position.y += layout.height * LANYARD_ENTRANCE_RISE;
       sim.body.quaternion.setFromAxisAngle(
@@ -1682,11 +1769,17 @@ export function createLanyardRenderer(
     if (!alive || current !== preparation) {
       return;
     }
-    if (!released) {
+    if (!released || settingsRef.current.reducedMotion) {
+      const turn = sim.turn;
       placeStartup();
+      sim.turn = turn;
     }
     ready = true;
-    render();
+    if (released && settingsRef.current.reducedMotion) {
+      renderReduced();
+    } else {
+      render();
+    }
     emit({ type: "ready", revision });
     if (released && !settingsRef.current.reducedMotion) {
       start();
@@ -1711,6 +1804,11 @@ export function createLanyardRenderer(
 
   return {
     configure(next, size, nextRevision) {
+      cancelPress();
+      if (next.reducedMotion) {
+        cancelFrame(raf);
+        raf = 0;
+      }
       revision = nextRevision;
       settingsRef.current = makeSettings(next);
       resize(size);
@@ -1726,6 +1824,12 @@ export function createLanyardRenderer(
       }
     },
     resize,
+    cancel: cancelPress,
+    flip() {
+      if (ready && released && !press) {
+        flip();
+      }
+    },
     pointer(event) {
       switch (event.type) {
         case "pointerdown":
@@ -1746,6 +1850,7 @@ export function createLanyardRenderer(
       if (visible) {
         start();
       } else {
+        cancelPress();
         cancelFrame(raf);
         raf = 0;
       }

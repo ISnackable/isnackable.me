@@ -7,6 +7,7 @@ import Layout from "@/layouts/Layout.astro";
 
 const { locale } = Astro.locals;
 const slug = getContentSlug(Astro.request);
+if (!slug) return Astro.rewrite("/404");
 const resolved = await legal.getPost(slug, locale);
 if (!resolved) {
   return Astro.rewrite("/404");

@@ -63,6 +63,9 @@ function mountPlayer(container: HTMLElement, tracks: Track[]) {
   const shuffle = get('[data-action="shuffle"]');
   const loop = get('[data-action="loop"]');
   const bar = get(".bar");
+  const fill = get(".bar-fill");
+  const current = get(".current");
+  const total = get(".total");
   const visual = createVisualizer(container);
   let context: AudioContext | undefined;
   let analyser: AnalyserNode | undefined;
@@ -97,14 +100,22 @@ function mountPlayer(container: HTMLElement, tracks: Track[]) {
   }
   function progress() {
     const percent = audio.duration
-      ? (audio.currentTime / audio.duration) * 100
+      ? Math.min(100, (audio.currentTime / audio.duration) * 100)
       : 0;
-    bar.setAttribute("aria-valuenow", String(Math.round(percent)));
-    get(".bar-fill").style.width = `${percent}%`;
-    get(".current").textContent = fmt(audio.currentTime);
-    get(".total").textContent = fmt(audio.duration);
+    const elapsed = fmt(audio.currentTime);
+    const duration = fmt(audio.duration);
+    bar.ariaValueNow = String(Math.round(percent));
+    fill.style.width = `${percent}%`;
+    if (current.textContent !== elapsed || total.textContent !== duration) {
+      current.textContent = elapsed;
+      total.textContent = duration;
+      bar.ariaValueText = `${elapsed} / ${duration}`;
+    }
   }
   function seek(time: number) {
+    if (!Number.isFinite(time)) {
+      return;
+    }
     audio.currentTime = Math.max(0, Math.min(audio.duration || 0, time));
     progress();
   }
@@ -169,13 +180,14 @@ function mountPlayer(container: HTMLElement, tracks: Track[]) {
     }
     showTrack(track, direction);
     audio.src = track.src;
-    audio.load();
+    progress();
     if (autoplay) {
       audio.play().catch(noop);
     }
   }
   audio.onplay = () => setPlayback(true);
   audio.onpause = () => setPlayback(false);
+  audio.onerror = () => setPlayback(false);
   audio.onloadedmetadata = progress;
   audio.ontimeupdate = progress;
   // A preloaded track can have metadata before the custom element upgrades.
@@ -227,6 +239,9 @@ function mountPlayer(container: HTMLElement, tracks: Track[]) {
       return;
     }
     switch (event.key.toLowerCase()) {
+      case "escape":
+        zoom(false);
+        break;
       case "s":
         shuffle.click();
         break;
@@ -253,9 +268,11 @@ function mountPlayer(container: HTMLElement, tracks: Track[]) {
   bar.onkeydown = (event) => {
     const step = (audio.duration || 0) / 20;
     switch (event.key) {
+      case "ArrowUp":
       case "ArrowRight":
         seek(audio.currentTime + step);
         break;
+      case "ArrowDown":
       case "ArrowLeft":
         seek(audio.currentTime - step);
         break;
@@ -271,6 +288,7 @@ function mountPlayer(container: HTMLElement, tracks: Track[]) {
     event.preventDefault();
   };
   const visibility = () => {
+    visual.visibility();
     if (document.hidden || container.hidden) {
       context?.suspend().catch(noop);
     } else if (!audio.paused) {

@@ -16,5 +16,8 @@ const { analytics } = Astro.props;
     window.dataLayer.push(arguments);
   }
   gtag("js", new Date());
-  gtag("config", analytics);
+  gtag("config", analytics, {
+    page_location: location.origin + location.pathname,
+    page_referrer: "",
+  });
 </script>

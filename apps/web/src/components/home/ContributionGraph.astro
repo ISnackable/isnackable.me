@@ -34,9 +34,6 @@ interface Props {
 
 const { label, username, unavailableLabel } = Astro.props;
 const now = new Date();
-const result = await fetchContributions(username, now.getUTCFullYear()).catch(
-  () => null,
-);
 
 // The desktop hero has a 576px panel with 9px inset on either side.
 const width = 558;
@@ -50,9 +47,11 @@ const height = top + 7 * step - gap + 2;
 const dayMs = 86_400_000;
 const today = Math.floor(now.getTime() / dayMs);
 const first = today - ((now.getUTCDay() + 6) % 7) - (weeks - 1) * 7;
-const byDate = new Map(
-  result?.contributions.map((day) => [day.date, day.count]),
-);
+const byDate = await fetchContributions(
+  username,
+  new Date(first * dayMs),
+  now,
+).catch(() => null);
 const dateFormat = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
   month: "short",
@@ -64,17 +63,19 @@ const monthFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
   timeZone: "UTC",
 });
-const days = Array.from({ length: today - first + 1 }, (_, index) => {
-  const date = new Date((first + index) * dayMs);
-  const count = byDate.get(date.toISOString().slice(0, 10)) ?? 0;
-  return {
-    date,
-    count,
-    title: dateFormat.format(date),
-    week: Math.floor(index / 7),
-    row: index % 7,
-  };
-});
+const days = Array.from(
+  { length: byDate ? today - first + 1 : 0 },
+  (_, index) => {
+    const date = new Date((first + index) * dayMs);
+    const count = byDate?.get(date.toISOString().slice(0, 10)) ?? 0;
+    return {
+      date,
+      count,
+      week: Math.floor(index / 7),
+      row: index % 7,
+    };
+  },
+);
 const counts = days
   .map((day) => day.count)
   .filter(Boolean)
@@ -106,7 +107,7 @@ const y = (row: number) => (top + row * step).toFixed(2);
 ---
 
 {
-  result ? (
+  byDate ? (
     <contribution-calendar class="block w-full">
       <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p class="text-[13px] font-medium tabular-nums text-foreground">
@@ -115,7 +116,7 @@ const y = (row: number) => (top + row * step).toFixed(2);
         </p>
         {peak && (
           <p class="text-muted-foreground text-xs">
-            Peak {peak.title} ·{" "}
+            Peak {dateFormat.format(peak.date)} ·{" "}
             <span class="tabular-nums">
               {peak.count.toLocaleString("en-US")}
             </span>
@@ -124,6 +125,7 @@ const y = (row: number) => (top + row * step).toFixed(2);
       </div>
       <div class="relative">
         <svg
+          data-first={first}
           role="img"
           aria-label={label}
           tabindex="0"
@@ -145,12 +147,11 @@ const y = (row: number) => (top + row * step).toFixed(2);
               {name}
             </text>
           ))}
-          {days.map(({ week, row, title, count }) => {
+          {days.map(({ week, row, count }) => {
             const shade = level(count);
             return (
               <rect
                 data-level={shade}
-                data-date={title}
                 data-count={count.toLocaleString("en-US")}
                 x={x(week)}
                 y={y(row)}
@@ -233,6 +234,14 @@ const y = (row: number) => (top + row * step).toFixed(2);
       const cursor = svg.querySelector<SVGRectElement>("[data-cursor]")!;
       const status = this.querySelector<HTMLElement>('[role="status"]')!;
       const tip = this.querySelector<HTMLElement>("[data-tip]")!;
+      const dateFormat = new Intl.DateTimeFormat("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+      });
+      const first = Number(svg.dataset.first);
       let active = -1;
       function select(index: number) {
         if (index === active) return;
@@ -244,7 +253,8 @@ const y = (row: number) => (top + row * step).toFixed(2);
           status.textContent = "";
           return;
         }
-        const { date, count } = day.dataset;
+        const date = dateFormat.format((first + index) * 86_400_000);
+        const { count } = day.dataset;
         status.textContent = `${date}: ${count} contributions`;
         tip.querySelector("span")!.textContent = count ?? "";
         tip.querySelector("p:last-child")!.textContent = date ?? "";
@@ -263,7 +273,7 @@ const y = (row: number) => (top + row * step).toFixed(2);
       const point = ({ target }: PointerEvent) => {
         if (target instanceof SVGRectElement) select(days.indexOf(target));
       };
-      svg.onpointermove = point;
+      svg.onpointerover = point;
       svg.onpointerdown = point;
       svg.onpointerleave = (event) => {
         if (event.pointerType === "mouse") select(-1);
@@ -280,6 +290,11 @@ const y = (row: number) => (top + row * step).toFixed(2);
           ArrowDown: row === 6 ? 0 : 1,
         };
         if (event.key === "Escape") return select(-1);
+        if (event.key === "Home" || event.key === "End") {
+          event.preventDefault();
+          select(event.key === "Home" ? 0 : days.length - 1);
+          return;
+        }
         const offset = offsets[event.key];
         if (offset === undefined) return;
         event.preventDefault();

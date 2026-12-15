@@ -32,15 +32,11 @@ export const legal = {
   getPostsMeta: async (
     locale: string
   ): Promise<LEGAL_PAGES_META_QUERY_RESULT> => {
-    try {
-      const { data } = await cachedSanity({
-        query: LEGAL_PAGES_META_QUERY,
-        params: { locale, defaultLocale },
-      });
-      return data ?? [];
-    } catch {
-      return [];
-    }
+    const { data } = await cachedSanity({
+      query: LEGAL_PAGES_META_QUERY,
+      params: { locale, defaultLocale },
+    });
+    return data;
   },
 
   getPost: async (slug: string, locale: Locale, options?: FetchOptions) => {

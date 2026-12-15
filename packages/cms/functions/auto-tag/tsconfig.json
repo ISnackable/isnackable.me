@@ -1,4 +1,4 @@
 {
-  "extends": "../../../typescript-config/base.json",
-  "include": ["index.ts"]
+  "extends": "@repo/typescript-config/bundler.json",
+  "include": ["index.ts", "__tests__"]
 }

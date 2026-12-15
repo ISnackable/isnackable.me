@@ -15,9 +15,12 @@ const tracks: Track[] = ["A", "B", "C"].map((title) => ({
 }));
 
 let container: HTMLDivElement;
-const { window } = new JSDOM();
+const { window } = new JSDOM("", { pretendToBeVisual: true });
 const { document, HTMLMediaElement, KeyboardEvent, Event } = window;
 let markup: string;
+let scheduledFrame: number;
+let canceledFrame: number;
+let compact: boolean;
 beforeAll(async () => {
   markup = await render(MusicPlayer, { labels, tracks });
   vi.stubGlobal("HTMLElement", window.HTMLElement);
@@ -28,10 +31,15 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("document", document);
-  vi.stubGlobal("requestAnimationFrame", () => 1);
-  vi.stubGlobal("cancelAnimationFrame", () => undefined);
-  vi.stubGlobal("matchMedia", () => ({
-    matches: false,
+  scheduledFrame = 0;
+  canceledFrame = 0;
+  compact = false;
+  vi.stubGlobal("requestAnimationFrame", () => ++scheduledFrame);
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => {
+    canceledFrame = id;
+  });
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: compact && query === "(max-width: 48rem)",
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }));
@@ -255,6 +263,7 @@ test("a slider arrow seeks once and prevents page scrolling", () => {
   });
   slider.dispatchEvent(key);
   expect(audio.currentTime).toBe(5);
+  expect(slider.getAttribute("aria-valuetext")).toBe("0:05 / 1:40");
   expect(key.defaultPrevented).toBe(true);
 });
 
@@ -306,17 +315,46 @@ test("reduced motion stops animation frames even while audio is playing", () => 
     removeEventListener: vi.fn(),
   };
   vi.stubGlobal("matchMedia", () => preference);
-  const scheduleFrame = vi.fn(() => 1);
-  vi.stubGlobal("requestAnimationFrame", scheduleFrame);
   renderPlayer(tracks);
   container.querySelector("audio")?.dispatchEvent(new Event("play"));
   expect(container.querySelector(".is-playing")).not.toBeNull();
-  expect(scheduleFrame).not.toHaveBeenCalled();
+  expect(scheduledFrame).toBe(0);
 
   preference.matches = false;
 
   for (const [, listener] of preference.addEventListener.mock.calls) {
     (listener as () => void)();
   }
-  expect(scheduleFrame).toHaveBeenCalled();
+  expect(scheduledFrame).toBe(1);
+});
+
+test("restoring the player resumes visual updates without replacing the track", () => {
+  renderPlayer(tracks);
+  const audio = container.querySelector("audio");
+  audio?.dispatchEvent(new Event("play"));
+  expect(scheduledFrame).toBe(1);
+  renderVisibility("hidden");
+  expect(canceledFrame).toBe(scheduledFrame);
+  renderVisibility("visible");
+  expect(scheduledFrame).toBe(2);
+  expect(container.querySelector("audio")).toBe(audio);
+});
+
+test("the compact player skips animation frames for hidden effects", () => {
+  compact = true;
+  renderPlayer(tracks);
+  container.querySelector("audio")?.dispatchEvent(new Event("play"));
+  expect(container.querySelector(".is-playing")).not.toBeNull();
+  expect(scheduledFrame).toBe(0);
+});
+
+test("a failed media request restores the play button", () => {
+  renderPlayer(tracks);
+  const audio = container.querySelector("audio");
+  audio?.dispatchEvent(new Event("play"));
+  audio?.dispatchEvent(new Event("error"));
+  expect(container.querySelector(".is-playing")).toBeNull();
+  expect(container.querySelector('[data-action="toggle"]')?.ariaLabel).toBe(
+    labels.play
+  );
 });

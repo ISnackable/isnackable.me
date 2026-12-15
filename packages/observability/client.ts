@@ -1,8 +1,10 @@
+import { getSentryDsn } from "./analytics";
 import { sentryDefaults } from "./options";
 
 let initialization: Promise<void> | undefined;
 
-export function initializeSentry(dsn?: string) {
+export function initializeSentry(value?: string) {
+  const dsn = getSentryDsn(value);
   if (!dsn) {
     return;
   }
@@ -11,13 +13,7 @@ export function initializeSentry(dsn?: string) {
       sdk.init({
         ...sentryDefaults,
         dsn,
-        replaysOnErrorSampleRate: 1,
-        replaysSessionSampleRate: 0.1,
-        integrations: [
-          sdk.browserTracingIntegration(),
-          sdk.replayIntegration({ maskAllText: true, blockAllMedia: true }),
-          sdk.consoleLoggingIntegration({ levels: ["log", "error", "warn"] }),
-        ],
+        integrations: [sdk.globalHandlersIntegration()],
       });
     })
     .catch(() => {

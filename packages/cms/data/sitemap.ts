@@ -1,3 +1,4 @@
+import { contentPath } from "@repo/config/routes";
 import { defaultLocale } from "@repo/internationalization/locales";
 import { cachedSanity } from "../live";
 
@@ -45,11 +46,12 @@ export const sitemap = {
 
       const postPaths: SitemapEntry[] = result.posts
         .filter((post) => post.language && locales.includes(post.language))
-        .filter((post): post is typeof post & { slug: string } =>
-          Boolean(post.slug)
+        .filter(
+          (post): post is typeof post & { slug: string; language: string } =>
+            Boolean(post.slug)
         )
         .map((post) => ({
-          href: `/${post.language}/blog/${encodeURIComponent(post.slug)}`,
+          href: contentPath(post.language, "blog", post.slug),
           _updatedAt: post._updatedAt,
         }));
 
@@ -57,11 +59,14 @@ export const sitemap = {
         .filter(
           (project) => project.language && locales.includes(project.language)
         )
-        .filter((project): project is typeof project & { slug: string } =>
-          Boolean(project.slug)
+        .filter(
+          (
+            project
+          ): project is typeof project & { slug: string; language: string } =>
+            Boolean(project.slug)
         )
         .map((project) => ({
-          href: `/${project.language}/projects/${encodeURIComponent(project.slug)}`,
+          href: contentPath(project.language, "projects", project.slug),
           _updatedAt: project._updatedAt,
         }));
 
@@ -70,7 +75,7 @@ export const sitemap = {
         return page.slug && locales.includes(locale)
           ? [
               {
-                href: `/${locale}/legal/${encodeURIComponent(page.slug)}`,
+                href: contentPath(locale, "legal", page.slug),
                 _updatedAt: page._updatedAt,
               },
             ]

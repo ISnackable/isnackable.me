@@ -1,7 +1,7 @@
 import {
   publicContentHeaders,
   serveFileRequest,
-} from "@files/lib/files/content";
+} from "@repo/files/server/content";
 import type { APIRoute } from "astro";
 
 export const GET: APIRoute = ({ request }) => serveFileRequest(request);

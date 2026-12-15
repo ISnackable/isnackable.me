@@ -1,6 +1,3 @@
 .astro/
 .wrangler/
 .dev.vars*
-/public/files-static/viewers/
-/public/typst/
-/public/social-fonts/

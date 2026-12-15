@@ -67,16 +67,14 @@ export async function prepareInputs() {
         })
       )
     );
-    const configured = Boolean(
-      process.env.PUBLIC_SANITY_PROJECT_ID && process.env.PUBLIC_SANITY_DATASET
-    );
+    const configured = Boolean(process.env.PUBLIC_SANITY_PROJECT_ID);
     const data = configured ? await previewInputs(messages) : { inputs: [] };
     // No timestamps or credentials: unchanged published content produces the
     // same bytes and therefore the same Turbo input hash on every build.
     const snapshot = {
       version: 1,
       projectId: process.env.PUBLIC_SANITY_PROJECT_ID ?? "",
-      dataset: process.env.PUBLIC_SANITY_DATASET ?? "",
+      dataset: process.env.PUBLIC_SANITY_DATASET ?? "production",
       ...data,
     };
     const output = path.join(staging, "inputs.json");

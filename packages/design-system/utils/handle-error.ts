@@ -1,5 +1,3 @@
-"use client";
-
 import { parseError } from "@repo/observability/error";
 import { toast } from "../components/ui/toast";
 

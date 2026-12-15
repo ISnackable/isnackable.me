@@ -10,7 +10,7 @@ import SectionHeading from "../SectionHeading.astro";
 interface Props {
   section: WritingSectionContent;
   dictionary: PortfolioDictionary;
-  posts: LATEST_POSTS_QUERY_RESULT;
+  posts: LATEST_POSTS_QUERY_RESULT | null;
   locale: string;
 }
 const { dictionary, posts, locale, section } = Astro.props;
@@ -27,17 +27,19 @@ const { content } = dictionary.web;
     title={contentText(section.title) || blogLabel}
   />
   {
-    posts.length ? (
+    posts?.length ? (
       <div class="grid gap-6 md:grid-cols-3">
         {posts.map((post) => (
           <BlogCard copy={content} locale={locale} post={post} />
         ))}
       </div>
     ) : (
-      <ContentEmpty
-        description={content.writingEmptyBody}
-        title={content.writingEmpty}
-      />
+      posts && (
+        <ContentEmpty
+          description={content.writingEmptyBody}
+          title={content.writingEmpty}
+        />
+      )
     )
   }
 </section>

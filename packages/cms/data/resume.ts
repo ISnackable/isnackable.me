@@ -1,8 +1,12 @@
 import { stegaClean } from "@sanity/client/stega";
-import type { ResumeData } from "../content/resume";
 import { cachedSanity, type FetchOptions } from "../live";
 import { RESUME_LANGUAGES_QUERY, RESUME_QUERY } from "../queries/resume";
-import type { RESUME_LANGUAGES_QUERY_RESULT } from "../sanity.types";
+import type {
+  RESUME_LANGUAGES_QUERY_RESULT,
+  RESUME_QUERY_RESULT,
+} from "../sanity.types";
+
+export type ResumeData = NonNullable<RESUME_QUERY_RESULT>;
 
 export const resume = {
   getLanguages: async (
@@ -26,7 +30,7 @@ export const resume = {
   get: async (
     locale: string,
     options?: FetchOptions
-  ): Promise<ResumeData | null> => {
+  ): Promise<RESUME_QUERY_RESULT> => {
     const { data } = await cachedSanity({
       ...options,
       query: RESUME_QUERY,

@@ -300,13 +300,9 @@ test("robots and sitemap expose valid site URLs", async ({ request }) => {
       "Disallow: /studio",
       "Disallow: /monitoring",
       "Disallow: /files",
-      "Disallow: /resume/pdf",
       "Disallow: /en/files",
-      "Disallow: /en/resume/pdf",
       "Disallow: /ja/files",
-      "Disallow: /ja/resume/pdf",
       "Disallow: /zh/files",
-      "Disallow: /zh/resume/pdf",
     ])
   );
 });

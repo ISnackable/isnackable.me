@@ -39,7 +39,8 @@ it does not depend on the model following its prompt.
 From the repository root:
 
 ```sh
-pnpm --filter web test __tests__/cms-auto-tag.test.ts
+pnpm --filter auto-tag test
+pnpm --filter @repo/cms test
 pnpm --filter auto-tag typecheck
 pnpm --filter @repo/cms typegen
 ```

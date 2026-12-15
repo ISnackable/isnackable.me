@@ -38,6 +38,12 @@ addEventListener("message", (event: MessageEvent<LanyardCommand>) => {
         case "reveal":
           runtime.reveal(command.revision);
           break;
+        case "cancel":
+          runtime.cancel();
+          break;
+        case "flip":
+          runtime.flip();
+          break;
         case "pointer":
           runtime.pointer(command.pointer);
           break;

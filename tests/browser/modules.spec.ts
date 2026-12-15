@@ -1,27 +1,40 @@
 import { expect, test } from "@playwright/test";
-import { codeFixture, localizedSlug } from "../fixtures/cms-modules";
+import {
+  codeFixture,
+  localizedSlug,
+  localizedTitles,
+} from "../../apps/web/__tests__/fixtures/cms-modules";
 
-test("localized slugs with reserved characters resolve to the same article and social card", async ({
-  page,
-  baseURL,
-}) => {
-  const path = `/ja/blog/${encodeURIComponent(localizedSlug)}`;
-  const response = await page.goto(path);
-  expect(response?.status()).toBe(200);
-  await expect(page.locator("main h1")).toHaveText("Module tests");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
-    "href",
-    new URL(path, baseURL).href
-  );
-  const image = `${path}/opengraph-image`;
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
-    "content",
-    new URL(image, baseURL).href
-  );
-  const card = await page.request.get(image);
-  expect(card.status()).toBe(200);
-  expect(card.headers()["content-type"]).toBe("image/png");
-});
+for (const [language, title] of Object.entries(localizedTitles)) {
+  test(`${language} slugs with reserved characters resolve to the same article and social card`, async ({
+    page,
+    baseURL,
+  }) => {
+    const path = `/${language}/blog/${encodeURIComponent(localizedSlug)}`;
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("main h1")).toHaveText(title);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      "content",
+      new RegExp(title)
+    );
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      new URL(path, baseURL).href
+    );
+    const image = `${path}/opengraph-image`;
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      new URL(image, baseURL).href
+    );
+    const card = await page.request.get(image);
+    expect(card.status()).toBe(200);
+    expect(card.headers()["content-type"]).toBe("image/png");
+    const png = await card.body();
+    expect(png.readUInt32BE(16)).toEqual(1200);
+    expect(png.readUInt32BE(20)).toEqual(630);
+  });
+}
 
 test("shared modules use theme defaults, stable anchors, and keyboard accordions", async ({
   page,

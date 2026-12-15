@@ -2,26 +2,37 @@
   "$schema": "https://turborepo.com/schema.json",
   "globalDependencies": ["**/.env", "**/.env.*"],
   "ui": "tui",
-  "envMode": "loose",
   "tasks": {
     "build": {
       "dependsOn": ["^build", "test"],
       "outputs": [
         "dist/**",
         ".wrangler/deploy/config.json",
-        "public/files-static/viewers/**",
-        "public/assets/lanyard/generated/**",
-        "public/typst/**",
-        "public/social-fonts/**"
+        "public/assets/lanyard/generated/**"
       ],
-      "env": ["PUBLIC_*", "CI", "ASTRO_KEY"]
+      "env": [
+        "PUBLIC_*",
+        "CI",
+        "ASTRO_KEY",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"
+      ]
     },
     "test": {
       "dependsOn": ["^test"]
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": [
+        "PUBLIC_*",
+        "ARCJET_KEY",
+        "GISCUS_*",
+        "FILES_*",
+        "SANITY_API_READ_TOKEN",
+        "SANITY_WEBHOOK_SECRET",
+        "KV_REST_API_*",
+        "ASTRO_KEY"
+      ]
     },
     "translate": {
       "dependsOn": ["^translate"],
@@ -34,8 +45,44 @@
       "cache": false
     },
     "typecheck": {
-      "dependsOn": ["^typecheck"]
+      "dependsOn": ["^typecheck"],
+      "env": ["PUBLIC_*"]
     }
   },
-  "cacheMaxSize": "2GB"
+  "cacheMaxSize": "2GB",
+  "globalPassThroughEnv": [
+    "ASTRO_TELEMETRY_DISABLED",
+    "WRANGLER_SEND_METRICS",
+    "WRANGLER_LOG_PATH",
+    "SANITY_CLI_NO_TELEMETRY",
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "NO_PROXY",
+    "NODE_USE_ENV_PROXY",
+    "NODE_EXTRA_CA_CERTS",
+    "SSL_CERT_FILE"
+  ],
+  "boundaries": {
+    "tags": {
+      "foundation": {
+        "dependencies": {
+          "allow": ["@repo/typescript-config"]
+        }
+      },
+      "shared": {
+        "dependencies": {
+          "allow": ["foundation", "@repo/typescript-config"]
+        }
+      },
+      "files": {
+        "dependencies": {
+          "allow": [
+            "foundation",
+            "@repo/typescript-config",
+            "@repo/design-system"
+          ]
+        }
+      }
+    }
+  }
 }

@@ -32,20 +32,13 @@ function partAColumnY(time: number, col: number): number {
   }
   return PART_A_TO * sineInOut(1 - (cyc - PART_A_DUR) / PART_A_DUR);
 }
-function partBCircle(time: number, col: number, row: number): [number, number] {
-  const frac = row / ROWS;
-  const yFrom = lerp(77, -77, frac);
-  const yTo = lerp(col, -col, frac);
+function partBColumn(time: number, col: number) {
   const local = time - col / COLS;
   const period = PART_B_DUR * 2;
   const cyc = ((local % period) + period) % period;
-  let e: number;
-  if (cyc < PART_B_DUR) {
-    e = sineOut(cyc / PART_B_DUR);
-  } else {
-    e = sineIn(1 - (cyc - PART_B_DUR) / PART_B_DUR);
-  }
-  return [lerp(yFrom, yTo, e), lerp(SCALE_FROM, SCALE_TO, e)];
+  return cyc < PART_B_DUR
+    ? sineOut(cyc / PART_B_DUR)
+    : sineIn(1 - (cyc - PART_B_DUR) / PART_B_DUR);
 }
 
 const SPIN_MAX = 0.4375;
@@ -68,7 +61,11 @@ export function createVisualizer(container: HTMLElement) {
   const circles = columns.map((col) => col.querySelectorAll("circle"));
   const disc = container.querySelector<HTMLElement>(".spin")?.style;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  // The compact layout hides the scales and disables record rotation.
+  const compact = matchMedia("(max-width: 48rem)");
   const data = new Uint8Array(128);
+  let visible = typeof IntersectionObserver === "undefined";
+  let disposed = false;
   let analyser: AnalyserNode | undefined;
   let frame = 0;
   let elapsed = 50;
@@ -91,15 +88,29 @@ export function createVisualizer(container: HTMLElement) {
       const scaleGain = freqData ? 0.5 + energy : 1;
       const ay = partAColumnY(time, c) * bobGain;
       columns[c].style.transform = `translate(${c * 10}px, ${ay}px)`;
+      // The ten circles in a column share one phase and scale.
+      const phase = partBColumn(time, c);
+      const amplitude = lerp(77, c, phase);
+      const scale = lerp(SCALE_FROM, SCALE_TO, phase) * scaleGain;
       circles[c].forEach((circle, r) => {
-        const [ty, s] = partBCircle(time, c, r);
-        circle.style.transform = `translateY(${ty}px) scale(${s * scaleGain})`;
+        const ty = amplitude * (1 - (2 * r) / ROWS);
+        circle.style.transform = `translateY(${ty}px) scale(${scale})`;
       });
     }
   }
+  function paused() {
+    return (
+      disposed ||
+      reduced.matches ||
+      compact.matches ||
+      !visible ||
+      document.hidden ||
+      container.hidden
+    );
+  }
   function tick(now: number) {
     frame = 0;
-    if (reduced.matches) {
+    if (paused()) {
       return;
     }
     const dt = last ? Math.min(50, now - last) : 16;
@@ -135,18 +146,31 @@ export function createVisualizer(container: HTMLElement) {
     }
   }
   function schedule() {
-    if (reduced.matches) {
-      cancelAnimationFrame(frame);
+    if (paused()) {
+      if (frame) {
+        cancelAnimationFrame(frame);
+      }
       frame = 0;
-      if (disc) {
+      last = 0;
+      if (disc && reduced.matches) {
         disc.transform = "";
       }
-    } else if (!frame) {
+    } else if (!frame && (playing || velocity || burst || zoomed)) {
       frame = requestAnimationFrame(tick);
     }
   }
+  const observer =
+    typeof IntersectionObserver === "undefined"
+      ? undefined
+      : new IntersectionObserver(([entry]) => {
+          visible = entry.isIntersecting;
+          schedule();
+        });
+  observer?.observe(container);
   reduced.addEventListener("change", schedule);
+  compact.addEventListener("change", schedule);
   return {
+    visibility: schedule,
     play(active: boolean, source?: AnalyserNode) {
       playing = active;
       analyser = source;
@@ -162,6 +186,9 @@ export function createVisualizer(container: HTMLElement) {
       schedule();
     },
     dispose() {
+      disposed = true;
+      observer?.disconnect();
+      compact.removeEventListener("change", schedule);
       cancelAnimationFrame(frame);
       reduced.removeEventListener("change", schedule);
     },

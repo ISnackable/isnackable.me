@@ -1,5 +1,3 @@
-"use client";
-
 import { useHighlightedCode } from "../hooks/use-highlighted-code";
 import {
   CodeBlock,

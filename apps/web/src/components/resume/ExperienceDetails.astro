@@ -1,8 +1,11 @@
 ---
-import type { ResumeEntry } from "@repo/cms";
+import type { ResumeData } from "@repo/cms";
 import { badgeVariants } from "@repo/design-system/components/ui/badge";
 interface Props {
-  entry: NonNullable<ResumeEntry>;
+  entry: Pick<
+    NonNullable<ResumeData["experiences"]>[number],
+    "tags" | "description"
+  >;
   nested?: boolean;
 }
 const { entry, nested } = Astro.props;

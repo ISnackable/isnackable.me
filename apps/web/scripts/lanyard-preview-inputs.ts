@@ -20,9 +20,8 @@ export async function previewInputs(
 ) {
   const client = createClient({
     projectId: process.env.PUBLIC_SANITY_PROJECT_ID ?? "",
-    dataset: process.env.PUBLIC_SANITY_DATASET ?? "",
+    dataset: process.env.PUBLIC_SANITY_DATASET ?? "production",
     apiVersion: "2026-06-21",
-    token: process.env.SANITY_API_READ_TOKEN || undefined,
     perspective: "published",
     useCdn: false,
     stega: false,

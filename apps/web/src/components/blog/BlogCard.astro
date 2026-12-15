@@ -1,4 +1,5 @@
 ---
+import { contentPath } from "@repo/config/routes";
 import type { PostMeta } from "@repo/cms";
 import type { PortfolioDictionary } from "@repo/internationalization";
 import ArticleMeta from "../ArticleMeta.astro";
@@ -27,7 +28,7 @@ const readingTime =
 <a
   class="content-link writing-link group"
   data-astro-prefetch="hover"
-  href={`/${locale}/blog/${encodeURIComponent(post.slug)}`}
+  href={contentPath(locale, "blog", post.slug)}
 >
   <article class="writing-card">
     <ContentImage

@@ -3,17 +3,25 @@ import { getGiscusConfig } from "../../packages/comments/config";
 import { enterPreview } from "../fixtures/preview.mjs";
 import { openContentPage } from "./content-page";
 
+const config = getGiscusConfig(process.env);
+const article = "/en/blog/test-module-fixture";
+const telemetry =
+  'meta[name="sentry-dsn"], script[src*="googletagmanager.com"]';
+
+test("comments stay absent without a complete configuration", async ({
+  page,
+}) => {
+  test.skip(Boolean(config), "Giscus is configured for this run.");
+  await openContentPage(page, article);
+  await expect(page.locator("#comments-heading, giscus-widget")).toHaveCount(0);
+});
+
 test("configured comments follow the theme and stay out of draft previews", async ({
   page,
   baseURL,
 }) => {
   test.skip(
-    !getGiscusConfig({
-      GISCUS_REPO: process.env.GISCUS_REPO,
-      GISCUS_REPO_ID: process.env.GISCUS_REPO_ID,
-      GISCUS_CATEGORY: process.env.GISCUS_CATEGORY,
-      GISCUS_CATEGORY_ID: process.env.GISCUS_CATEGORY_ID,
-    }),
+    !config,
     "Run with the four GISCUS_* identifiers configured at test time."
   );
   // Exercise the real widget while keeping this regression test off GitHub.
@@ -28,11 +36,13 @@ test("configured comments follow the theme and stay out of draft previews", asyn
       localStorage.setItem("theme", "light");
     }
   });
-  await openContentPage(page, "/en/blog/test-module-fixture");
+  await openContentPage(page, `${article}?giscus=fixture`);
   const widget = page.locator("giscus-widget");
   await expect(widget).toBeAttached();
   await expect(widget).toHaveAttribute("mapping", "specific");
   await expect(widget).toHaveJSProperty("theme", "light");
+  await expect(page).toHaveURL(article);
+  await expect(page.locator(telemetry)).toHaveCount(0);
   const term = await widget.getAttribute("term");
   expect(term?.startsWith("post:")).toBe(true);
   await page.getByRole("button", { name: "Toggle theme" }).click();
@@ -48,4 +58,5 @@ test("configured comments follow the theme and stay out of draft previews", asyn
     page.getByRole("link", { name: "Disable Draft Mode" })
   ).toBeVisible();
   await expect(widget).toHaveCount(0);
+  await expect(page.locator(telemetry)).toHaveCount(0);
 });

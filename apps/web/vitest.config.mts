@@ -18,7 +18,6 @@ export default getViteConfig(
           "../../packages/observability/node_modules/@sentry/browser"
         ),
         "@": path.resolve(import.meta.dirname, "./src"),
-        "@files": path.resolve(import.meta.dirname, "../app"),
         "@repo": path.resolve(import.meta.dirname, "../../packages"),
       },
     },
@@ -30,6 +29,7 @@ export default getViteConfig(
       sanity({
         projectId: "example",
         dataset: "production",
+        useCdn: true,
         apiVersion: "2026-06-21",
       }),
       react(),

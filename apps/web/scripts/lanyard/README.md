@@ -79,9 +79,10 @@ ten-second deadline. Worker errors, unsupported OffscreenCanvas or timeouts reta
 the resting preview. Without a matching preview, the existing hero space remains
 reserved. No main-thread 3D fallback is loaded.
 
-Physics uses fixed steps and stops scheduling frames after settling; clicks,
-visibility and configuration changes wake it when needed. Reduced motion starts
-in the resting pose. Dragging stays disabled, and browser pinch zoom is preserved.
+Physics uses fixed steps and stops scheduling frames after settling. The worker
+starts when the badge is visible. Drag the badge to move it, then release to
+let it swing. A tap, Enter or Space flips it. Vertical scrolling and pinch zoom
+stay available. Reduced motion uses resting poses.
 When changing the pose or badge styling, bump `LANYARD_PREVIEW_VERSION` in
 `lanyard-preview.ts`.
 

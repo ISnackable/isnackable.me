@@ -1,16 +1,12 @@
-import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-import path from "node:path";
+import { glob, readFile } from "node:fs/promises";
 
+/** Exercise the CSS emitted by the same Vite build that serves the portfolio. */
 export async function portfolioStyles() {
-  const requireWeb = createRequire(path.resolve("apps/web/package.json"));
-  const tailwindPath = requireWeb.resolve("@tailwindcss/postcss");
-  const postcss = createRequire(tailwindPath)("postcss");
-  const tailwind = requireWeb("@tailwindcss/postcss");
-  const stylePath = path.resolve("apps/web/src/styles.css");
-  return (
-    await postcss([tailwind()]).process(await readFile(stylePath, "utf8"), {
-      from: stylePath,
-    })
-  ).css;
+  for await (const file of glob("apps/web/dist/client/_astro/*.css")) {
+    const css = await readFile(file, "utf8");
+    if (css.includes("--hero-folder-front-top:")) {
+      return css;
+    }
+  }
+  throw new Error("Missing portfolio CSS. Run pnpm build:browser first.");
 }

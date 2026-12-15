@@ -20,13 +20,18 @@ All commands run from the repo root unless noted. Package manager is **pnpm** (w
 - `pnpm fix` applies Biome fixes. Use the Astro Prettier plugin for `.astro` files.
 - `pnpm typecheck` checks all workspaces, including Astro templates. Use `pnpm --filter <pkg> typecheck` for one workspace.
 - `pnpm --filter @repo/cms typegen` regenerates Sanity types.
-- `pnpm bump-ui` regenerates shadcn components in design-system.
+- `pnpm boundaries` checks package imports and dependency rules. `pnpm unused` runs Knip. Both run in `pnpm check`.
+- `pnpm ui:add <name>` adds a shadcn component. Inspect changes with `--diff` before updating existing controls. Never overwrite the whole registry.
+- `pnpm format:astro` formats Astro templates.
 
 ## Architecture
 
 - `apps/web` owns the Astro server, middleware, API endpoints and localized pages in `src/pages/[locale]`. Use Astro components and its official integrations. Limit hydration to interactive components that require a framework.
-- `apps/app` contains the OneDrive browser, server logic and owner connection command. The Worker imports it as source via `@files/*`.
+- `packages/files` contains the OneDrive browser in `ui`, shared types and limits in `contracts`, private code in `server` and the owner connection CLI in `scripts`. Browser code must never import the server modules.
 - `packages/cms` owns Sanity schemas, Studio configuration, content queries and request-scoped reads. The Sanity Astro integration mounts Studio at `/studio`. Keep the preview token server-only. Use the published perspective for SEO.
+- Keep the interactive badge, folder, music visualizer and contributions. Check their behavior on desktop, touch, keyboard and reduced motion.
+- Build CMS links with `contentPath` from `@repo/config/routes`. Keep slugs raw until URL construction.
+- Only published reader routes in `apps/web/src/server/reader-cache.ts` may opt into edge caching. Keep Studio, previews, redirects, Files and APIs outside that policy.
 - `packages/*` are consumed as raw TypeScript source via `@repo/*` path aliases. Do not add `exports` or `main` fields or separate package builds.
 - Keep Worker code compatible with Cloudflare's runtime. Use Vite to bundle client assets and workers. Use Astro's on-demand endpoints for content that changes after the build.
 
@@ -39,13 +44,17 @@ All commands run from the repo root unless noted. Package manager is **pnpm** (w
 
 Excluded from Biome in `biome.jsonc` because they are regenerated:
 
-- `packages/design-system/components/ui`, `packages/design-system/lib`, `packages/design-system/hooks` — shadcn-generated. Regenerate with `pnpm bump-ui`.
+- `packages/design-system/components/ui`, `packages/design-system/lib`, `packages/design-system/hooks` — shadcn-generated. Use `pnpm ui:add <name>` for individual controls.
 - `packages/cms/sanity.types.ts` — Sanity typegen output. Regenerate with `pnpm --filter @repo/cms typegen`.
 
 ## Deployment
 
 Build from the repository root. Verify with `pnpm --filter web exec wrangler deploy --dry-run`.
 The [development guide](docs/development.md) describes Worker deployment and runtime configuration.
+
+## Primary references
+
+Use [Astro’s AI guide](https://docs.astro.build/en/guides/build-with-ai/) or [Astro Docs MCP](https://mcp.docs.astro.build/mcp) for Astro 7. Check the installed adapter and [Workers Caching](https://developers.cloudflare.com/workers/cache/) before changing caching behavior. Read the installed Turbo docs under `node_modules/turbo/docs` for workspace rules. See [project skills](docs/development.md#project-skills).
 
 ## Style notes
 

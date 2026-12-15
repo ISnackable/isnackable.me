@@ -65,6 +65,15 @@
     "home": "返回所有文件"
   },
   "web": {
+    "social": {
+      "home": "个人作品集",
+      "blog": "博客",
+      "post": "文章",
+      "projects": "作品集",
+      "project": "项目",
+      "resume": "简历",
+      "legal": "法律信息"
+    },
     "errors": {
       "notFoundTitle": "找不到页面",
       "notFoundDescription": "此页面可能已移动或被删除。",
@@ -204,7 +213,6 @@
       "sections": {
         "professional": "工作经历",
         "projects": "精选项目",
-        "publications": "出版物",
         "education": "教育经历",
         "certificates": "证书",
         "skills": "技能"

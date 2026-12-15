@@ -12,35 +12,31 @@ export const pages = {
     locale: string,
     options?: FetchOptions
   ): Promise<PAGE_QUERY_RESULT> => {
-    try {
-      const { data } = await cachedSanity({
-        ...options,
-        query: PAGE_QUERY,
-        params: { route, locale },
-      });
-      if (data) {
-        return {
-          ...data,
-          route: stegaClean(data.route),
-          language: stegaClean(data.language),
-          sections:
-            data.sections?.map((section) =>
-              section._type === "aboutSection"
-                ? {
-                    ...section,
-                    interests:
-                      section.interests?.map((interest) => ({
-                        ...interest,
-                        area: stegaClean(interest.area),
-                      })) ?? null,
-                  }
-                : cleanModuleControls(section)
-            ) ?? null,
-        };
-      }
-      return null;
-    } catch {
+    const { data } = await cachedSanity({
+      ...options,
+      query: PAGE_QUERY,
+      params: { route, locale },
+    });
+    if (!data) {
       return null;
     }
+    return {
+      ...data,
+      route: stegaClean(data.route),
+      language: stegaClean(data.language),
+      sections:
+        data.sections?.map((section) =>
+          section._type === "aboutSection"
+            ? {
+                ...section,
+                interests:
+                  section.interests?.map((interest) => ({
+                    ...interest,
+                    area: stegaClean(interest.area),
+                  })) ?? null,
+              }
+            : cleanModuleControls(section)
+        ) ?? null,
+    };
   },
 };

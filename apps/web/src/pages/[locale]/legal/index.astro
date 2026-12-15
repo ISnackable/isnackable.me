@@ -1,19 +1,18 @@
 ---
+import { contentPath } from "@repo/config/routes";
 import { legal } from "@repo/cms";
 import { defaultLocale } from "@repo/internationalization/locales";
 
 const { locale } = Astro.locals;
 const [page] = await legal.getPostsMeta(locale);
 if (page) {
-  return Astro.redirect(`/${locale}/legal/${encodeURIComponent(page.slug)}`);
+  return Astro.redirect(contentPath(locale, "legal", page.slug));
 }
 
 if (locale !== defaultLocale) {
   const [source] = await legal.getPostsMeta(defaultLocale);
   if (source) {
-    return Astro.redirect(
-      `/${defaultLocale}/legal/${encodeURIComponent(source.slug)}`,
-    );
+    return Astro.redirect(contentPath(defaultLocale, "legal", source.slug));
   }
 }
 

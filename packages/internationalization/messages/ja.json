@@ -65,6 +65,15 @@
     "home": "すべてのファイルに戻る"
   },
   "web": {
+    "social": {
+      "home": "ポートフォリオ",
+      "blog": "ブログ",
+      "post": "記事",
+      "projects": "プロジェクト",
+      "project": "プロジェクト",
+      "resume": "履歴書",
+      "legal": "法的情報"
+    },
     "errors": {
       "notFoundTitle": "ページが見つかりません",
       "notFoundDescription": "ページが移動したか、削除された可能性があります。",
@@ -204,7 +213,6 @@
       "sections": {
         "professional": "職歴",
         "projects": "主なプロジェクト",
-        "publications": "出版物",
         "education": "学歴",
         "certificates": "資格",
         "skills": "スキル"

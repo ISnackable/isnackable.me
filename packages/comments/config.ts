@@ -5,7 +5,10 @@ interface GiscusEnvironment {
   GISCUS_REPO_ID?: string;
 }
 
-const repositoryPattern = /^[\w.-]+\/[\w.-]+$/;
+const repositoryPattern = /^[\da-z-]+\/(?!\.{1,2}$)[\w.-]+$/i;
+// GitHub issues both Base64 and URL-safe node IDs. Neither is a GitHub token.
+const nodeIdPattern = /^(?!gh[pousr]_|github_pat_)[\w+/-]+={0,2}$/;
+const categoryPattern = /^[^\p{Cc}]+$/u;
 
 export interface GiscusConfig {
   category: string;
@@ -21,7 +24,16 @@ export function getGiscusConfig(env: GiscusEnvironment): GiscusConfig | null {
   const category = env.GISCUS_CATEGORY?.trim();
   const categoryId = env.GISCUS_CATEGORY_ID?.trim();
   if (
-    !(repo && repositoryPattern.test(repo) && repoId && category && categoryId)
+    !(
+      repo &&
+      repositoryPattern.test(repo) &&
+      repoId &&
+      nodeIdPattern.test(repoId) &&
+      category &&
+      categoryPattern.test(category) &&
+      categoryId &&
+      nodeIdPattern.test(categoryId)
+    )
   ) {
     return null;
   }

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "project": ["tests/**/*.{ts,mjs}", "turbo/generators/**/*.ts"]
+    },
+    "apps/web": {
+      "entry": [
+        "scripts/lanyard/{generate,inputs}.mjs",
+        "scripts/lanyard-capture.ts",
+        "scripts/lanyard-preview-inputs.ts",
+        "__tests__/fixtures/{folder-browser-client.tsx,lanyard-browser-client.ts}"
+      ],
+      "project": [
+        "**/*.{ts,tsx,mts,mjs,astro,css}",
+        "!public/**",
+        "!dist/**",
+        "!.astro/**",
+        "!.wrangler/**"
+      ]
+    },
+    "packages/*": {
+      "project": ["**/*.{ts,tsx,mjs,mts}"]
+    },
+    "packages/cms": {
+      "project": ["**/*.{ts,tsx}", "!functions/**"]
+    },
+    "packages/cms/functions/*": {
+      "project": ["**/*.ts"]
+    },
+    "packages/files": {
+      "entry": ["scripts/**/*.{ts,mjs}"],
+      "project": ["**/*.{ts,tsx,mts,mjs}"]
+    },
+    "packages/ai": {
+      "entry": ["index.ts", "lib/*", "components/*", "keys.ts"],
+      "project": ["**/*.{ts,tsx}"]
+    }
+  }
+}

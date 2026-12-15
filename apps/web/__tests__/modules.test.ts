@@ -11,15 +11,15 @@ import { stegaBrand } from "@sanity/client/stega";
 import { evaluate, parse } from "groq-js";
 import { JSDOM } from "jsdom";
 import { expect, expectTypeOf, test, vi } from "vitest";
-import {
-  codeFixture,
-  moduleFixtures,
-  textBlocks,
-} from "../../../tests/fixtures/cms-modules";
 import VisualModuleView from "../src/components/content/VisualModule.astro";
 import PortableText from "../src/components/RichText.astro";
 import CustomCode from "./fixtures/CustomCode.astro";
 import CustomMark from "./fixtures/CustomMark.astro";
+import {
+  codeFixture,
+  moduleFixtures,
+  textBlocks,
+} from "./fixtures/cms-modules";
 import { render } from "./render";
 
 vi.mock("@repo/cms/keys", () => ({

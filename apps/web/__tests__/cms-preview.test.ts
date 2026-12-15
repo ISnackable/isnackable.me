@@ -1,166 +1,157 @@
-import {
-  cachedSanity,
-  getDynamicFetchOptions,
-  isDraftMode,
-  withSanity,
-} from "@repo/cms/live";
+import { cachedSanity, isDraftMode, withSanity } from "@repo/cms/live";
 import { createPreviewSession, previewCookie } from "@repo/cms/preview-session";
-import {
-  perspectiveCookieName,
-  variantCookieName,
-} from "@sanity/preview-url-secret/constants";
 import { createContext } from "astro/middleware";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { syncPreviewPreferences } from "../src/components/draft-tools";
 import { GET as disable } from "../src/pages/api/draft-mode/disable";
 import { GET as enable } from "../src/pages/api/draft-mode/enable";
 
-const { fetch, validatePreviewUrl } = vi.hoisted(() => ({
+const { fetch, previewFetch, secretFetch } = vi.hoisted(() => ({
   fetch: vi.fn(),
-  validatePreviewUrl: vi.fn(),
+  previewFetch: vi.fn(),
+  secretFetch: vi.fn(),
 }));
 
-vi.mock("@repo/cms/client", () => ({ client: { fetch } }));
-vi.mock("@sanity/preview-url-secret", () => ({ validatePreviewUrl }));
+// Exercise Sanity's real URL and secret validation with a local dataset response.
+vi.mock("@repo/cms/client", () => ({
+  client: {
+    fetch,
+    withConfig: (options: { token: string }) => ({
+      config: () => options,
+      fetch: previewFetch,
+      withConfig: () => ({ fetch: secretFetch }),
+    }),
+  },
+}));
 
 const token = "example-viewer-token-for-sanity-preview-tests";
+const query = "*[_type == 'page']";
 const published = { perspective: "published", stega: false } as const;
 
-function context() {
-  return createContext({
-    request: new Request("https://example.org/api/draft-mode/enable"),
-    defaultLocale: "en",
-  });
+function context(path = "/ja/blog", perspective = "drafts") {
+  const url = new URL("https://example.org/api/draft-mode/enable");
+  url.searchParams.set("sanity-preview-secret", "studio-secret");
+  url.searchParams.set("sanity-preview-pathname", path);
+  url.searchParams.set("sanity-preview-perspective", perspective);
+  return createContext({ request: new Request(url), defaultLocale: "en" });
+}
+
+function assertPrivate(response: Response) {
+  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+  expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("SANITY_API_READ_TOKEN", token);
+  secretFetch.mockResolvedValue({
+    private: {
+      _id: "secret",
+      _updatedAt: "2026-01-01T00:00:00.000Z",
+      secret: "studio-secret",
+      studioUrl: "https://example.org/studio",
+    },
+  });
+  fetch.mockResolvedValue([]);
+  previewFetch.mockResolvedValue([]);
 });
+
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
-test("public queries cannot opt into draft reads via options or cookies", async () => {
+test("public requests ignore invalid sessions and cannot enable stega", async () => {
   const { cookies } = context();
-  cookies.set(perspectiveCookieName, "drafts");
   cookies.set(previewCookie, "invalid");
-  await withSanity(cookies, () => {
+  await withSanity(cookies, async () => {
     expect(isDraftMode()).toBe(false);
-    expect(getDynamicFetchOptions({ perspective: "drafts" })).toEqual(
-      published
-    );
-    return Promise.resolve(new Response());
+    await cachedSanity({ query, stega: true });
+    return new Response();
   });
+  expect(fetch).toHaveBeenCalledWith(query, {}, { ...published, useCdn: true });
+  expect(previewFetch).not.toHaveBeenCalled();
 });
 
-test.each([
-  { cookie: "published", expected: "published" },
-  { cookie: "release-a", expected: ["release-a"] },
-  { cookie: "release-a,,drafts", expected: "drafts" },
-  { cookie: "raw,drafts", expected: "drafts" },
-])(
-  "reads the Presentation perspective cookie $cookie",
-  async ({ cookie, expected }) => {
-    const { cookies } = context();
-    cookies.set(previewCookie, await createPreviewSession(token));
-    cookies.set(perspectiveCookieName, cookie);
-    await withSanity(cookies, () => {
-      expect(getDynamicFetchOptions().perspective).toEqual(expected);
-      return Promise.resolve(new Response());
-    });
-  }
-);
-
-test("enabling preview requires a read token and a validated same-origin redirect", async () => {
+test("preview fails closed on missing token, invalid secret or validation error", async () => {
   const ctx = context();
-  validatePreviewUrl.mockResolvedValueOnce({ isValid: false });
-  expect((await enable(ctx)).status).toBe(401);
-  validatePreviewUrl.mockResolvedValueOnce({
-    isValid: true,
-    redirectTo: "//other.example/blog",
-  });
-  expect((await enable(ctx)).status).toBe(400);
+  secretFetch.mockResolvedValueOnce({ private: null });
+  const invalid = await enable(ctx);
+  expect(invalid.status).toBe(401);
+  assertPrivate(invalid);
+  secretFetch.mockRejectedValueOnce(new Error(token));
+  const unavailable = await enable(ctx);
+  expect(unavailable.status).toBe(503);
+  expect(await unavailable.text()).not.toContain(token);
   vi.stubEnv("SANITY_API_READ_TOKEN", "");
   expect((await enable(ctx)).status).toBe(503);
   expect(ctx.cookies.has(previewCookie)).toBe(false);
 });
 
-test("authenticated Presentation previews honor release, variant and stega settings, then clear on exit", async () => {
-  const ctx = context();
-  validatePreviewUrl.mockResolvedValueOnce({
-    isValid: true,
-    redirectTo: "/ja/blog",
-    studioPreviewPerspective: "release-a,drafts",
-    studioPreviewVariant: "variant-a",
-  });
-  const redirect = await enable(ctx);
-  expect(redirect.status).toBe(303);
-  expect(redirect.headers.get("Location")).toBe("https://example.org/ja/blog");
-  expect(ctx.cookies.get(previewCookie)?.value).not.toContain(token);
+test.each([
+  ["//other.example/blog", "drafts"],
+  ["https://other.example/blog", "published"],
+  ["/ja/blog", "raw"],
+  ["/ja/blog", "release-a,drafts"],
+])(
+  "rejects unsupported preview target %s with perspective %s",
+  async (path, perspective) => {
+    const ctx = context(path, perspective);
+    const response = await enable(ctx);
+    expect(response.status).toBe(400);
+    assertPrivate(response);
+    expect(ctx.cookies.has(previewCookie)).toBe(false);
+  }
+);
 
-  const preview = await withSanity(ctx.cookies, () => {
-    expect(isDraftMode()).toBe(true);
-    expect(getDynamicFetchOptions()).toEqual({
-      perspective: ["release-a", "drafts"],
-      variant: "variant-a",
-      stega: true,
+test.each(["drafts", "published"])(
+  "Presentation signs a private %s session and strips preview parameters on redirect",
+  async (perspective) => {
+    const ctx = context(
+      "/ja/blog?tag=astro&sanity-preview-secret=private#section",
+      perspective
+    );
+    const redirect = await enable(ctx);
+    expect(redirect.status).toBe(303);
+    assertPrivate(redirect);
+    expect(redirect.headers.get("Location")).toBe(
+      "https://example.org/ja/blog?tag=astro#section"
+    );
+    const cookie = Array.from(ctx.cookies.headers()).join();
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("Secure");
+    expect(cookie).not.toContain(token);
+    expect(cookie).not.toContain("studio-secret");
+
+    const preview = await withSanity(ctx.cookies, async () => {
+      expect(isDraftMode()).toBe(true);
+      await cachedSanity({ query });
+      await cachedSanity({ query, ...published });
+      return new Response();
     });
-    expect(getDynamicFetchOptions({ stega: false }).stega).toBe(false);
-    expect(getDynamicFetchOptions(published)).toEqual(published);
-    return Promise.resolve(new Response());
-  });
-  expect(preview.headers.get("Cache-Control")).toContain("no-store");
-  expect(preview.headers.get("X-Robots-Tag")).toContain("noindex");
-  expect(isDraftMode()).toBe(false);
-  expect((await disable(ctx)).status).toBe(303);
-  expect(ctx.cookies.get(previewCookie)?.value).toBeFalsy();
-  expect(ctx.cookies.has(perspectiveCookieName)).toBe(false);
-  expect(ctx.cookies.has(variantCookieName)).toBe(false);
-});
-
-test("Presentation waits for both preferences, refreshes once and clears deselected variants", async () => {
-  const reload = vi.fn();
-  const set = vi.fn();
-  const remove = vi.fn();
-  const get = vi.fn();
-  vi.stubGlobal("window", { location: { reload } });
-  vi.stubGlobal("cookieStore", { get, set, delete: remove });
-
-  const variantWrite = Promise.withResolvers<void>();
-  set
-    .mockResolvedValueOnce(undefined)
-    .mockReturnValueOnce(variantWrite.promise);
-  const change = syncPreviewPreferences("release-a,drafts", "variant-a");
-  await vi.waitFor(() => expect(set).toHaveBeenCalledTimes(2));
-  expect(reload).not.toHaveBeenCalled();
-  variantWrite.resolve();
-  await change;
-  expect(reload).toHaveBeenCalledOnce();
-  expect(set).toHaveBeenCalledWith({
-    name: perspectiveCookieName,
-    value: "release-a%2Cdrafts",
-    path: "/",
-    sameSite: "lax",
-  });
-  get.mockImplementation((name: string) => ({
-    value: name === perspectiveCookieName ? "release-a%2Cdrafts" : "variant-a",
-  }));
-  await syncPreviewPreferences("release-a,drafts", "variant-a");
-  expect(set).toHaveBeenCalledTimes(2);
-  expect(reload).toHaveBeenCalledOnce();
-
-  await syncPreviewPreferences("release-a,drafts");
-  expect(remove).toHaveBeenCalledWith({ name: variantCookieName, path: "/" });
-  expect(reload).toHaveBeenCalledTimes(2);
-});
+    assertPrivate(preview);
+    expect(previewFetch).toHaveBeenCalledWith(
+      query,
+      {},
+      { perspective, stega: true, useCdn: false }
+    );
+    expect(previewFetch).toHaveBeenCalledWith(
+      query,
+      {},
+      { ...published, useCdn: false }
+    );
+    expect(isDraftMode()).toBe(false);
+    const exit = await disable(ctx);
+    expect(exit.status).toBe(303);
+    assertPrivate(exit);
+    expect(ctx.cookies.get(previewCookie)?.value).toBeFalsy();
+  }
+);
 
 test("expired sessions or rotated tokens prevent reads of draft content", async () => {
   const { cookies } = context();
   vi.useFakeTimers();
-  cookies.set(previewCookie, await createPreviewSession(token));
+  cookies.set(previewCookie, await createPreviewSession(token, "drafts"));
   const check = () => {
     expect(isDraftMode()).toBe(false);
     return Promise.resolve(new Response());
@@ -174,8 +165,7 @@ test("expired sessions or rotated tokens prevent reads of draft content", async 
 
 test("concurrent requests only deduplicate queries in their own perspective", async () => {
   const draft = context();
-  draft.cookies.set(previewCookie, await createPreviewSession(token));
-  const query = "*[_type == 'page']";
+  draft.cookies.set(previewCookie, await createPreviewSession(token, "drafts"));
   const check = async () => {
     await Promise.all([
       cachedSanity({ query }),
@@ -184,28 +174,10 @@ test("concurrent requests only deduplicate queries in their own perspective", as
     ]);
     return new Response();
   };
-  fetch.mockResolvedValue([]);
   await Promise.all([
     withSanity(draft.cookies, check),
     withSanity(context().cookies, check),
   ]);
-  expect(fetch).toHaveBeenCalledTimes(3);
-  expect(fetch).toHaveBeenCalledWith(
-    query,
-    {},
-    {
-      ...published,
-      useCdn: true,
-    }
-  );
-  expect(fetch).toHaveBeenCalledWith(
-    query,
-    {},
-    {
-      perspective: "drafts",
-      variant: undefined,
-      stega: true,
-      useCdn: false,
-    }
-  );
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(previewFetch).toHaveBeenCalledTimes(2);
 });

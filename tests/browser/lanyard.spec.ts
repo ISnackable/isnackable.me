@@ -318,6 +318,7 @@ async function mountFixture(
     portraitDelay = 0,
     portraitError = false,
     frameJitter = false,
+    offscreen = false,
   }: {
     failWorker?: boolean;
     captureText?: boolean;
@@ -328,6 +329,7 @@ async function mountFixture(
     portraitDelay?: number;
     portraitError?: boolean;
     frameJitter?: boolean;
+    offscreen?: boolean;
   } = {}
 ) {
   await page.context().route("https://lanyard.test/**", async (route) => {
@@ -358,6 +360,7 @@ async function mountFixture(
   await page.setContent(`<!doctype html><html class="light" style="touch-action:manipulation"><head><meta charset="utf-8"><link rel="icon" href="data:,">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>body{margin:0;background:transparent}nav{min-height:40px;display:flex;flex-wrap:wrap}
+    #lanyard-fixture{margin-top:${offscreen ? "120vh" : "0"}}
     .lanyard-host{width:${width}px;height:${height}px;transform:scale(${isMobile ? 1.38 : 1});transform-origin:top left}
     ${clientStyles}
     .lanyard-wrapper{height:100%!important}canvas{display:block;width:100%;height:100%}</style>
@@ -519,7 +522,7 @@ async function mountFixture(
   await page.addScriptTag({ content: clientBundle });
 }
 
-test("the badge keeps authored faces, flips without dragging, follows themes, and needs no model or strap image", async ({
+test("the badge drags, flips on a tap or keyboard activation and follows themes", async ({
   page,
   isMobile,
 }, testInfo) => {
@@ -589,13 +592,52 @@ test("the badge keeps authored faces, flips without dragging, follows themes, an
   await expect(canvas).toHaveCSS("cursor", "pointer");
   await page.mouse.down();
   await page.mouse.move(center.x + 30, center.y + 20, { steps: 5 });
-  await expect(canvas).toHaveCSS("cursor", "pointer");
-  const held = await renderedCard(canvas);
-  expect(Math.abs(held.left - front.left)).toBeLessThan(1);
-  expect(Math.abs(held.top - front.top)).toBeLessThan(1);
+  await expect(canvas).toHaveCSS("cursor", "grabbing");
+  await expect
+    .poll(async () => (await renderedCard(canvas)).left - front.left)
+    .toBeGreaterThan(15);
   await page.mouse.up();
-  await page.waitForTimeout(1500);
+  await expect
+    .poll(async () => Math.abs((await renderedCard(canvas)).left - front.left))
+    .toBeLessThan(1);
   expect(await titleInk(canvas)).toBeLessThan(20);
+
+  const flip = page.getByRole("button", { name: "Alex" });
+  // A browser-canceled gesture releases capture without flipping the card.
+  await flip.evaluate((button) => {
+    button.addEventListener(
+      "gotpointercapture",
+      (event) => {
+        button.dataset.pointerId = String((event as PointerEvent).pointerId);
+      },
+      { once: true }
+    );
+  });
+  await page.mouse.move(center.x, center.y);
+  await page.mouse.down();
+  await page.mouse.move(center.x - 30, center.y);
+  await expect(canvas).toHaveCSS("cursor", "grabbing");
+  await flip.evaluate((button) => {
+    const pointerId = Number(button.dataset.pointerId);
+    if (!button.hasPointerCapture(pointerId)) {
+      throw new Error("The badge did not capture the pointer");
+    }
+    button.dispatchEvent(
+      new PointerEvent("pointercancel", { bubbles: true, pointerId })
+    );
+  });
+  await expect(canvas).not.toHaveCSS("cursor", "grabbing");
+  await page.mouse.up();
+  await expect
+    .poll(async () => Math.abs((await renderedCard(canvas)).left - front.left))
+    .toBeLessThan(1);
+  await expect(flip).toHaveAttribute("aria-pressed", "false");
+  await flip.press("Enter");
+  await expect(flip).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => titleInk(canvas)).toBeGreaterThan(30);
+  await flip.press("Space");
+  await expect(flip).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => titleInk(canvas)).toBeLessThan(20);
 
   await clickCard();
   await expect.poll(() => titleInk(canvas)).toBeGreaterThan(30);
@@ -980,6 +1022,10 @@ test("a hidden page keeps the prepared badge held until it becomes visible", asy
     reducedMotion: false,
     startupDelay: 500,
   });
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-worker-started",
+    "true"
+  );
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", {
       configurable: true,
@@ -1003,6 +1049,7 @@ test("a hidden page keeps the prepared badge held until it becomes visible", asy
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await expect(wrapper).toHaveAttribute("data-state", "live");
+  await expect(page.locator("body")).toHaveAttribute("data-release-count", "1");
   const pose = await page.locator("body").evaluate((body) => ({
     ready: JSON.parse(body.dataset.rendererStats ?? "{}").bodyY,
     released: Number(body.dataset.releaseY),
@@ -1066,8 +1113,21 @@ test("hiding a badge retains the live canvas and removal releases its worker", a
   page,
   isMobile,
 }) => {
-  await mountFixture(page, isMobile, { withPreview: true, startupDelay: 800 });
+  await mountFixture(page, isMobile, {
+    withPreview: true,
+    startupDelay: 800,
+    offscreen: true,
+  });
   const wrapper = page.locator(".lanyard-wrapper");
+  await expect(wrapper).not.toBeInViewport();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestIdleCallback(() => resolve());
+      })
+  );
+  await expect(page.locator("body")).not.toHaveAttribute("data-worker-started");
+  await wrapper.scrollIntoViewIfNeeded();
   await expect(wrapper).toHaveAttribute("data-state", "live", {
     timeout: 15_000,
   });
@@ -1101,6 +1161,10 @@ test("a stalled replacement preparation gets its own static-fallback deadline", 
 }) => {
   test.skip(isMobile, "The revision watchdog is shared across layouts");
   await mountFixture(page, false, { withPreview: true, startupDelay: 300 });
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-worker-started",
+    "true"
+  );
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", {
       configurable: true,

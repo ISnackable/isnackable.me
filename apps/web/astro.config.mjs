@@ -1,13 +1,15 @@
 import arcjet, { shield } from "@arcjet/astro";
 import cloudflare from "@astrojs/cloudflare";
+import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import partytown from "@astrojs/partytown";
 import react from "@astrojs/react";
+import { getBaseUrl } from "@repo/config/base-url.ts";
+import { defaultLocale } from "@repo/internationalization/locales.ts";
+import { getMeasurementId } from "@repo/observability/analytics.ts";
 import sanity, { sanityImageService } from "@sanity/astro";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, fontProviders } from "astro/config";
 import { loadEnv } from "vite";
-import { getBaseUrl } from "../../packages/config/url.ts";
-import { defaultLocale } from "../../packages/internationalization/locales.ts";
 
 const env = loadEnv(
   process.env.NODE_ENV ?? "development",
@@ -19,6 +21,7 @@ export default defineConfig({
   site: getBaseUrl(env.PUBLIC_WEB_URL).href,
   output: "server",
   adapter: cloudflare({ imageService: "custom" }),
+  cache: { provider: cacheCloudflare() },
   image: { service: sanityImageService(), domains: ["cdn.sanity.io"] },
   fonts: [
     {
@@ -55,7 +58,7 @@ export default defineConfig({
       rules: [shield({ mode: "LIVE" })],
     }),
     react(),
-    env.PUBLIC_GA_MEASUREMENT_ID &&
+    getMeasurementId(env.PUBLIC_GA_MEASUREMENT_ID) &&
       partytown({ config: { forward: ["gtag"] } }),
   ],
   i18n: {
@@ -87,7 +90,6 @@ export default defineConfig({
   server: { port: 3001 },
   vite: {
     plugins: [tailwindcss()],
-    // Keep the Worker below the 3 MiB compressed bundle limit.
     environments: {
       ssr: { build: { rolldownOptions: { output: { minify: true } } } },
     },

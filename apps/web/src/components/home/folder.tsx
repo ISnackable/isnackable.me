@@ -1,5 +1,3 @@
-"use client";
-
 import { useTheme } from "@repo/design-system/client";
 import ReactBitsFolder from "@repo/design-system/components/Folder";
 import {

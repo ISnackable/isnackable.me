@@ -13,14 +13,22 @@ A multilingual portfolio, blog and résumé built with [Astro](https://astro.bui
 ## Introduction
 
 Astro serves the site from `apps/web`. Open `/studio` to edit site identity,
-homepage sections, projects, posts and résumé content. The optional OneDrive
-browser at `/files` uses the source in `apps/app`. Both share the same Worker
-and the packages in `packages/`.
+homepage sections, projects, posts and résumé content. The OneDrive
+browser at `/files` uses `@repo/files`. A single Worker serves these routes on
+one origin. Published pages use short-lived edge caching and Sanity Presentation
+uses private, uncached sessions.
 
 - [Local setup, tests, and deployment](docs/development.md)
 - [Editing content in Studio](docs/content-and-pages.md)
 - [Reusable content modules](docs/content-modules.md)
-- [Optional OneDrive setup](docs/files.md)
+- [OneDrive setup](docs/files.md)
+
+## Production setup
+
+Connect the production dataset, set a Sanity Viewer token for Presentation,
+configure [Giscus](packages/comments/README.md) and connect the OneDrive owner.
+Upload one PDF per résumé language in Studio. See the [release checklist](docs/development.md#deploy-to-cloudflare-workers)
+for cache invalidation, optional integrations and verification.
 
 ## Authors
 

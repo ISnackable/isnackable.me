@@ -1,4 +1,5 @@
 ---
+import { contentPath } from "@repo/config/routes";
 import SanityImage from "@/components/SanityImage.astro";
 import type { ProjectsSectionContent } from "@repo/cms/content/pages";
 import { contentText } from "@repo/cms/content/text";
@@ -19,17 +20,17 @@ interface Props {
   section: ProjectsSectionContent;
   content: PortfolioDictionary["web"]["content"];
   copy: PortfolioDictionary["web"]["home"]["projects"]["exploration"];
-  items: PROJECTS_META_QUERY_RESULT;
+  items: PROJECTS_META_QUERY_RESULT | null;
   projectsLabel: string;
   locale: string;
 }
 const { content, copy, projectsLabel, items, locale, section } = Astro.props;
 
 const previewId = `preview-${section._key}`;
-const projects = items.map((project) => ({
+const projects = items?.map((project) => ({
   ...project,
   title: project.title ?? content.untitled,
-  href: `/${locale}/projects/${encodeURIComponent(stegaClean(project.slug))}`,
+  href: contentPath(locale, "projects", stegaClean(project.slug)),
 }));
 ---
 
@@ -41,7 +42,7 @@ const projects = items.map((project) => ({
     title={contentText(section.title) || projectsLabel}
   />
   {
-    items.length ? (
+    projects?.length ? (
       <Explorer class="project-explorer">
         <div class="project-directory">
           {projects.map((item, index) => (
@@ -151,10 +152,12 @@ const projects = items.map((project) => ({
         </section>
       </Explorer>
     ) : (
-      <ContentEmpty
-        description={content.projectsEmptyBody}
-        title={content.projectsEmpty}
-      />
+      projects && (
+        <ContentEmpty
+          description={content.projectsEmptyBody}
+          title={content.projectsEmpty}
+        />
+      )
     )
   }
 </section>

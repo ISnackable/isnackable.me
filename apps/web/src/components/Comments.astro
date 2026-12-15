@@ -31,10 +31,18 @@ const { config, term, locale } = Astro.props;
         root.classList.contains("dark") ? "dark" : "light",
       );
     update();
-    new MutationObserver(update).observe(root, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-    import("giscus");
+    try {
+      // Giscus reads the sign-in session from storage when it upgrades the widget.
+      localStorage.getItem("giscus-session");
+      await import("giscus");
+      update();
+      new MutationObserver(update).observe(root, {
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+    } catch {
+      // A blocked widget must not leave an empty comments section.
+      widget.closest("section")?.remove();
+    }
   }
 </script>

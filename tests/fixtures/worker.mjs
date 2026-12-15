@@ -1,10 +1,15 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { Miniflare } from "miniflare";
+import {
+  codeFixture,
+  localizedSlug,
+  localizedTitles,
+  moduleFixtures,
+} from "../../apps/web/__tests__/fixtures/cms-modules.ts";
 import { hostname as host, webOrigin, webPort } from "./browser-servers.mjs";
-import { codeFixture, localizedSlug, moduleFixtures } from "./cms-modules.ts";
 import { filesBindings, filesFetch } from "./files-services.mjs";
-import { draftTitle, previewToken } from "./preview.mjs";
+import { draftResumePdf, draftTitle, previewToken } from "./preview.mjs";
 
 const root = path.resolve("apps/web/dist/server");
 const config = JSON.parse(
@@ -53,8 +58,9 @@ function outbound(request) {
 
 async function sanityFetch(request) {
   const url = new URL(request.url);
-  const variables =
-    request.method === "POST" ? (await request.clone().json()).params : null;
+  const body = request.method === "POST" ? await request.clone().json() : null;
+  const variables = body?.params;
+  const query = body?.query ?? url.searchParams.get("query");
   const param = (name) =>
     variables?.[name] ?? JSON.parse(url.searchParams.get(`$${name}`) ?? "null");
   const isFixtureDraft =
@@ -62,17 +68,18 @@ async function sanityFetch(request) {
     url.searchParams.get("perspective") === "drafts";
   const slug = param("slug");
   if (slug === "test-module-fixture" || slug === localizedSlug) {
+    const title = localizedTitles[param("locale")] ?? "Module tests";
     const [note, gallery, quote, accordion] = moduleFixtures;
     return Response.json({
       ms: 1,
       result: {
         _id: "test-module-fixture",
         _type: "post",
-        title: isFixtureDraft ? draftTitle : "Module tests",
+        title: isFixtureDraft ? draftTitle : title,
         commentsEnabled: true,
         slug,
         translations: [],
-        seo: { title: "Module tests" },
+        seo: { title },
         content: [
           { ...note, attributes: { uid: "reader-note", hidden: false } },
           { ...gallery, columns: 3, images: [] },
@@ -80,6 +87,23 @@ async function sanityFetch(request) {
           accordion,
           codeFixture,
         ],
+      },
+    });
+  }
+
+  if (
+    url.searchParams.get("perspective") === "drafts" &&
+    param("locale") === "en" &&
+    query?.includes('_type == "resume"')
+  ) {
+    return Response.json({
+      ms: 1,
+      result: {
+        _id: "drafts.resume-en",
+        firstName: "Test",
+        lastName: "Author",
+        displayName: draftTitle,
+        pdf: { url: draftResumePdf, mimeType: "application/pdf" },
       },
     });
   }

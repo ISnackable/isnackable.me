@@ -1,4 +1,5 @@
 ---
+import { contentPath } from "@repo/config/routes";
 import ArrowLeftIcon from "@lucide/astro/icons/arrow-left";
 import { projects, settings } from "@repo/cms";
 import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
@@ -14,9 +15,10 @@ import Layout from "@/layouts/Layout.astro";
 
 const { locale, dictionary } = Astro.locals;
 const slug = getContentSlug(Astro.request);
+if (!slug) return Astro.rewrite("/404");
 const [project, otherProjects, siteDocument] = await Promise.all([
   projects.getPost(slug, locale),
-  projects.getMeta(locale, 4),
+  projects.getMeta(locale, 4).catch(() => []),
   settings.get({ stega: false }),
 ]);
 if (!project) {
@@ -31,7 +33,7 @@ const related = otherProjects
   .filter((item) => item._id !== project._id)
   .slice(0, 2);
 const permalink = new URL(
-  `/${locale}/projects/${encodeURIComponent(project.slug ?? slug)}`,
+  contentPath(locale, "projects", project.slug ?? slug),
   siteUrl,
 );
 ---

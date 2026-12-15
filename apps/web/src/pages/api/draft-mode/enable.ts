@@ -1,52 +1,59 @@
 import { client } from "@repo/cms/client";
-import { createPreviewSession, previewCookie } from "@repo/cms/preview-session";
-import { validatePreviewUrl } from "@sanity/preview-url-secret";
 import {
-  perspectiveCookieName,
-  variantCookieName,
-} from "@sanity/preview-url-secret/constants";
+  createPreviewSession,
+  previewCookie,
+  privatePreviewResponse,
+} from "@repo/cms/preview-session";
+import {
+  type PreviewUrlValidateUrlResult,
+  urlSearchParamPreviewPathname,
+  urlSearchParamPreviewSecret,
+  validatePreviewUrl,
+} from "@sanity/preview-url-secret";
+import { withoutSecretSearchParams } from "@sanity/preview-url-secret/without-secret-search-params";
 import type { APIRoute } from "astro";
+
+function reject(message: string, status: number) {
+  return privatePreviewResponse(new Response(message, { status }));
+}
 
 export const GET: APIRoute = async ({ cookies, url, redirect }) => {
   const token = process.env.SANITY_API_READ_TOKEN;
   if (!token) {
-    return new Response("Preview unavailable", { status: 503 });
+    return reject("Preview unavailable", 503);
   }
-  const preview = await validatePreviewUrl(client, url.href);
+  if (!url.searchParams.get(urlSearchParamPreviewSecret)) {
+    return reject("Invalid preview secret", 401);
+  }
+  const path = url.searchParams.get(urlSearchParamPreviewPathname) || "/";
+  if (!URL.canParse(path, url.origin)) {
+    return reject("Invalid preview path", 400);
+  }
+  const target = withoutSecretSearchParams(new URL(path, url.origin));
+  if (target.origin !== url.origin || target.username || target.password) {
+    return reject("Invalid preview path", 400);
+  }
+
+  let preview: PreviewUrlValidateUrlResult;
+  try {
+    preview = await validatePreviewUrl(client.withConfig({ token }), url.href);
+  } catch {
+    return reject("Preview unavailable", 503);
+  }
   if (!preview.isValid) {
-    return new Response("Invalid preview secret", { status: 401 });
+    return reject("Invalid preview secret", 401);
   }
 
-  const target = new URL(preview.redirectTo || "/", url.origin);
-  if (target.origin !== url.origin) {
-    return new Response("Invalid preview path", { status: 400 });
+  const perspective = preview.studioPreviewPerspective ?? "drafts";
+  if (perspective !== "drafts" && perspective !== "published") {
+    return reject("Unsupported preview perspective", 400);
   }
 
-  const options = {
+  cookies.set(previewCookie, await createPreviewSession(token, perspective), {
     path: "/",
-    sameSite: "lax" as const,
+    sameSite: "lax",
     secure: url.protocol === "https:",
-  };
-  cookies.set(previewCookie, await createPreviewSession(token), {
-    ...options,
     httpOnly: true,
   });
-
-  // Presentation may change these preferences in the browser. They only
-  // take effect alongside the separate, signed HttpOnly session.
-  cookies.set(
-    perspectiveCookieName,
-    preview.studioPreviewPerspective || "drafts",
-    options
-  );
-  if (preview.studioPreviewVariant) {
-    cookies.set(variantCookieName, preview.studioPreviewVariant, options);
-  } else {
-    cookies.delete(variantCookieName, { path: "/" });
-  }
-
-  const response = redirect(target.href, 303);
-  response.headers.set("Cache-Control", "private, no-store");
-  response.headers.set("Referrer-Policy", "no-referrer");
-  return response;
+  return privatePreviewResponse(redirect(target.href, 303));
 };

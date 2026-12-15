@@ -1,48 +1,28 @@
-import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { draftResumePdf, enterPreview } from "../fixtures/preview.mjs";
 
-test("the Typst compiler is a compressed Cloudflare asset", async ({
-  request,
-}) => {
-  const response = await request.get("/typst/compiler.gz");
-  expect(response.status()).toBe(200);
-  const bytes = await response.body();
-  expect(bytes.byteLength).toBeLessThan(25 * 1024 * 1024);
-  expect(bytes.subarray(0, 2).toString("hex")).toBe("1f8b");
-});
+test.use({ javaScriptEnabled: false });
 
-test("resume loads the PDF compiler only after a user requests a download", async ({
+test("the uploaded PDF is a direct link and draft downloads stay out of public pages", async ({
   page,
-}) => {
-  test.setTimeout(120_000);
-  const compilerRequests: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().endsWith("/typst/compiler.gz")) {
-      compilerRequests.push(request.url());
-    }
-  });
-  await page.goto("/en/resume");
-  const link = page.getByRole("link", { name: "Download PDF" });
-  await expect(link).toBeVisible();
-  await expect(link).not.toHaveAttribute("data-automatic");
-  expect(compilerRequests).toHaveLength(0);
-  const [download] = await Promise.all([
-    page.waitForEvent("download", { timeout: 110_000 }),
-    link.click(),
-  ]);
-  expect(compilerRequests).toHaveLength(1);
-  expect(download.suggestedFilename().endsWith(".pdf")).toBe(true);
-  const document = await readFile(await download.path());
-  expect(document.subarray(0, 5).toString()).toBe("%PDF-");
-});
-
-test("the preview PDF URL rejects public requests after a published download", async ({
+  baseURL,
   request,
 }) => {
-  const published = await request.get("/en/resume/pdf");
+  await enterPreview(page, baseURL);
+  const response = await page.goto("/en/resume");
+  expect(response?.status()).toBe(200);
+  expect(response?.headers()["cache-control"]).toContain("private");
+  expect(response?.headers()["cache-control"]).toContain("no-store");
+
+  const download = page.getByRole("link", { name: "Download PDF" });
+  await expect(download).toBeVisible();
+  await expect(download).toHaveAttribute(
+    "href",
+    `${draftResumePdf}?dl=resume-en.pdf`
+  );
+  await expect(download).toHaveAttribute("download", "resume-en.pdf");
+
+  const published = await request.get("/en/resume");
   expect(published.status()).toBe(200);
-  expect(published.headers()["cache-control"]).toContain("no-store");
-  expect(await published.text()).toContain("data-automatic");
-  const preview = await request.get("/en/resume/pdf?preview=1");
-  expect(preview.status()).toBe(404);
+  expect(await published.text()).not.toContain(draftResumePdf);
 });

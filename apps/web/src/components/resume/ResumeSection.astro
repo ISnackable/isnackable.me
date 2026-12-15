@@ -4,12 +4,11 @@ import { contentText } from "@repo/cms/content/text";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
 import type { PortfolioDictionary } from "@repo/internationalization";
-import { stegaClean } from "@sanity/client/stega";
+import { websiteUrl } from "./links";
 type ResumeCopy = PortfolioDictionary["web"]["resume"];
 import BriefcaseIcon from "@lucide/astro/icons/briefcase";
 import Building2Icon from "@lucide/astro/icons/building-complex";
 import Code2Icon from "@lucide/astro/icons/code-xml";
-import FileTextIcon from "@lucide/astro/icons/file-text";
 import GraduationCapIcon from "@lucide/astro/icons/graduation-cap";
 import AwardIcon from "@lucide/astro/icons/award";
 import WrenchIcon from "@lucide/astro/icons/wrench";
@@ -21,7 +20,6 @@ import type { SectionKey } from "./sections";
 const SECTION_ICONS: Record<SectionKey, typeof BriefcaseIcon> = {
   professional: BriefcaseIcon,
   projects: Code2Icon,
-  publications: FileTextIcon,
   education: GraduationCapIcon,
   certificates: AwardIcon,
   skills: WrenchIcon,
@@ -29,235 +27,227 @@ const SECTION_ICONS: Record<SectionKey, typeof BriefcaseIcon> = {
 
 interface Props {
   sectionKey: SectionKey;
-  profile: NonNullable<ResumeData>;
+  profile: ResumeData;
   copy: ResumeCopy;
 }
 const { sectionKey, profile, copy } = Astro.props;
 const Icon = SECTION_ICONS[sectionKey];
 const sidebar = ["education", "certificates", "skills"].includes(sectionKey);
-const groups = (profile.skills ?? []).filter((group) => group !== null);
-const entries = (
-  sectionKey === "skills"
-    ? []
-    : (profile[sectionKey === "professional" ? "experiences" : sectionKey] ??
-      [])
-).filter((entry) => entry !== null);
-const hasContent =
-  sectionKey === "skills" ? groups.length > 0 : entries.length > 0;
+const credentials =
+  sectionKey === "certificates" ? profile.certificates : profile.education;
 ---
 
-{
-  hasContent && (
-    <section aria-labelledby={`${sectionKey}-heading`}>
-      {" "}
-      <div class={cn("mb-6 flex items-center gap-3", { "gap-1": sidebar })}>
-        <div
-          class={cn("rounded-xl text-primary shadow-sm", {
-            "p-2": sidebar,
-            "bg-primary/10 p-2.5": !sidebar,
-          })}
-        >
-          <Icon
-            class={cn("size-4", {
-              "size-4": sidebar,
-              "size-5": !sidebar,
-            })}
-          />
-        </div>
-        <h2
-          id={`${sectionKey}-heading`}
-          class={cn("font-bold text-foreground tracking-tight", {
-            "text-lg uppercase": sidebar,
-            "text-2xl": !sidebar,
-          })}
-        >
-          {copy.sections[sectionKey]}
-        </h2>
-      </div>
-      {sectionKey === "professional" ? (
-        <div class="relative space-y-8 pl-2">
-          {entries.map((job) => {
-            const roles = (job?.roles ?? []).filter((r) => r !== null);
-            return (
-              <div class="group relative pl-8">
-                <div class="absolute top-1.5 left-0 size-5 rounded-full border-4 border-background bg-primary shadow-md transition-transform duration-300 group-hover:scale-125" />
+<section aria-labelledby={`${sectionKey}-heading`}>
+  <div class={cn("mb-6 flex items-center gap-3", { "gap-1": sidebar })}>
+    <div
+      class={cn("rounded-xl text-primary shadow-sm", {
+        "p-2": sidebar,
+        "bg-primary/10 p-2.5": !sidebar,
+      })}
+    >
+      <Icon
+        class={cn("size-4", {
+          "size-4": sidebar,
+          "size-5": !sidebar,
+        })}
+      />
+    </div>
+    <h2
+      id={`${sectionKey}-heading`}
+      class={cn("font-bold text-foreground tracking-tight", {
+        "text-lg uppercase": sidebar,
+        "text-2xl": !sidebar,
+      })}
+    >
+      {copy.sections[sectionKey]}
+    </h2>
+  </div>
+  {
+    sectionKey === "professional" ? (
+      <div class="relative space-y-8 pl-2">
+        {profile.experiences?.map((job) => {
+          const roles = (job?.roles ?? []).filter((r) => r !== null);
+          return (
+            <div class="group relative pl-8">
+              <div class="absolute top-1.5 left-0 size-5 rounded-full border-4 border-background bg-primary shadow-md transition-transform duration-300 group-hover:scale-125" />
 
-                <div class:list={[roles.length > 0 && "space-y-4"]}>
-                  <div class="mb-2 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-                    <h3 class="font-bold text-foreground text-lg transition-colors group-hover:text-primary">
-                      {job?.title}
-                    </h3>
-                    {job?.date ? (
+              <div class:list={[roles.length > 0 && "space-y-4"]}>
+                <div class="mb-2 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                  <h3 class="font-bold text-foreground text-lg transition-colors group-hover:text-primary">
+                    {job?.title}
+                  </h3>
+                  {job?.date ? (
+                    <span
+                      class={badgeVariants({
+                        variant: "secondary",
+                        class: "w-fit font-medium",
+                      })}
+                    >
+                      {job.date}
+                    </span>
+                  ) : null}
+                </div>
+                {job.society && (
+                  <div
+                    class:list={[
+                      "flex items-center gap-2 font-semibold text-primary text-sm",
+                      !roles.length && "mb-3",
+                    ]}
+                  >
+                    <Building2Icon class="size-3.5" />
+                    <span>{job.society}</span>
+                  </div>
+                )}
+                {roles.length ? (
+                  roles.map((role) => (
+                    <div class="space-y-2 border-primary/20 border-l-2 pl-4">
+                      <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                        <h4 class="font-semibold text-foreground">
+                          {role.title}
+                        </h4>
+                        {role.date && (
+                          <span class="text-muted-foreground text-xs">
+                            {role.date}
+                          </span>
+                        )}
+                      </div>
+                      <ExperienceDetails entry={role} nested />
+                    </div>
+                  ))
+                ) : (
+                  <ExperienceDetails entry={job} />
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    ) : sectionKey === "skills" ? (
+      <div class="space-y-6">
+        {profile.skills?.map((group) => (
+          <div>
+            {group.type ? (
+              <h3 class="mb-3 flex items-center gap-2 font-bold text-muted-foreground text-xs uppercase tracking-wider">
+                <span class="size-1.5 rounded-full bg-primary" />
+                {group.type}
+              </h3>
+            ) : null}
+            {group.items?.length ? (
+              <div class="flex flex-wrap gap-2">
+                {group.items.filter(Boolean).map((skill) => (
+                  <span
+                    class={badgeVariants({
+                      variant: "default",
+                      class:
+                        "border-border bg-background text-foreground transition-colors duration-300 hover:bg-primary hover:text-primary-foreground",
+                    })}
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    ) : sidebar ? (
+      <div class="space-y-6">
+        {credentials?.map((entry) => (
+          <div class="relative border-primary/20 border-l-2 pl-4">
+            <h3 class="font-bold text-base">{entry?.title}</h3>
+            {"issuer" in entry &&
+            typeof entry.issuer === "string" &&
+            contentText(entry.issuer) ? (
+              <div class="mb-1 font-medium text-primary text-sm">
+                {entry.issuer}
+              </div>
+            ) : null}
+            {entry?.date ? (
+              <div class="font-medium text-muted-foreground text-xs uppercase tracking-wider">
+                {entry.date}
+              </div>
+            ) : null}
+            {entry?.location ? (
+              <div class="mt-1 text-muted-foreground text-xs">
+                {entry.location}
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div class="grid gap-5">
+        {profile.projects?.map((entry) => {
+          const url = websiteUrl(entry.url);
+          return (
+            <div class="motion-safe:transition-transform motion-safe:hover:-translate-y-1">
+              <div class="rounded-xl bg-card text-card-foreground text-sm shadow-xs ring-1 ring-foreground/10 border-border/50 bg-gradient-to-br from-card to-muted/20 transition-all duration-300 hover:border-primary/50 hover:shadow-lg">
+                <div class="p-5">
+                  <div class="mb-3 flex items-start justify-between">
+                    <div class="flex items-center gap-2">
+                      <h3 class="font-bold text-lg">{entry?.title}</h3>
+                      {url ? (
+                        <a
+                          aria-label={copy.visitWebsite.replace(
+                            "{name}",
+                            contentText(entry?.title) || url,
+                          )}
+                          class={buttonVariants({
+                            variant: "ghost",
+                            size: "icon-xs",
+                          })}
+                          href={url}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          <ExternalLinkIcon aria-hidden="true" />
+                        </a>
+                      ) : null}
+                    </div>
+                    {entry?.date ? (
                       <span
                         class={badgeVariants({
-                          variant: "secondary",
-                          class: "w-fit font-medium",
+                          variant: "outline",
+                          class:
+                            "font-bold text-[10px] uppercase tracking-wider",
                         })}
                       >
-                        {job.date}
+                        {entry.date}
                       </span>
                     ) : null}
                   </div>
-                  {job.society && (
-                    <div
-                      class:list={[
-                        "flex items-center gap-2 font-semibold text-primary text-sm",
-                        !roles.length && "mb-3",
-                      ]}
-                    >
+                  {entry?.society ? (
+                    <div class="mb-2 flex items-center gap-2 font-semibold text-primary text-sm">
                       <Building2Icon class="size-3.5" />
-                      <span>{job.society}</span>
+                      <span>{entry.society}</span>
                     </div>
-                  )}
-                  {roles.length ? (
-                    roles.map((role) => (
-                      <div class="space-y-2 border-primary/20 border-l-2 pl-4">
-                        <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-                          <h4 class="font-semibold text-foreground">
-                            {role.title}
-                          </h4>
-                          {role.date && (
-                            <span class="text-muted-foreground text-xs">
-                              {role.date}
-                            </span>
-                          )}
-                        </div>
-                        <ExperienceDetails entry={role} nested />
-                      </div>
-                    ))
-                  ) : (
-                    <ExperienceDetails entry={job} />
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : sectionKey === "skills" ? (
-        <div class="space-y-6">
-          {groups.map((group) => (
-            <div>
-              {group.type ? (
-                <h3 class="mb-3 flex items-center gap-2 font-bold text-muted-foreground text-xs uppercase tracking-wider">
-                  <span class="size-1.5 rounded-full bg-primary" />
-                  {group.type}
-                </h3>
-              ) : null}
-              {group.items?.length ? (
-                <div class="flex flex-wrap gap-2">
-                  {group.items.filter(Boolean).map((skill) => (
-                    <span
-                      class={badgeVariants({
-                        variant: "default",
-                        class:
-                          "border-border bg-background text-foreground transition-colors duration-300 hover:bg-primary hover:text-primary-foreground",
-                      })}
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ))}
-        </div>
-      ) : sidebar ? (
-        <div class="space-y-6">
-          {entries.map((entry) => (
-            <div class="relative border-primary/20 border-l-2 pl-4">
-              <h3 class="font-bold text-base">{entry?.title}</h3>
-              {contentText(entry?.issuer) ? (
-                <div class="mb-1 font-medium text-primary text-sm">
-                  {entry?.issuer}
-                </div>
-              ) : null}
-              {entry?.date ? (
-                <div class="font-medium text-muted-foreground text-xs uppercase tracking-wider">
-                  {entry.date}
-                </div>
-              ) : null}
-              {entry?.location ? (
-                <div class="mt-1 text-muted-foreground text-xs">
-                  {entry.location}
-                </div>
-              ) : null}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div class="grid gap-5">
-          {entries.map((entry) => {
-            const url = entry?.url ? stegaClean(entry.url) : null;
-            return (
-              <div class="motion-safe:transition-transform motion-safe:hover:-translate-y-1">
-                <div class="rounded-xl bg-card text-card-foreground text-sm shadow-xs ring-1 ring-foreground/10 border-border/50 bg-gradient-to-br from-card to-muted/20 transition-all duration-300 hover:border-primary/50 hover:shadow-lg">
-                  <div class="p-5">
-                    <div class="mb-3 flex items-start justify-between">
-                      <div class="flex items-center gap-2">
-                        <h3 class="font-bold text-lg">{entry?.title}</h3>
-                        {url ? (
-                          <a
-                            aria-label={copy.visitWebsite.replace(
-                              "{name}",
-                              contentText(entry?.title) || url,
-                            )}
-                            class={buttonVariants({
-                              variant: "ghost",
-                              size: "icon-xs",
-                            })}
-                            href={url}
-                            rel="noopener noreferrer"
-                            target="_blank"
-                          >
-                            <ExternalLinkIcon aria-hidden="true" />
-                          </a>
-                        ) : null}
-                      </div>
-                      {entry?.date ? (
+                  ) : null}
+                  {entry?.description?.length ? (
+                    <p class="mb-4 text-muted-foreground text-sm leading-relaxed">
+                      {entry.description.filter(Boolean).join(" ")}
+                    </p>
+                  ) : null}
+                  {entry?.tags?.length ? (
+                    <div class="flex flex-wrap gap-2">
+                      {entry.tags.filter(Boolean).map((tag) => (
                         <span
                           class={badgeVariants({
-                            variant: "outline",
+                            variant: "secondary",
                             class:
-                              "font-bold text-[10px] uppercase tracking-wider",
+                              "border-primary/10 bg-primary/5 text-[10px] text-primary",
                           })}
                         >
-                          {entry.date}
+                          {tag}
                         </span>
-                      ) : null}
+                      ))}
                     </div>
-                    {entry?.society ? (
-                      <div class="mb-2 flex items-center gap-2 font-semibold text-primary text-sm">
-                        <Building2Icon class="size-3.5" />
-                        <span>{entry.society}</span>
-                      </div>
-                    ) : null}
-                    {entry?.description?.length ? (
-                      <p class="mb-4 text-muted-foreground text-sm leading-relaxed">
-                        {entry.description.filter(Boolean).join(" ")}
-                      </p>
-                    ) : null}
-                    {entry?.tags?.length ? (
-                      <div class="flex flex-wrap gap-2">
-                        {entry.tags.filter(Boolean).map((tag) => (
-                          <span
-                            class={badgeVariants({
-                              variant: "secondary",
-                              class:
-                                "border-primary/10 bg-primary/5 text-[10px] text-primary",
-                            })}
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
+                  ) : null}
                 </div>
               </div>
-            );
-          })}
-        </div>
-      )}
-    </section>
-  )
-}
+            </div>
+          );
+        })}
+      </div>
+    )
+  }
+</section>

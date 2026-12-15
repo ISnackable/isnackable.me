@@ -1,4 +1,4 @@
-import { serveArchiveRequest } from "@files/lib/files/archive";
+import { serveArchiveRequest } from "@repo/files/server/archive";
 import type { APIRoute } from "astro";
 import { secure } from "@/lib/secure";
 

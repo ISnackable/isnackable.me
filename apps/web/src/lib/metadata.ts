@@ -3,6 +3,7 @@ import type { PageRoute } from "@repo/cms/content/pages";
 import { httpsUrl, resolveSiteSettings } from "@repo/cms/content/site";
 import { contentText } from "@repo/cms/content/text";
 import { getTranslationLinks } from "@repo/cms/content/translations";
+import { contentPath, localizedPath, routes } from "@repo/config/routes";
 import { getPortfolioDictionary } from "@repo/internationalization";
 import {
   defaultLocale,
@@ -11,7 +12,6 @@ import {
   locales,
 } from "@repo/internationalization/locales";
 import { createMetadata, openGraphLocale } from "@repo/seo/metadata";
-import { localizedPath, routes } from "./routes";
 import { siteUrl } from "./site-url";
 
 export type SeoRoute =
@@ -21,6 +21,7 @@ export type SeoRoute =
 const publishedSeo = { perspective: "published", stega: false } as const;
 
 interface SeoContent {
+  cardTitle?: string | null;
   description?: string | null;
   image?: string | null;
   imageAlt?: string | null;
@@ -100,7 +101,6 @@ async function getLegalSeo(
   }
   const { document, locale: contentLocale, slug: contentSlug } = resolved;
   const dictionary = await getPortfolioDictionary(contentLocale);
-  const suffix = `/legal/${encodeURIComponent(contentSlug)}`;
   return {
     title:
       document.seo?.title || document.title || dictionary.web.content.untitled,
@@ -108,7 +108,7 @@ async function getLegalSeo(
     image: document.seo?.image?.asset?.url,
     imageAlt: document.seo?.image?.alt,
     noIndex: document.seo?.noIndex,
-    path: `/${contentLocale}${suffix}`,
+    path: contentPath(contentLocale, "legal", contentSlug),
     locale: contentLocale,
     languages: getTranslationLinks(
       "legal",
@@ -136,12 +136,11 @@ async function getEntrySeo(
   return {
     title:
       document.seo?.title || document.title || dictionary.web.content.untitled,
+    cardTitle: document.title,
     description: document.seo?.description || description,
-    image: document.seo?.image?.asset?.url,
-    imageAlt: document.seo?.image?.alt,
     noIndex: document.seo?.noIndex,
     publishedTime: document.date,
-    path: `/${locale}/${collection}/${encodeURIComponent(slug)}`,
+    path: contentPath(locale, collection, slug),
     languages: getTranslationLinks(
       collection,
       { locale, slug },

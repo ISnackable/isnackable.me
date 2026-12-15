@@ -5,7 +5,7 @@ import {
   clientId,
   filesTokenCache,
   refreshToken,
-} from "./files-token-cache.mjs";
+} from "../../packages/files/__tests__/fixtures/files-token-cache.mjs";
 
 const driveId = "fixture-drive";
 const rootId = "fixture-root";

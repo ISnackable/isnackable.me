@@ -21,14 +21,20 @@ export const authorFragment = `
   xUrl
 `;
 
-export const seoFragment = `
-  "seo": {
+const seoFields = `
     "title": coalesce(seo.title, title, ""),
     "description": coalesce(seo.description, description, summary, ""),
+    "noIndex": seo.noIndex == true
+`;
+
+export const entrySeoFragment = `"seo": { ${seoFields} }`;
+
+export const seoFragment = `
+  "seo": {
+    ${seoFields},
     "image": seo.image {
       ${imageFragment}
-    },
-    "noIndex": seo.noIndex == true
+    }
   }
 `;
 

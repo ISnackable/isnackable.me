@@ -3,7 +3,7 @@ import type { ResumeData } from "@repo/cms";
 import { contentText } from "@repo/cms/content/text";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
-import type { PortfolioDictionary } from "@repo/internationalization";
+import type { Locale, PortfolioDictionary } from "@repo/internationalization";
 import { stegaClean } from "@sanity/client/stega";
 type ResumeCopy = PortfolioDictionary["web"]["resume"];
 import GlobeIcon from "@lucide/astro/icons/globe";
@@ -12,56 +12,23 @@ import LinkIcon from "@lucide/astro/icons/link";
 import MailIcon from "@lucide/astro/icons/mail";
 import MapPinIcon from "@lucide/astro/icons/map-pin";
 import PhoneIcon from "@lucide/astro/icons/phone";
-import Download from "./Download.astro";
+import DownloadIcon from "@lucide/astro/icons/download";
+import { resumeDownload, websiteUrl } from "./links";
 import ResumeSection from "./ResumeSection.astro";
 import SanityImage from "../SanityImage.astro";
 import { resumeSections, type SectionKey } from "./sections";
 
-const MAIN_SECTIONS: SectionKey[] = [
-  "professional",
-  "projects",
-  "publications",
-];
+const MAIN_SECTIONS: SectionKey[] = ["professional", "projects"];
 const SIDEBAR_SECTIONS: SectionKey[] = ["education", "certificates", "skills"];
-
-function socialUrl(
-  key: string,
-  value: string | null | undefined,
-): string | null {
-  const cleaned = value ? stegaClean(value).trim() : "";
-  if (!cleaned) {
-    return null;
-  }
-
-  switch (key) {
-    case "github":
-      return `https://github.com/${cleaned}`;
-    case "linkedin":
-      return `https://linkedin.com/in/${cleaned}`;
-    case "gitlab":
-      return `https://gitlab.com/${cleaned}`;
-    case "orcid":
-      return `https://orcid.org/${cleaned}`;
-    case "researchgate":
-      return `https://researchgate.net/profile/${cleaned}`;
-    case "homepage":
-      return cleaned;
-    default:
-      return null;
-  }
-}
 
 interface Props {
   readonly copy: ResumeCopy;
-  readonly download?: boolean;
-  readonly locale: string;
-  readonly pdfHref: string;
-
-  readonly profile: NonNullable<ResumeData>;
-  readonly retry: string;
+  readonly locale: Locale;
+  readonly profile: ResumeData;
 }
 
-const { copy, download = false, locale, retry, profile, pdfHref } = Astro.props;
+const { copy, locale, profile } = Astro.props;
+const download = resumeDownload(profile.pdf, locale);
 const photo = profile.profilePhoto;
 const authoredName = contentText(profile.displayName);
 const displayName = authoredName || copy.placeholderName;
@@ -77,26 +44,31 @@ const initials =
 
 const tagline = profile.headerQuote?.trim() || null;
 const contact = profile.contact;
-const showPhoto = profile.layout?.showProfilePhoto !== false;
+const showPhoto = profile.showProfilePhoto !== false;
 const email = contact?.email ? stegaClean(contact.email) : null;
 const phone = contact?.phone ? stegaClean(contact.phone) : null;
 const location = contact?.location ? stegaClean(contact.location) : null;
+
+const github = stegaClean(contact?.github)?.trim();
+const linkedin = stegaClean(contact?.linkedin)?.trim();
 
 const socialLinks = [
   {
     key: "homepage",
     icon: GlobeIcon,
-    url: socialUrl("homepage", contact?.homepage),
+    url: websiteUrl(contact?.homepage),
   },
   {
     key: "github",
     icon: Code2Icon,
-    url: socialUrl("github", contact?.github),
+    url: github ? `https://github.com/${encodeURIComponent(github)}` : null,
   },
   {
     key: "linkedin",
     icon: LinkIcon,
-    url: socialUrl("linkedin", contact?.linkedin),
+    url: linkedin
+      ? `https://linkedin.com/in/${encodeURIComponent(linkedin)}`
+      : null,
   },
 ].filter((s) => s.url !== null);
 
@@ -208,36 +180,42 @@ const sidebarSections = orderedSections.filter((s) =>
           </div>
         </div>
 
-        <div class="flex min-w-[160px] flex-col gap-3">
-          <Download
-            automatic={download}
-            href={pdfHref}
-            label={copy.downloadPdf}
-            locale={locale}
-            placeholderName={copy.placeholderName}
-            retry={retry}
-          />
-          {
-            socialLinks.length > 0 ? (
-              <div class="flex justify-center gap-2">
-                {socialLinks.map(({ key, icon: Icon, url }) => (
-                  <a
-                    aria-label={key}
-                    class={cn(
-                      buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                      "rounded-full text-muted-foreground transition-all duration-300 hover:bg-primary/10 hover:text-primary",
-                    )}
-                    href={url ?? undefined}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                  >
-                    <Icon class="size-5" />
-                  </a>
-                ))}
-              </div>
-            ) : null
-          }
-        </div>
+        {
+          (download || socialLinks.length > 0) && (
+            <div class="flex min-w-[160px] flex-col gap-3">
+              {download && (
+                <a
+                  id="download-resume"
+                  href={download.href}
+                  download={download.name}
+                  rel="nofollow"
+                  class={buttonVariants({ size: "sm", class: "w-full gap-2" })}
+                >
+                  <DownloadIcon class="size-4" />
+                  {copy.downloadPdf}
+                </a>
+              )}
+              {socialLinks.length > 0 ? (
+                <div class="flex justify-center gap-2">
+                  {socialLinks.map(({ key, icon: Icon, url }) => (
+                    <a
+                      aria-label={key}
+                      class={cn(
+                        buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                        "rounded-full text-muted-foreground transition-all duration-300 hover:bg-primary/10 hover:text-primary",
+                      )}
+                      href={url ?? undefined}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      <Icon class="size-5" />
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          )
+        }
       </div>
     </div>
 

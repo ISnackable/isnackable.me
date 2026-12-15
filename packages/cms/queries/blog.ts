@@ -3,8 +3,8 @@ import { articleTextProjection } from "../modules/query";
 import { contentFragment } from "./content";
 import {
   authorFragment,
+  entrySeoFragment,
   imageFragment,
-  seoFragment,
   translationFragment,
 } from "./fragments";
 
@@ -48,7 +48,7 @@ export const POST_QUERY = defineQuery(`
     "commentsEnabled": commentsEnabled != false,
     ${contentFragment},
     ${translationFragment},
-    ${seoFragment}
+    ${entrySeoFragment}
   }
 `);
 
