@@ -118,6 +118,7 @@ at build time so cached server islands survive deployments.
 
 ```sh
 pnpm check
+pnpm security:check
 pnpm typecheck
 pnpm test
 pnpm build
@@ -129,6 +130,12 @@ pnpm --filter web start
 [Landmines](https://github.com/interfere-inc/landmines) rules via Oxlint.
 Oxlint's built-in correctness checks are off to avoid duplicating Biome.
 The Landmines correctness rules remain enabled.
+
+`pnpm security:check` checks the full lockfile against npm advisories and
+fails at moderate severity or higher. Keep the 24-hour release delay when
+updating dependencies. Review the [workspace overrides](../pnpm-workspace.yaml)
+after Sanity CLI and SVGO updates. Remove a pin when the upstream package
+resolves a fixed release and the audit, type generation and build still pass.
 
 Run `pnpm fix` for Biome fixes.
 Run `pnpm format:astro` for Astro components.
@@ -188,12 +195,12 @@ pnpm test:browser
 
 ## Project skills
 
-After installing dependencies, use the [skills CLI](https://github.com/vercel-labs/skills)
-to restore the pinned project skills locally. Review upstream instructions
+Restore project skills with the workspace [skills CLI](https://github.com/vercel-labs/skills)
+to use the audited version of its archive library. Review upstream instructions
 before using them. The installed skill directories remain outside Git.
 
 ```sh
-pnpm dlx skills@1.9.0 install --agent codex --frozen-lockfile
+pnpm exec skills install --agent codex --frozen-lockfile
 ```
 
 Use the Sanity toolkit for schemas, Portable Text and previews, Cloudflare's
