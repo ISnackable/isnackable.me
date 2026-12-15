@@ -1754,10 +1754,40 @@ export function createLanyardRenderer(
     sim.calm = 0;
   };
 
+  // compileAsync only covers shaders. Keep the static preview until the GPU
+  // finishes drawing the first real frame, even when reduced motion skips the fade.
+  const waitForFirstFrame = async (isCurrent: () => boolean) => {
+    const gl = renderer.getContext();
+    if (!(gl instanceof WebGL2RenderingContext)) {
+      return;
+    }
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!fence) {
+      throw new Error("Badge frame synchronization failed");
+    }
+    try {
+      gl.flush();
+      while (isCurrent()) {
+        // biome-ignore lint/performance/noAwaitInLoops: Check one fence on successive frames without blocking the worker.
+        await new Promise<number>(scheduleFrame);
+        const status = gl.clientWaitSync(fence, 0, 0);
+        if (status === gl.WAIT_FAILED) {
+          throw new Error("Badge frame unavailable");
+        }
+        if (status !== gl.TIMEOUT_EXPIRED) {
+          return;
+        }
+      }
+    } finally {
+      gl.deleteSync(fence);
+    }
+  };
+
   const prepare = async () => {
     const current = ++preparation;
+    const isCurrent = () => alive && current === preparation;
     const portraitLoaded = await avatarTask;
-    if (!alive || current !== preparation) {
+    if (!isCurrent()) {
       return;
     }
     if (!portraitLoaded) {
@@ -1766,7 +1796,7 @@ export function createLanyardRenderer(
     // Never reveal a half-painted badge, including when a theme/configuration
     // update arrives during asynchronous material compilation.
     await renderer.compileAsync(scene, camera);
-    if (!alive || current !== preparation) {
+    if (!isCurrent()) {
       return;
     }
     if (!released || settingsRef.current.reducedMotion) {
@@ -1779,6 +1809,12 @@ export function createLanyardRenderer(
       renderReduced();
     } else {
       render();
+    }
+    if (!released) {
+      await waitForFirstFrame(isCurrent);
+      if (!isCurrent()) {
+        return;
+      }
     }
     emit({ type: "ready", revision });
     if (released && !settingsRef.current.reducedMotion) {

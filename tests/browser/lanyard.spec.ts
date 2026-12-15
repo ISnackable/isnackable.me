@@ -1057,7 +1057,7 @@ test("a hidden page keeps the prepared badge held until it becomes visible", asy
   expect(pose.released).toBeCloseTo(pose.ready, 8);
 });
 
-test("readiness waits for the portrait, and a failed portrait leaves the static preview", async ({
+test("the first live frame waits for the portrait", async ({
   page,
   isMobile,
 }) => {
@@ -1076,14 +1076,26 @@ test("readiness waits for the portrait, and a failed portrait leaves the static 
     "live",
     { timeout: 15_000 }
   );
+  // The first live frame must include the portrait, without waiting for a repaint.
   expect(
     (await renderedCard(page.locator(".lanyard-wrapper canvas"))).avatar
   ).toEqual([255, 0, 0]);
+});
+
+test("a failed portrait keeps the static preview", async ({
+  page,
+  isMobile,
+}) => {
+  const portrait = "https://lanyard.test/portrait.png";
+  const failed = page
+    .context()
+    .waitForEvent("response", (response) => response.url() === portrait);
   await mountFixture(page, isMobile, {
     withPreview: true,
-    initialPortrait: "https://lanyard.test/portrait.png",
+    initialPortrait: portrait,
     portraitError: true,
   });
+  expect((await failed).status()).toBe(500);
   await expect(page.locator(".lanyard-wrapper")).toHaveAttribute(
     "data-state",
     "static"
