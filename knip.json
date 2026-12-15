@@ -28,6 +28,9 @@
     "packages/cms/functions/*": {
       "project": ["**/*.ts"]
     },
+    "packages/design-system": {
+      "project": ["**/*.{ts,tsx,css}"]
+    },
     "packages/files": {
       "entry": ["scripts/**/*.{ts,mjs}"],
       "project": ["**/*.{ts,tsx,mts,mjs}"]

@@ -24,6 +24,7 @@ export default getViteConfig(
   },
   {
     configFile: false,
+    root: import.meta.dirname,
     image: { service: sanityImageService(), domains: ["cdn.sanity.io"] },
     integrations: [
       sanity({
