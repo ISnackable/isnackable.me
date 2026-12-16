@@ -26,6 +26,9 @@ const ORIGINAL_TEXT = /Alex.*Access Profile/;
 const UPDATED_TEXT = /Updated identity.*Updated back/;
 
 test.beforeAll(async ({ browser }) => {
+  // This hook builds three bundles and captures 16 WebGL previews in software.
+  // Keep setup time separate from the interaction and frame timing assertions.
+  test.setTimeout(120_000);
   fixtureDirectory = await mkdtemp(path.join(tmpdir(), "lanyard-browser-"));
   const options: Options = {
     config: false,
