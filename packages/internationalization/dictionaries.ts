@@ -5,7 +5,6 @@ type Messages = typeof en;
 export type PortfolioDictionary = Pick<Messages, "common" | "web">;
 export type FilesDictionary = Pick<Messages, "common" | "files">;
 export type FilesMessages = Messages["files"];
-export type CommonMessages = Messages["common"];
 
 // Static imports make missing keys in any locale a type error rather than a
 // runtime English fallback hidden behind an untyped dynamic import.
