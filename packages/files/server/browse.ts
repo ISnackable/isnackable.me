@@ -114,7 +114,13 @@ async function readFirstPage(
       waitUntil(
         refreshSnapshot(redis, key, cached.freshUntil, () =>
           readBrowsePage(drive, path, null, AbortSignal.timeout(10_000))
-        ).catch(() => undefined)
+        ).catch(() => {
+          console.warn({
+            operation: "files.browse.refresh",
+            outcome: "failed",
+            durationMs: Date.now() - now,
+          });
+        })
       );
     }
     return cached.page;

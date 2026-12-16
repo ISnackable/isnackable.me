@@ -471,7 +471,7 @@ test("selected files and nested folder ZIPs download through the browser", async
     name: "Download folder as ZIP",
   });
   await expect(downloadFolder).toHaveAccessibleDescription(
-    "Up to 5,000 items and 500 MB total"
+    "Up to 800 items and 500 MB total"
   );
   const pendingFolder = page.waitForEvent("download");
   await downloadFolder.click();

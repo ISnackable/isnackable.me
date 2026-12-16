@@ -62,10 +62,18 @@ Microsoft requires a new sign-in.
 ## Verify public access
 
 Check a nested folder, a file preview, a direct download link, a range request
-and a nested ZIP. Large archives can reach your
-[Worker's subrequest limits](https://developers.cloudflare.com/workers/platform/limits/)
-because the Worker checks each file's location and streams its contents from
-OneDrive. Use the deployed plan's limits when testing representative folders.
+and a nested ZIP. Test representative archives on Workers Paid. The Free plan's
+[50 subrequests](https://developers.cloudflare.com/workers/platform/limits/#subrequests)
+are insufficient for large folders.
+
+ZIPs allow up to 800 items including folders, 500 MB of file content and
+200 selected paths. Before streaming, the Worker budgets up to 9,000 of the
+10,000 default Paid subrequests. Each selected path or folder page reserves
+three Graph requests including retries. Each file reserves ten requests for
+path verification, a possible download URL lookup and up to four content
+requests. The remaining allowance covers Redis, token renewals and Arcjet.
+Unusually fragmented listings can exceed the budget even below 800 items.
+The Worker returns HTTP 413 before sending ZIP headers in that case.
 
 The first page of each verified listing stays fresh in Redis for 15 seconds.
 For the next 15 seconds visitors receive the cached listing while a background

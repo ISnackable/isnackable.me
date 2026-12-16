@@ -152,6 +152,8 @@ export async function openPublishedDrive(): Promise<PublishedDrive> {
   const { connectionId, contentHost, driveId, rootId, rootPath } = record;
   let accessToken = record.accessToken;
   let refreshInFlight: Promise<string> | undefined;
+  // Bound Redis and OAuth requests even if Graph repeatedly rejects new tokens.
+  let remainingRefreshes = 2;
   return {
     accessToken: () => accessToken,
     connectionId,
@@ -161,11 +163,14 @@ export async function openPublishedDrive(): Promise<PublishedDrive> {
       if (accessToken !== rejectedToken) {
         return Promise.resolve(accessToken);
       }
-      refreshInFlight ??= acquireConnection(
-        settings,
-        connectionId,
-        rejectedToken
-      )
+      if (refreshInFlight) {
+        return refreshInFlight;
+      }
+      if (remainingRefreshes === 0) {
+        throw new FilesError("unavailable");
+      }
+      remainingRefreshes -= 1;
+      refreshInFlight = acquireConnection(settings, connectionId, rejectedToken)
         .then(({ accessToken: renewedToken }) => {
           accessToken = renewedToken;
           return renewedToken;

@@ -15,14 +15,28 @@ import {
 } from "./access";
 import { openPublishedDrive, type PublishedDrive } from "./connection";
 import { fetchFile } from "./content";
+import { contentRequestLimit, graphRequestLimit } from "./graph";
 import { attachment, jsonError, noStore, readArchivePaths } from "./http";
+
+// Leave 1,000 of the 10,000 Workers Paid subrequests for Redis, OAuth and Arcjet.
+const archiveRequestBudget = 9000;
+// Recheck the path, allow a missing download URL, then follow approved redirects.
+const fileRequestCost = 2 * graphRequestLimit + contentRequestLimit;
 
 interface ArchivePlan {
   readonly drive: PublishedDrive;
   readonly entries: Map<string, PublishedEntry>;
   remainingBytes: number;
   remainingPages: number;
+  remainingRequests: number;
   readonly signal: AbortSignal;
+}
+
+function reserveRequests(plan: ArchivePlan, count: number) {
+  if (plan.remainingRequests < count) {
+    throw new FilesError("archive-limit");
+  }
+  plan.remainingRequests -= count;
 }
 
 function sharedParent(roots: readonly PublishedEntry[]) {
@@ -88,6 +102,7 @@ async function planArchiveEntry(allowed: PublishedEntry, plan: ArchivePlan) {
   }
   entries.set(key, allowed);
   if (isPublishedFile(allowed)) {
+    reserveRequests(plan, fileRequestCost);
     plan.remainingBytes -= entry.size ?? 0;
     if (plan.remainingBytes < 0) {
       throw new FilesError("archive-limit");
@@ -102,6 +117,7 @@ async function planArchiveEntry(allowed: PublishedEntry, plan: ArchivePlan) {
       throw new FilesError("archive-limit");
     }
     plan.remainingPages -= 1;
+    reserveRequests(plan, graphRequestLimit);
     // biome-ignore lint/performance/noAwaitInLoops: Graph returns the next page URL with each page.
     const page = await listFolderEntries(
       drive,
@@ -161,9 +177,18 @@ async function archiveResponse(
 ) {
   signal.throwIfAborted();
   const drive = await openPublishedDrive();
+  const plan: ArchivePlan = {
+    drive,
+    entries: new Map(),
+    remainingBytes: archiveByteLimit,
+    remainingPages: archiveEntryLimit,
+    remainingRequests: archiveRequestBudget,
+    signal,
+  };
   const roots: PublishedEntry[] = [];
   for (const path of paths) {
     signal.throwIfAborted();
+    reserveRequests(plan, graphRequestLimit);
     // biome-ignore lint/performance/noAwaitInLoops: Bound Graph concurrency for user-selected paths.
     roots.push(await resolveEntry(drive, path, { signal }));
   }
@@ -173,13 +198,6 @@ async function archiveResponse(
       ? roots[0].entry.name
       : base.at(-1);
   // Check traversal and known file sizes before returning attachment headers.
-  const plan = {
-    drive,
-    entries: new Map<string, PublishedEntry>(),
-    remainingBytes: archiveByteLimit,
-    remainingPages: archiveEntryLimit,
-    signal,
-  };
   for (const root of roots) {
     // biome-ignore lint/performance/noAwaitInLoops: Share one work limit across all roots.
     await planArchiveEntry(root, plan);

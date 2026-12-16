@@ -53,6 +53,32 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["packages/files/{ui,contracts}/**/*.{ts,tsx}"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/server/**",
+                      "@repo/storage/**",
+                      "@repo/files/scripts/**"
+                    ],
+                    "message": "Files UI and contracts must remain browser-safe. Access server data through the Files API."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "files": {
     "includes": [
       "**/*",

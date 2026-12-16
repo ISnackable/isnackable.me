@@ -1,6 +1,11 @@
 import { createCipheriv, createHmac, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
+  createRedisFixture,
+  redisHost,
+  redisToken,
+} from "../../packages/files/__tests__/fixtures/files-redis.mjs";
+import {
   accessToken,
   clientId,
   filesTokenCache,
@@ -12,8 +17,7 @@ const rootId = "fixture-root";
 const driveRoot = "drive-root";
 const graph = "https://graph.microsoft.com";
 const contentHost = "files-fixture.example.test";
-const redisHost = "redis-fixture.example.test";
-const redisToken = "fixture-only-redis-token";
+
 const secret = "fixture-only-signing-secret-000000";
 const rootPath = ["Public"];
 const downloadSuffix = "/content";
@@ -251,72 +255,7 @@ function fixtureRedis() {
   return new Map([[`files:onedrive:v3:${key("redis").digest("hex")}`, sealed]]);
 }
 
-const values = fixtureRedis();
-const expirations = new Map();
-
-function redisValue(key) {
-  const expiresAt = expirations.get(key);
-  if (expiresAt !== undefined && expiresAt <= Date.now()) {
-    expirations.delete(key);
-    values.delete(key);
-  }
-  return values.get(key) ?? null;
-}
-
-function setRedisValue(key, value, seconds) {
-  values.set(key, value);
-  if (seconds === undefined) {
-    expirations.delete(key);
-  } else {
-    expirations.set(key, Date.now() + Number(seconds) * 1000);
-  }
-}
-
-function redisCommand([command, ...args]) {
-  switch (command.toLowerCase()) {
-    case "ping":
-      return "PONG";
-    case "get":
-      return redisValue(args[0]);
-    case "set": {
-      const [key, value, ...options] = args;
-      if (options.includes("nx") && redisValue(key) !== null) {
-        return null;
-      }
-      const expiry = options.indexOf("ex");
-      setRedisValue(key, value, expiry < 0 ? undefined : options[expiry + 1]);
-      return "OK";
-    }
-    case "eval": {
-      const [, , key, previous, replacement, seconds] = args;
-      const current = redisValue(key);
-      if (seconds === undefined && current !== previous) {
-        return 0;
-      }
-      if (
-        seconds !== undefined &&
-        current !== null &&
-        JSON.parse(current).freshUntil !== Number(previous)
-      ) {
-        return 0;
-      }
-      setRedisValue(key, replacement, seconds);
-      return 1;
-    }
-    default:
-      throw new Error(`Unexpected fixture Redis command: ${command}`);
-  }
-}
-
-function redisResponse(command, headers) {
-  const result = redisCommand(command);
-  return {
-    result:
-      typeof result === "string" && headers.get("upstash-encoding") === "base64"
-        ? Buffer.from(result).toString("base64")
-        : result,
-  };
-}
+const redis = createRedisFixture(fixtureRedis());
 
 async function handleOwnerSignIn(request) {
   const form = new URLSearchParams(await request.text());
@@ -349,15 +288,7 @@ export async function filesFetch(request) {
     return handleContent(url, headers);
   }
   if (url.hostname === redisHost) {
-    if (headers.get("authorization") !== `Bearer ${redisToken}`) {
-      return Response.json({ error: "Invalid Redis token" }, { status: 401 });
-    }
-    const body = await request.json();
-    return Response.json(
-      url.pathname.endsWith("/pipeline")
-        ? body.map((command) => redisResponse(command, headers))
-        : redisResponse(body, headers)
-    );
+    return await redis.handle(request);
   }
   return new Response("No fixture for this host", { status: 502 });
 }
