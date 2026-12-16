@@ -26,30 +26,30 @@ jobs:
       SANITY_CLI_NO_TELEMETRY: "1"
       WRANGLER_SEND_METRICS: "false"
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      # The repository's Actions allowlist requires these exact major tags.
+      - uses: actions/checkout@v3
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - uses: actions/setup-node@v3
         with:
           node-version: 24
-          cache: pnpm
+      - run: npm install --global pnpm@12.21.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm security:check
       - run: pnpm check
       - run: pnpm check:astro
-      - run: pnpm typecheck
-      - run: pnpm test
-      - name: Verify generated Sanity types
-        run: |
-          pnpm --filter @repo/cms typegen
-          git diff --exit-code -- packages/cms/sanity.types.ts
       - name: Check public project configuration
         run: |
           if [ -z "$PUBLIC_SANITY_PROJECT_ID" ]; then
             echo "::error::Set the PUBLIC_SANITY_PROJECT_ID repository variable for the public production dataset."
             exit 1
           fi
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Verify generated Sanity types
+        run: |
+          pnpm --filter @repo/cms typegen
+          git diff --exit-code -- packages/cms/sanity.types.ts
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build:browser
       - run: pnpm --filter web exec wrangler deploy --dry-run

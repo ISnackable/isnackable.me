@@ -218,6 +218,10 @@ OneDrive credentials or production secrets are required. It checks the frozen
 install, security advisories, lints, formatting, types, unit tests, schema drift,
 Worker build, Wrangler dry run and Playwright with and without Giscus configured.
 
+The repository allowlist permits `actions/checkout@v3` and `actions/setup-node@v3`.
+CI installs the same pnpm release as local development through npm. When the
+allowlist permits current releases, pin both actions to reviewed commit SHAs.
+
 ## Deploy to Cloudflare Workers
 
 1. Configure the production build settings above. Add the HTTPS origin with
