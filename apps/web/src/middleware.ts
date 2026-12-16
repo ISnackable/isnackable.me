@@ -13,8 +13,10 @@ import {
   publicContentBots,
 } from "@repo/security/bots";
 import { nosecone, noseconeOptions } from "@repo/security/proxy";
+import { readerPolicy } from "@repo/security/reader";
 import { secure } from "@/lib/secure";
-import { cacheReaderResponse } from "@/server/reader-cache";
+import { cacheReaderResponse, readerPages } from "@/server/reader-cache";
+import { getReaderLayout } from "@/server/reader-layout";
 
 const securityHeaders = nosecone(noseconeOptions);
 const trailingSlash = /\/+$/;
@@ -106,12 +108,23 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return withSanity(cookies, async () => {
       context.locals.locale = locale;
       context.locals.draft = isDraftMode();
+      // Start shared reads alongside route data. Layout awaits them before streaming.
+      if (read && readerPages.has(routePattern)) {
+        context.locals.readerLayout = getReaderLayout(locale);
+      }
       context.locals.dictionary = await getPortfolioDictionary(locale);
       return next();
     });
   }
 
   const response = (await protect()) ?? (await route());
+  if (
+    readerPages.has(routePattern) &&
+    !context.locals.draft &&
+    response.headers.get("Content-Type")?.startsWith("text/html")
+  ) {
+    response.headers.set("Content-Security-Policy-Report-Only", readerPolicy);
+  }
   cacheReaderResponse(context, response);
   headers.forEach((value, key) => {
     if (!response.headers.has(key)) {

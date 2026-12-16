@@ -17,7 +17,7 @@ export interface GiscusConfig {
   repoId: string;
 }
 
-/** An optional integration: incomplete configuration never loads a third party. */
+/** Omit comments when the Worker lacks a complete Giscus configuration. */
 export function getGiscusConfig(env: GiscusEnvironment): GiscusConfig | null {
   const repo = env.GISCUS_REPO?.trim();
   const repoId = env.GISCUS_REPO_ID?.trim();

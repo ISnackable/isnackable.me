@@ -31,7 +31,6 @@ const modules = Object.fromEntries(
 );
 const bindings = {
   ...filesBindings,
-  PUBLIC_WEB_URL: webOrigin,
   SANITY_API_READ_TOKEN: previewToken,
   ...Object.fromEntries(
     Object.entries(process.env).filter(([key]) => key.startsWith("GISCUS_"))
@@ -54,6 +53,22 @@ function outbound(request) {
   return hostname.endsWith(".sanity.io")
     ? sanityFetch(request)
     : filesFetch(request);
+}
+
+function draftResult(query, param) {
+  if (query?.includes('_type == "project"') && query.includes('"total":')) {
+    return { items: [], total: 0 };
+  }
+  if (param("route") === "projects") {
+    return {
+      _type: "page",
+      _id: "projects",
+      route: "projects",
+      language: "en",
+      title: draftTitle,
+    };
+  }
+  return param("locale") ? [] : null;
 }
 
 async function sanityFetch(request) {
@@ -109,19 +124,7 @@ async function sanityFetch(request) {
   }
 
   if (isFixtureDraft) {
-    const result =
-      param("route") === "projects"
-        ? {
-            _type: "page",
-            _id: "projects",
-            route: "projects",
-            language: "en",
-            title: draftTitle,
-          }
-        : param("locale")
-          ? []
-          : null;
-    return Response.json({ ms: 1, result });
+    return Response.json({ ms: 1, result: draftResult(query, param) });
   }
   const headers = new Headers(request.headers);
   if (!process.env.SANITY_API_READ_TOKEN) {

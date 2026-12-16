@@ -11,6 +11,7 @@ import {
   collectionEditorOptions,
   hiddenAllFieldsGroup,
 } from "../shared/editorial";
+import { validateLocalizedIdentity } from "../utils/identity";
 
 /**
  * Resume content type. Uses document-level internationalization — one resume
@@ -170,6 +171,8 @@ export const resume = defineType({
   title: "Resume",
   type: "document",
   icon: DocumentPdfIcon,
+  validation: (rule) =>
+    rule.custom((_value, context) => validateLocalizedIdentity(context)),
   groups: [
     { name: "profile", title: "Profile", icon: UserIcon, default: true },
     { name: "content", title: "Experience & projects", icon: CodeIcon },

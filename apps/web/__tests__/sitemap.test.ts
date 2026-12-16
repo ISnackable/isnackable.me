@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { pageRoutes } from "@repo/cms/content/pages";
+import { RESUME_QUERY } from "@repo/cms/queries/resume";
+import { locales } from "@repo/internationalization/locales";
 import { evaluate, parse } from "groq-js";
 import { beforeEach, expect, test, vi } from "vitest";
 import { GET } from "../src/pages/sitemap.xml";
@@ -42,8 +44,10 @@ test("an empty CMS retains static routes without inventing modification dates", 
       "https://example.com/en",
       "https://example.com/en/blog",
       "https://example.com/en/projects",
-      "https://example.com/en/resume",
     ])
+  );
+  expect(entries.map((entry) => entry.url)).not.toContain(
+    "https://example.com/en/resume"
   );
   expect(entries.every((entry) => entry.lastModified === undefined)).toBe(true);
   expect(cachedSanity).toHaveBeenCalledWith(
@@ -107,12 +111,58 @@ test("hidden detail documents stay excluded while published translations and leg
   expect(urls).not.toContain("https://example.com/ja/legal/privacy");
 });
 
-test("a CMS failure falls back to static routes without issuing competing queries", async () => {
+test("a failed CMS read returns a retryable response without a partial sitemap", async () => {
   cachedSanity.mockRejectedValueOnce(new Error("CMS unavailable"));
-  expect((await createSitemap()).map((entry) => entry.url)).toContain(
-    "https://example.com/en"
-  );
+  const response = await GET();
+  expect(response.status).toBe(503);
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  expect(response.headers.get("Retry-After")).toBe("60");
+  expect(await response.text()).not.toContain("<urlset");
   expect(cachedSanity).toHaveBeenCalledTimes(1);
+});
+
+test("résumé detail and sitemap choose the same complete profile once per locale", async () => {
+  const profile = {
+    _type: "resume",
+    _createdAt: "2026-02-01T00:00:00Z",
+    language: "ja",
+    firstName: "Sample",
+    lastName: "Author",
+  };
+  const _updatedAt = "2026-07-01T00:00:00Z";
+  dataset = [
+    { ...profile, _id: "a", lastName: "" },
+    { ...profile, _id: "d", _createdAt: "2026-04-01T00:00:00Z" },
+    { ...profile, _id: "c" },
+    { ...profile, _id: "b", _updatedAt },
+    { ...profile, _id: "missing", language: "en", firstName: null },
+    { ...profile, _id: "unsupported", language: "fr" },
+  ];
+  const matches = (await createSitemap()).filter((entry) =>
+    entry.url?.endsWith("/resume")
+  );
+  expect(matches).toEqual([
+    {
+      url: "https://example.com/ja/resume",
+      lastModified: new Date(_updatedAt),
+    },
+  ]);
+  const query = parse(RESUME_QUERY);
+  const select = async (locale: string) =>
+    (await evaluate(query, { dataset, params: { locale } })).get();
+  expect(await select("ja")).toMatchObject({ _id: "b" });
+  expect(await select("en")).toBeNull();
+});
+
+test("reserved route segments stay out of the sitemap", async () => {
+  dataset = [
+    { _type: "post", language: "en", slug: { current: "opengraph-image" } },
+    { _type: "project", language: "en", slug: { current: "opengraph-image" } },
+    { _type: "legalPage", language: "en", slug: { current: "." } },
+    { _type: "legalPage", language: "ja", slug: { current: ".." } },
+  ];
+  const entries = await createSitemap();
+  expect(entries).toHaveLength(locales.length * pageRoutes.length);
 });
 
 test("legacy duplicate pages use the same earliest document as public metadata", async () => {

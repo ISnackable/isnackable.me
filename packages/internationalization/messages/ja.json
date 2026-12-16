@@ -136,6 +136,13 @@
       "contributionsUnavailable": "GitHubのコントリビューションを一時的に表示できません。",
       "contributionsLabel": "GitHubのコントリビューション"
     },
+    "pagination": {
+      "projects": "プロジェクトのページ",
+      "blog": "記事のページ",
+      "previous": "前へ",
+      "next": "次へ",
+      "page": "{pages} ページ中 {page} ページ"
+    },
     "blog": {
       "meta": {
         "title": "ブログ"
@@ -149,11 +156,8 @@
         "results": "{count} 件の記事",
         "noResults": "一致する記事がありません",
         "noResultsBody": "別のキーワードを試すか、トピックの絞り込みを解除してください。",
-        "pagination": "記事のページ",
-        "previous": "前へ",
-        "next": "次へ",
-        "page": "{pages} ページ中 {page} ページ",
-        "comments": "コメント"
+        "comments": "コメント",
+        "githubDiscussions": "GitHub でディスカッションを見る"
       }
     },
     "projects": {

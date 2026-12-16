@@ -1,11 +1,15 @@
 import { defineQuery } from "groq";
 
+/** Profile eligibility is shared by routes, alternates, social cards and the sitemap. */
+export const resumeFilter = `_type == "resume" && defined(language) &&
+    defined(firstName) && firstName != "" && defined(lastName) && lastName != ""`;
+
 export const RESUME_LANGUAGES_QUERY = defineQuery(`
-  *[_type == "resume" && defined(firstName) && firstName != "" && defined(lastName) && lastName != ""]{language}
+  *[${resumeFilter}]{language}
 `);
 
 export const RESUME_QUERY = defineQuery(`
-  *[_type == "resume" && language == $locale][0]{
+  *[${resumeFilter} && language == $locale] | order(_createdAt asc, _id asc)[0]{
     _id,
     firstName,
     lastName,

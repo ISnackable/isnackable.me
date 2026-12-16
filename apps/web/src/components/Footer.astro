@@ -2,27 +2,20 @@
 import { contentPath } from "@repo/config/routes";
 import GitHubLogoIcon from "./GitHub.svg";
 import LinkedInLogoIcon from "./LinkedIn.svg";
-import { legal, settings } from "@repo/cms";
-import { resolveSiteSettings } from "@repo/cms/content/site";
+import type { getReaderLayout } from "@/server/reader-layout";
 import { contentText } from "@repo/cms/content/text";
 import { siteConfig } from "@repo/config/site";
 import SiteLogo from "./SiteLogo.svg";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import type { PortfolioDictionary } from "@repo/internationalization";
-import { defaultLocale } from "@repo/internationalization/locales";
 
-interface Props {
+interface Props extends Awaited<ReturnType<typeof getReaderLayout>> {
   dictionary: PortfolioDictionary;
   locale: string;
 }
 
-const { locale, dictionary } = Astro.props;
-
-const [localizedLegalPages, document] = await Promise.all([
-  legal.getPostsMeta(locale).catch(() => null),
-  settings.get(),
-]);
-const site = resolveSiteSettings(document);
+const { locale, dictionary, site, legal } = Astro.props;
+const { language: legalLocale, pages: legalPages } = legal;
 const socialLinks = [
   {
     href: site.social.linkedin,
@@ -34,12 +27,6 @@ const socialLinks = [
 
 const { navigation } = dictionary.common;
 const { footer } = dictionary.web;
-// Try the default language only after a successful, empty localized read.
-const legalLocale = localizedLegalPages?.length === 0 ? defaultLocale : locale;
-const legalPages =
-  legalLocale === locale
-    ? (localizedLegalPages ?? [])
-    : await legal.getPostsMeta(legalLocale).catch(() => []);
 const [firstLegalPage] = legalPages;
 const navLinks = [
   { href: `/${locale}`, label: navigation.home },

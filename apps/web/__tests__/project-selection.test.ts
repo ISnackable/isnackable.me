@@ -1,4 +1,5 @@
 import { PROJECTS_META_QUERY } from "@repo/cms/queries";
+import { PROJECTS_INDEX_QUERY } from "@repo/cms/queries/projects";
 import { evaluate, parse } from "groq-js";
 import { expect, test } from "vitest";
 
@@ -45,5 +46,25 @@ test("older featured projects survive the homepage limit alongside legacy record
   expect(result.map((project: { _id: string }) => project._id)).toEqual([
     "featured",
     "recent-3",
+  ]);
+});
+
+test("the projects directory includes older projects beyond 50 and excludes hidden entries", async () => {
+  const dataset = Array.from({ length: 52 }, (_, index) => ({
+    _id: `project-${String(index).padStart(2, "0")}`,
+    _type: "project",
+    slug: { current: `project-${index}` },
+    language: "en",
+    seo: { noIndex: index === 0 },
+  }));
+  const params = { locale: "en", start: 48, end: 60 };
+  const result = await (
+    await evaluate(parse(PROJECTS_INDEX_QUERY, { params }), { dataset, params })
+  ).get();
+  expect(result.total).toBe(51);
+  expect(result.items.map((item: { _id: string }) => item._id)).toEqual([
+    "project-49",
+    "project-50",
+    "project-51",
   ]);
 });

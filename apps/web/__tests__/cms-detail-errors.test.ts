@@ -20,7 +20,11 @@ async function emptyDataset(query: string, params: Record<string, unknown>) {
 test.each([
   { name: "blog post", get: () => blog.getPost("entry", "en"), empty: null },
   { name: "project", get: () => projects.getPost("entry", "en"), empty: null },
-  { name: "legal page", get: () => legal.getPost("entry", "en"), empty: null },
+  {
+    name: "localized legal page",
+    get: () => legal.getPost("entry", "ja"),
+    empty: null,
+  },
   { name: "résumé", get: () => resume.get("en"), empty: null },
   { name: "homepage", get: () => pages.get("home", "en"), empty: null },
   {
@@ -30,12 +34,13 @@ test.each([
   },
   { name: "recent posts", get: () => blog.getLatestPosts("en", 3), empty: [] },
   { name: "project list", get: () => projects.getMeta("en", 50), empty: [] },
-  { name: "legal index", get: () => legal.getPostsMeta("ja"), empty: [] },
 ])(
   "$name distinguishes an empty dataset from a failed read",
   async ({ get, empty }) => {
+    fetch.mockClear();
     fetch.mockImplementationOnce(emptyDataset);
     await expect(get()).resolves.toEqual(empty);
+    expect(fetch).toHaveBeenCalledTimes(1);
 
     const timeout = new Error("CMS timeout");
     fetch.mockRejectedValueOnce(timeout);

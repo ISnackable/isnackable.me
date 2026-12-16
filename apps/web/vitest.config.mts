@@ -1,6 +1,8 @@
 /// <reference types="vitest/config" />
+
 import path from "node:path";
 import react from "@astrojs/react";
+import { apiVersion } from "@repo/cms/api-version.ts";
 import sanity, { sanityImageService } from "@sanity/astro";
 import { getViteConfig } from "astro/config";
 
@@ -31,7 +33,7 @@ export default getViteConfig(
         projectId: "example",
         dataset: "production",
         useCdn: true,
-        apiVersion: "2026-06-21",
+        apiVersion,
       }),
       react(),
     ],

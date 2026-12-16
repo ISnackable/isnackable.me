@@ -1,3 +1,4 @@
+import { apiVersion } from "@repo/cms/api-version";
 import { urlFor } from "@repo/cms/content/images";
 import type { HeroSectionContent } from "@repo/cms/content/pages";
 import { httpsUrl } from "@repo/cms/content/site";
@@ -21,7 +22,7 @@ export async function previewInputs(
   const client = createClient({
     projectId: process.env.PUBLIC_SANITY_PROJECT_ID ?? "",
     dataset: process.env.PUBLIC_SANITY_DATASET ?? "production",
-    apiVersion: "2026-06-21",
+    apiVersion,
     perspective: "published",
     useCdn: false,
     stega: false,

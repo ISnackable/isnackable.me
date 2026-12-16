@@ -1,34 +1,31 @@
 ---
-import type { BlogFilters } from "@repo/cms/data/blog";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
 import type { PortfolioDictionary } from "@repo/internationalization";
 import ChevronLeftIcon from "@lucide/astro/icons/chevron-left";
 import ChevronRightIcon from "@lucide/astro/icons/chevron-right";
-import { blogHref } from "@/lib/blog-discovery";
+import { collectionHref, type CollectionRoute } from "@/lib/pagination";
 
 interface Props {
-  copy: PortfolioDictionary["web"]["blog"]["discovery"];
-  filters: BlogFilters;
+  copy: PortfolioDictionary["web"]["pagination"];
+  route: CollectionRoute & { page: number };
   locale: string;
   pageCount: number;
 }
-const { copy, filters, locale, pageCount } = Astro.props;
-
-const hidden = Boolean(pageCount <= 1);
+const { copy, route, locale, pageCount } = Astro.props;
 ---
 
 {
-  !hidden && (
-    <nav aria-label={copy.pagination}>
+  pageCount > 1 && (
+    <nav aria-label={copy[route.kind]}>
       <ul class="flex w-full items-center flex-wrap justify-between gap-2">
         <li>
-          {filters.page > 1 ? (
+          {route.page > 1 ? (
             <a
               class={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}
-              href={blogHref(locale, {
-                ...filters,
-                page: filters.page - 1,
+              href={collectionHref(locale, {
+                ...route,
+                page: route.page - 1,
               })}
               rel="prev"
             >
@@ -51,17 +48,17 @@ const hidden = Boolean(pageCount <= 1);
             class="text-muted-foreground text-sm tabular-nums"
           >
             {copy.page
-              .replace("{page}", String(filters.page))
+              .replace("{page}", String(route.page))
               .replace("{pages}", String(pageCount))}
           </span>
         </li>
         <li>
-          {filters.page < pageCount ? (
+          {route.page < pageCount ? (
             <a
               class={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}
-              href={blogHref(locale, {
-                ...filters,
-                page: filters.page + 1,
+              href={collectionHref(locale, {
+                ...route,
+                page: route.page + 1,
               })}
               rel="next"
             >

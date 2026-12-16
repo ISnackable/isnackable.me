@@ -2,71 +2,27 @@ import { defaultLocale, type Locale } from "@repo/internationalization/locales";
 import { stegaClean } from "@sanity/client/stega";
 import { cachedSanity, type FetchOptions } from "../live";
 import { cleanArticleModules } from "../modules/presentation";
-
-import { LEGAL_PAGE_QUERY, LEGAL_PAGES_META_QUERY } from "../queries/legal";
-import type {
-  LEGAL_PAGE_QUERY_RESULT,
-  LEGAL_PAGES_META_QUERY_RESULT,
-} from "../sanity.types";
-
-async function getLocalizedPost(
-  slug: string,
-  locale: Locale,
-  options?: FetchOptions
-): Promise<LEGAL_PAGE_QUERY_RESULT | null> {
-  const { data } = await cachedSanity({
-    ...options,
-    query: LEGAL_PAGE_QUERY,
-    params: { slug, locale, defaultLocale },
-  });
-  return data
-    ? {
-        ...data,
-        content: cleanArticleModules(data.content),
-        translations: stegaClean(data.translations),
-      }
-    : null;
-}
+import { LEGAL_PAGE_QUERY } from "../queries/legal";
+import type { LEGAL_PAGE_QUERY_RESULT } from "../sanity.types";
 
 export const legal = {
-  getPostsMeta: async (
-    locale: string
-  ): Promise<LEGAL_PAGES_META_QUERY_RESULT> => {
+  async getPost(
+    slug: string,
+    locale: Locale,
+    options?: FetchOptions
+  ): Promise<LEGAL_PAGE_QUERY_RESULT> {
     const { data } = await cachedSanity({
-      query: LEGAL_PAGES_META_QUERY,
-      params: { locale, defaultLocale },
+      ...options,
+      operation: "sanity.legal.page",
+      query: LEGAL_PAGE_QUERY,
+      params: { slug, locale, defaultLocale },
     });
-    return data;
-  },
-
-  getPost: async (slug: string, locale: Locale, options?: FetchOptions) => {
-    const localized = await getLocalizedPost(slug, locale, options);
-    if (localized) {
-      return { document: localized, locale, slug };
-    }
-    if (locale === defaultLocale) {
-      return null;
-    }
-
-    // Older policy links used the English slug in every language.
-    const source = await getLocalizedPost(slug, defaultLocale, options);
-    if (!source) {
-      return null;
-    }
-    const alternate = source.translations.find(
-      (entry) => entry?._type === "legalPage" && entry.language === locale
-    );
-    if (alternate?.slug) {
-      const translated = await getLocalizedPost(
-        alternate.slug,
-        locale,
-        options
-      );
-      if (translated) {
-        return { document: translated, locale, slug: alternate.slug };
-      }
-    }
-
-    return { document: source, locale: defaultLocale, slug };
+    return data
+      ? {
+          ...data,
+          content: cleanArticleModules(data.content),
+          translations: stegaClean(data.translations),
+        }
+      : null;
   },
 };

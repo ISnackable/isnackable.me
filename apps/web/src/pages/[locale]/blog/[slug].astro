@@ -84,16 +84,12 @@ const permalink = new URL(
         </ArticleBody>
         {
           comments && (
-            <section aria-labelledby="comments-heading" class="article-measure">
-              <h2 class="mb-6 font-semibold text-2xl" id="comments-heading">
-                {dictionary.web.blog.discovery.comments}
-              </h2>
-              <Comments
-                config={comments}
-                locale={locale}
-                term={articleDiscussionTerm(post._id)}
-              />
-            </section>
+            <Comments
+              config={comments}
+              copy={dictionary.web.blog.discovery}
+              locale={locale}
+              term={articleDiscussionTerm(post._id)}
+            />
           )
         }
       </div>

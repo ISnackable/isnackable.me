@@ -1,6 +1,6 @@
 import { defaults, type Options } from "nosecone";
 
-export { nosecone, type Options as NoseconeOptions } from "nosecone";
+export { nosecone } from "nosecone";
 
 export const noseconeOptions: Options = {
   ...defaults,

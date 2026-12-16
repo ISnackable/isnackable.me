@@ -1,7 +1,7 @@
 import type { APIContext } from "astro";
 
 export const portfolioTag = "portfolio";
-const pages = new Set([
+export const readerPages = new Set([
   "/[locale]",
   "/[locale]/blog",
   "/[locale]/blog/[slug]",
@@ -21,7 +21,7 @@ export function cacheReaderResponse(
     ? routePattern.slice(0, -"/opengraph-image".length)
     : routePattern;
   if (
-    !(cache?.enabled && pages.has(path)) ||
+    !(cache?.enabled && readerPages.has(path)) ||
     request.method !== "GET" ||
     request.headers.has("Authorization") ||
     url.search ||

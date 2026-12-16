@@ -4,6 +4,9 @@ declare namespace App {
     dictionary: import("@repo/internationalization").PortfolioDictionary;
     draft: boolean;
     locale: import("@repo/internationalization/locales").Locale;
+    readerLayout?: ReturnType<
+      typeof import("./src/server/reader-layout").getReaderLayout
+    >;
   }
 }
 declare module "cloudflare:workers" {

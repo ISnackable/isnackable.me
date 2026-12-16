@@ -1,8 +1,7 @@
 ---
 import "../styles.css";
 import Analytics from "../components/Analytics.astro";
-import { settings } from "@repo/cms";
-import { resolveSiteSettings } from "@repo/cms/content/site";
+import { getReaderLayout } from "@/server/reader-layout";
 import { fonts } from "@repo/design-system/lib/fonts";
 import type { Locale } from "@repo/internationalization";
 import { getMeasurementId, getSentryDsn } from "@repo/observability/analytics";
@@ -19,7 +18,8 @@ interface Props {
 }
 const { locale, route } = Astro.props;
 const { dictionary, draft } = Astro.locals;
-const site = resolveSiteSettings(await settings.get());
+const { site, legal } = await (Astro.locals.readerLayout ??
+  getReaderLayout(locale));
 const telemetry = !draft && !Astro.url.searchParams.has("giscus");
 const analytics =
   telemetry && getMeasurementId(import.meta.env.PUBLIC_GA_MEASUREMENT_ID);
@@ -53,7 +53,7 @@ const dsn = telemetry && getSentryDsn(import.meta.env.PUBLIC_SENTRY_DSN);
   <body class="portfolio-theme">
     <PortfolioHeader siteName={site.name} />
     <slot />
-    <Footer locale={locale} dictionary={dictionary} />
+    <Footer locale={locale} dictionary={dictionary} site={site} legal={legal} />
     {draft && <DraftTools />}
   </body>
 </html>

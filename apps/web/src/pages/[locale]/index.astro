@@ -1,5 +1,5 @@
 ---
-import { pages, settings } from "@repo/cms";
+import { blog, pages, projects, settings } from "@repo/cms";
 import {
   getDefaultHomeSections,
   type HeroSectionContent,
@@ -23,6 +23,25 @@ const sections = (
   page ? (page.sections ?? []) : getDefaultHomeSections()
 ).filter((section) => !section.attributes?.hidden);
 const hero = sections.find((section) => section._type === "heroSection");
+
+// Resolve section reads before Astro starts streaming and commits cache headers.
+const previews = new Map(
+  await Promise.all(
+    sections.map(async (section) => {
+      const items =
+        section._type === "projectsSection"
+          ? await projects.getMeta(locale, section.limit ?? 3).catch(() => null)
+          : undefined;
+      const posts =
+        section._type === "writingSection"
+          ? await blog
+              .getLatestPosts(locale, section.limit ?? 3)
+              .catch(() => null)
+          : undefined;
+      return [section, { items, posts }] as const;
+    }),
+  ),
+);
 
 // Hero scenes span the viewport. Group adjacent content in the narrower shell.
 type ContentSection = Exclude<PageSection, HeroSectionContent>;
@@ -53,7 +72,11 @@ for (const section of sections) {
           <div class="portfolio-content site-shell home-sections">
             {group.map((section) => (
               <SectionReveal>
-                <HomeSection section={section} github={site.social.github} />
+                <HomeSection
+                  section={section}
+                  github={site.social.github}
+                  {...previews.get(section)}
+                />
               </SectionReveal>
             ))}
           </div>

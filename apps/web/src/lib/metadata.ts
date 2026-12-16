@@ -1,10 +1,13 @@
 import { blog, legal, pages, projects, resume, settings } from "@repo/cms";
-import type { PageRoute } from "@repo/cms/content/pages";
 import { httpsUrl, resolveSiteSettings } from "@repo/cms/content/site";
 import { contentText } from "@repo/cms/content/text";
 import { getTranslationLinks } from "@repo/cms/content/translations";
+import type { RESUME_CARD_QUERY_RESULT } from "@repo/cms/sanity.types";
 import { contentPath, localizedPath, routes } from "@repo/config/routes";
-import { getPortfolioDictionary } from "@repo/internationalization";
+import {
+  getPortfolioDictionary,
+  type PortfolioDictionary,
+} from "@repo/internationalization";
 import {
   defaultLocale,
   isLocale,
@@ -12,21 +15,23 @@ import {
   locales,
 } from "@repo/internationalization/locales";
 import { createMetadata, openGraphLocale } from "@repo/seo/metadata";
+import { type CollectionRoute, collectionHref } from "./pagination";
 import { siteUrl } from "./site-url";
 
+type SectionRoute = CollectionRoute | { kind: "home" };
+
 export type SeoRoute =
-  | { kind: PageRoute | "resume" }
+  | SectionRoute
+  | { kind: "resume" }
   | { kind: "post" | "project" | "legal"; slug: string };
 
 const publishedSeo = { perspective: "published", stega: false } as const;
 
 interface SeoContent {
-  cardTitle?: string | null;
   description?: string | null;
   image?: string | null;
   imageAlt?: string | null;
   languages: Record<string, string>;
-  locale?: Locale;
   noIndex?: boolean;
   path: string;
   publishedTime?: string | null;
@@ -40,14 +45,20 @@ function sectionLinks(path: string) {
 }
 
 async function getSectionSeo(
-  kind: PageRoute,
+  route: SectionRoute,
   locale: Locale
 ): Promise<SeoContent> {
+  const { kind } = route;
   const [document, dictionary] = await Promise.all([
     pages.get(kind, locale, publishedSeo),
     getPortfolioDictionary(locale),
   ]);
   const suffix = kind === "home" ? "" : routes[kind];
+  const path =
+    route.kind === "home"
+      ? localizedPath(locale, "")
+      : collectionHref(locale, route);
+  const filtered = route.kind === "blog" && Boolean(route.q || route.tag);
   return {
     title:
       document?.seo?.title ||
@@ -56,9 +67,23 @@ async function getSectionSeo(
     description: document?.seo?.description || document?.description,
     image: document?.seo?.image?.asset?.url,
     imageAlt: document?.seo?.image?.alt,
-    noIndex: document?.seo?.noIndex,
-    path: localizedPath(locale, suffix),
-    languages: sectionLinks(suffix),
+    noIndex: filtered || document?.seo?.noIndex,
+    path,
+    // Localized collections can have different page counts and search results.
+    languages:
+      path === localizedPath(locale, suffix) ? sectionLinks(suffix) : {},
+  };
+}
+
+export function resumeText(
+  profile: NonNullable<RESUME_CARD_QUERY_RESULT>,
+  copy: PortfolioDictionary["web"]["resume"]["meta"]
+) {
+  const name = [profile.firstName, profile.lastName].join(" ");
+  return {
+    title: copy.title.replace("{name}", name),
+    description:
+      profile.headerQuote || copy.description.replace("{name}", name),
   };
 }
 
@@ -71,13 +96,9 @@ async function getResumeSeo(locale: Locale): Promise<SeoContent | null> {
   if (!(profile?.firstName && profile.lastName)) {
     return null;
   }
-  const name = [profile.firstName, profile.lastName].join(" ");
   const path = localizedPath(locale, routes.resume);
   return {
-    title: dictionary.web.resume.meta.title.replace("{name}", name),
-    description:
-      profile.headerQuote ||
-      dictionary.web.resume.meta.description.replace("{name}", name),
+    ...resumeText(profile, dictionary.web.resume.meta),
     path,
     languages: {
       ...Object.fromEntries(
@@ -95,12 +116,13 @@ async function getLegalSeo(
   locale: Locale,
   slug: string
 ): Promise<SeoContent | null> {
-  const resolved = await legal.getPost(slug, locale, publishedSeo);
-  if (!resolved) {
+  const [document, dictionary] = await Promise.all([
+    legal.getPost(slug, locale, publishedSeo),
+    getPortfolioDictionary(locale),
+  ]);
+  if (!document) {
     return null;
   }
-  const { document, locale: contentLocale, slug: contentSlug } = resolved;
-  const dictionary = await getPortfolioDictionary(contentLocale);
   return {
     title:
       document.seo?.title || document.title || dictionary.web.content.untitled,
@@ -108,11 +130,10 @@ async function getLegalSeo(
     image: document.seo?.image?.asset?.url,
     imageAlt: document.seo?.image?.alt,
     noIndex: document.seo?.noIndex,
-    path: contentPath(contentLocale, "legal", contentSlug),
-    locale: contentLocale,
+    path: contentPath(locale, "legal", slug),
     languages: getTranslationLinks(
       "legal",
-      { locale: contentLocale, slug: contentSlug },
+      { locale, slug },
       document.translations
     ),
   };
@@ -136,7 +157,6 @@ async function getEntrySeo(
   return {
     title:
       document.seo?.title || document.title || dictionary.web.content.untitled,
-    cardTitle: document.title,
     description: document.seo?.description || description,
     noIndex: document.seo?.noIndex,
     publishedTime: document.date,
@@ -149,12 +169,12 @@ async function getEntrySeo(
   };
 }
 
-export function getSeoContent(route: SeoRoute, locale: Locale) {
+function getSeoContent(route: SeoRoute, locale: Locale) {
   switch (route.kind) {
     case "blog":
     case "home":
     case "projects":
-      return getSectionSeo(route.kind, locale);
+      return getSectionSeo(route, locale);
     case "resume":
       return getResumeSeo(locale);
     case "legal":
@@ -181,16 +201,19 @@ export async function createWebMetadata(route: SeoRoute, locale: Locale) {
     return null;
   }
 
-  const canonical = new URL(content.path, siteUrl).href;
+  const url = new URL(content.path, siteUrl);
+  const canonical = url.href;
   const fallback = content.languages[defaultLocale];
-  const contentLocale = content.locale ?? locale;
   const image = httpsUrl(content.image);
   const homepageArtwork = route.kind === "home" && site.image;
   return {
     ...createMetadata({
       title: contentText(content.title),
       description: contentText(content.description),
-      image: image || homepageArtwork || `${canonical}/opengraph-image`,
+      image:
+        image ||
+        homepageArtwork ||
+        `${url.origin}${url.pathname}/opengraph-image`,
       imageAlt: image
         ? contentText(content.imageAlt)
         : (homepageArtwork && site.imageAlt) || undefined,
@@ -201,11 +224,9 @@ export async function createWebMetadata(route: SeoRoute, locale: Locale) {
       ...content.languages,
       ...(fallback && { "x-default": fallback }),
     },
-    locale: openGraphLocale(contentLocale),
+    locale: openGraphLocale(locale),
     alternateLocales: locales
-      .filter(
-        (language) => language !== contentLocale && content.languages[language]
-      )
+      .filter((language) => language !== locale && content.languages[language])
       .map(openGraphLocale),
     type: route.kind === "post" ? "article" : "website",
     publishedTime: route.kind === "post" ? content.publishedTime : undefined,

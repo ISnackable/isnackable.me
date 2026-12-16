@@ -41,6 +41,10 @@ test("GA uses Partytown and excludes query strings, fragments and referrers", as
   expect(html).toContain('const analytics = "G-ABC1234567"');
   expect(html).toContain("page_location: location.origin + location.pathname");
   expect(html).toContain('page_referrer: ""');
+  expect(html).toContain('analytics_storage: "denied"');
+  expect(html.indexOf('gtag("consent"')).toBeLessThan(
+    html.indexOf('gtag("config"')
+  );
 });
 
 test("unconfigured monitoring does not initialize Sentry", async () => {

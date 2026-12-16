@@ -1,19 +1,30 @@
 ---
 import { pages, projects } from "@repo/cms";
+import { projectsPerPage } from "@repo/cms/data/projects";
 import { contentText } from "@repo/cms/content/text";
 import ContentEmpty from "@/components/ContentEmpty.astro";
 import ProjectCard from "@/components/projects/ProjectCard.astro";
 import Layout from "@/layouts/Layout.astro";
+import Pagination from "@/components/Pagination.astro";
+import { collectionHref, parsePage } from "@/lib/pagination";
 
 const { locale, dictionary } = Astro.locals;
 const { content } = dictionary.web;
-const [items, page] = await Promise.all([
-  projects.getMeta(locale, 50),
+const route = {
+  kind: "projects",
+  page: parsePage(Astro.url.searchParams),
+} as const;
+const [{ items, total }, page] = await Promise.all([
+  projects.getIndex(locale, route.page),
   pages.get("projects", locale),
 ]);
+const pageCount = Math.max(1, Math.ceil(total / projectsPerPage));
+if (route.page > pageCount) {
+  return Astro.redirect(collectionHref(locale, { ...route, page: pageCount }));
+}
 ---
 
-<Layout locale={locale} route={{ kind: "projects" }}>
+<Layout locale={locale} route={route}>
   <main class="portfolio-content site-shell content-page">
     <header class="page-heading">
       <p class="section-label">{content.projectsLabel}</p>
@@ -36,6 +47,12 @@ const [items, page] = await Promise.all([
               project={project}
             />
           ))}
+          <Pagination
+            copy={dictionary.web.pagination}
+            route={route}
+            locale={locale}
+            pageCount={pageCount}
+          />
         </div>
       ) : (
         <ContentEmpty

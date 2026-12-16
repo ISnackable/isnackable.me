@@ -6,7 +6,7 @@ export interface Track {
   src: string;
   title: string;
 }
-export type LoopMode = "off" | "all" | "one";
+type LoopMode = "off" | "all" | "one";
 
 const noop = () => undefined;
 function shuffleOrder(pinFirst: number, count: number): number[] {

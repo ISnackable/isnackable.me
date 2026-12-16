@@ -16,6 +16,9 @@ test("only repeat public page reads and public cards get a shared cache policy",
   expect(repeat.headers()[edge]).toBe(
     "public, max-age=60, stale-while-revalidate=30"
   );
+  expect(repeat.headers()["content-security-policy-report-only"]).toContain(
+    "https://giscus.app"
+  );
   expect(repeat.headers().vary).toContain("Cookie");
   expect(repeat.headers()["cache-tag"].split(",")).toContain("portfolio");
 
@@ -30,7 +33,22 @@ test("only repeat public page reads and public cards get a shared cache policy",
     headers: { Authorization: "Bearer test-only" },
   });
   expect(authenticated.headers()[edge]).toBe("no-store");
+  const unrelated = await Promise.all(
+    ["locale=en; _ga=example", "locale=en; arbitrary=1"].map((cookie) =>
+      request.get(article, { headers: { Cookie: cookie } })
+    )
+  );
+  expect(unrelated.map((item) => item.headers()[edge])).toEqual([
+    "no-store",
+    "no-store",
+  ]);
   const files = await request.get("/en/files");
+  expect(files.headers()["content-security-policy"]).toContain(
+    "frame-src 'none'"
+  );
+  expect(
+    files.headers()["content-security-policy-report-only"]
+  ).toBeUndefined();
   expect(files.headers()[edge]).toBe("no-store");
 });
 
@@ -41,6 +59,9 @@ test("preview and invalid cookies cannot populate the public edge cache", async 
   await page.request.get(article);
   await enterPreview(page, baseURL);
   const preview = await page.request.get(article);
+  expect(
+    preview.headers()["content-security-policy-report-only"]
+  ).toBeUndefined();
   expect(preview.headers()[edge]).toBe("no-store");
   expect(preview.headers()["cache-control"]).toContain("private");
   await page
@@ -59,4 +80,26 @@ test("the publish webhook stays disabled without a Worker secret", async ({
   });
   expect(response.status()).toBe(503);
   expect(response.headers()["cache-control"]).toContain("no-store");
+});
+
+test("published article resources satisfy the staged reader policy", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) => {
+      performance.mark(`csp:${event.effectiveDirective}`);
+    });
+  });
+  const response = await page.goto(article);
+  expect(response?.headers()["content-security-policy-report-only"]).toContain(
+    "object-src 'none'"
+  );
+  await expect(page.locator("main h1")).toBeVisible();
+  const violations = await page.evaluate(() =>
+    performance
+      .getEntriesByType("mark")
+      .map((mark) => mark.name)
+      .filter((name) => name.startsWith("csp:"))
+  );
+  expect(violations).toEqual([]);
 });

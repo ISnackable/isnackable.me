@@ -5,14 +5,19 @@ import {
 } from "../modules/query";
 import { imageFragment } from "./fragments";
 
+export const pageByRoute = `*[_type == "page" && route == $route && language == $locale] | order(_createdAt asc, _id asc)[0]`;
+export const pageSeoText = `
+  "title": coalesce(seo.title, select(route != "home" => title), ""),
+  "description": coalesce(seo.description, select(route != "home" => description), "")
+`;
+
 export const PAGE_QUERY = defineQuery(`
-  *[_type == "page" && route == $route && language == $locale] | order(_createdAt asc, _id asc)[0]{
-    _id, _type, route, language, 
+  ${pageByRoute}{
+    _id, _type, route, language,
     "title": select(route != "home" => title),
     "description": select(route != "home" => description),
     "seo": {
-      "title": coalesce(seo.title, select(route != "home" => title), ""),
-      "description": coalesce(seo.description, select(route != "home" => description), ""),
+      ${pageSeoText},
       "image": seo.image { ${imageFragment} },
       "noIndex": seo.noIndex == true
     },

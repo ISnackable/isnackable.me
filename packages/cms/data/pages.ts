@@ -14,6 +14,7 @@ export const pages = {
   ): Promise<PAGE_QUERY_RESULT> => {
     const { data } = await cachedSanity({
       ...options,
+      operation: "sanity.page",
       query: PAGE_QUERY,
       params: { route, locale },
     });

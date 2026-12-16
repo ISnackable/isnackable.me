@@ -7,7 +7,6 @@ export function GET() {
   const privatePaths = [
     "/api/",
     "/studio",
-    "/monitoring",
     siteConfig.files.path,
     ...locales.map(filesHref),
   ];

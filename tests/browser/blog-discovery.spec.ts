@@ -46,6 +46,19 @@ test("out-of-range pages keep filters while returning to a valid page", async ({
     "/en/blog?q=no-results-7f5b1289&tag=unknown-topic&page=9999"
   );
   await expect(page).toHaveURL(filteredUrl);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "noindex, nofollow"
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    filteredUrl
+  );
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    "content",
+    filteredUrl
+  );
+  await expect(page.locator("link[hreflang]")).toHaveCount(0);
   await expect(
     page.getByRole("combobox", { name: "Topic", exact: true })
   ).toHaveValue("unknown-topic");

@@ -1,24 +1,20 @@
 ---
 import { legal } from "@repo/cms";
-import { getPortfolioDictionary } from "@repo/internationalization";
 import { getContentSlug } from "@/lib/routes";
 import RichText from "@/components/RichText.astro";
 import Layout from "@/layouts/Layout.astro";
 
-const { locale } = Astro.locals;
+const { locale, dictionary } = Astro.locals;
 const slug = getContentSlug(Astro.request);
 if (!slug) return Astro.rewrite("/404");
-const resolved = await legal.getPost(slug, locale);
-if (!resolved) {
+const page = await legal.getPost(slug, locale);
+if (!page) {
   return Astro.rewrite("/404");
 }
-
-const { document: page, locale: contentLocale } = resolved;
-const dictionary = await getPortfolioDictionary(contentLocale);
 ---
 
 <Layout locale={locale} route={{ kind: "legal", slug }}>
-  <main class="px-4 py-10 sm:py-14" lang={contentLocale}>
+  <main class="px-4 py-10 sm:py-14">
     <div class="article-measure">
       <h1
         class="scroll-m-20 text-balance font-extrabold text-4xl tracking-tight lg:text-5xl"

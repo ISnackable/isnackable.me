@@ -2,9 +2,10 @@
 import { blog, pages, postsPerPage } from "@repo/cms";
 import { contentText } from "@repo/cms/content/text";
 import JsonLd from "@/components/JsonLd.astro";
-import { blogHref, parseBlogFilters } from "@/lib/blog-discovery";
+import { parseBlogFilters } from "@/lib/blog-discovery";
+import { collectionHref } from "@/lib/pagination";
 import BlogCard from "@/components/blog/BlogCard.astro";
-import BlogPagination from "@/components/blog/BlogPagination.astro";
+import Pagination from "@/components/Pagination.astro";
 import BlogFiltersForm from "@/components/blog/BlogFiltersForm.astro";
 import ContentEmpty from "@/components/ContentEmpty.astro";
 import Layout from "@/layouts/Layout.astro";
@@ -12,18 +13,19 @@ import Layout from "@/layouts/Layout.astro";
 const { locale, dictionary } = Astro.locals;
 const { content, blog: copy } = dictionary.web;
 const filters = parseBlogFilters(Astro.url.searchParams);
+const route = { kind: "blog", ...filters } as const;
 const [page, { posts, tags, total }] = await Promise.all([
   pages.get("blog", locale),
   blog.getIndex(locale, filters),
 ]);
 const pageCount = Math.max(1, Math.ceil(total / postsPerPage));
 if (filters.page > pageCount) {
-  return Astro.redirect(blogHref(locale, { ...filters, page: pageCount }));
+  return Astro.redirect(collectionHref(locale, { ...route, page: pageCount }));
 }
 const filtered = filters.q || filters.tag;
 ---
 
-<Layout locale={locale} route={{ kind: "blog" }}>
+<Layout locale={locale} route={route}>
   <JsonLd code={{ "@type": "Blog", "@context": "https://schema.org" }} />
   <main class="portfolio-content site-shell content-page">
     <header class="page-heading">
@@ -66,9 +68,9 @@ const filtered = filters.q || filters.tag;
           />
         )
       }
-      <BlogPagination
-        copy={copy.discovery}
-        filters={filters}
+      <Pagination
+        copy={dictionary.web.pagination}
+        route={route}
         locale={locale}
         pageCount={pageCount}
       />

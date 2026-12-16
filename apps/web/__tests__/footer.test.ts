@@ -1,22 +1,15 @@
-import {
-  LEGAL_PAGE_QUERY,
-  LEGAL_PAGES_META_QUERY,
-} from "@repo/cms/queries/legal";
+import { resolveSiteSettings } from "@repo/cms/content/site";
+import { selectLegalLinks } from "@repo/cms/data/navigation";
+import { LEGAL_PAGE_QUERY } from "@repo/cms/queries/legal";
+import { LEGAL_LINKS_QUERY } from "@repo/cms/queries/navigation";
 import ja from "@repo/internationalization/messages/ja.json";
 import { evaluate, parse } from "groq-js";
 import { JSDOM } from "jsdom";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import Footer from "../src/components/Footer.astro";
 import { render } from "./render";
 
 const { DOMParser } = new JSDOM().window;
-const { getLegalPages } = vi.hoisted(() => ({ getLegalPages: vi.fn() }));
-
-vi.mock("@repo/cms", () => ({
-  legal: { getPostsMeta: getLegalPages },
-  settings: { get: async () => null },
-}));
-
 const notice = {
   _id: "first-notice",
   slug: "site-notice",
@@ -29,23 +22,31 @@ const disclaimer = {
 };
 const localizedNotice = "サイトに関するお知らせ";
 
-async function renderFooterNavigation() {
-  const footer = await render(Footer, { dictionary: ja, locale: "ja" });
+async function renderFooterNavigation(dataset: object[]) {
+  const result = await evaluate(parse(LEGAL_LINKS_QUERY), {
+    dataset,
+    params: { locale: "ja", defaultLocale: "en" },
+  });
+  const legal = selectLegalLinks(await result.get(), "ja");
+  const footer = await render(Footer, {
+    dictionary: ja,
+    locale: "ja",
+    site: resolveSiteSettings(null),
+    legal,
+  });
   const document = new DOMParser().parseFromString(footer, "text/html");
   return document.querySelector("footer nav");
 }
 
 test("the footer omits Legal when the CMS has no legal pages", async () => {
-  getLegalPages.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
-  const navigation = await renderFooterNavigation();
+  const navigation = await renderFooterNavigation([]);
 
   expect(navigation?.textContent).not.toContain(ja.web.footer.legal);
   expect(navigation?.querySelector('a[href="/ja/files"]')).toBeNull();
 });
 
 test("the footer links to the English policy until a translation is published", async () => {
-  getLegalPages.mockResolvedValueOnce([]).mockResolvedValueOnce([notice]);
-  const navigation = await renderFooterNavigation();
+  const navigation = await renderFooterNavigation([localizedDataset[0]]);
 
   const link = navigation?.querySelector('a[href="/en/legal/site-notice"]');
   expect(link?.textContent).toBe(notice.title);
@@ -81,20 +82,13 @@ const localizedDataset = [
 ];
 
 test("a single legal page uses its translated document title and slug", async () => {
-  const result = await evaluate(parse(LEGAL_PAGES_META_QUERY), {
-    dataset: localizedDataset,
-    params: { locale: "ja", defaultLocale: "en" },
-  });
-  getLegalPages.mockResolvedValueOnce(await result.get());
-  const navigation = await renderFooterNavigation();
-
-  expect(getLegalPages).toHaveBeenLastCalledWith("ja");
+  const navigation = await renderFooterNavigation(localizedDataset);
   expect(
     navigation?.querySelector('a[href="/ja/legal/oshirase"]')?.textContent
   ).toBe(localizedNotice);
 });
 
-test("legal detail queries return the localized document and expose translations for legacy English links", async () => {
+test("legal detail queries return the localized document and expose its translations", async () => {
   const query = parse(LEGAL_PAGE_QUERY);
   const read = async (locale: string, slug: string) =>
     (
@@ -119,11 +113,14 @@ test("legal detail queries return the localized document and expose translations
 });
 
 test("multiple legal pages are listed under a localized disclosure", async () => {
-  getLegalPages.mockResolvedValueOnce([
-    { ...notice, title: localizedNotice },
-    disclaimer,
-  ]);
-  const navigation = await renderFooterNavigation();
+  const navigation = await renderFooterNavigation(
+    [{ ...notice, title: localizedNotice }, disclaimer].map((page) => ({
+      ...page,
+      _type: "legalPage",
+      language: "ja",
+      slug: { current: page.slug },
+    }))
+  );
   const details = navigation?.querySelector("details");
 
   expect(details?.querySelector("summary")?.textContent).toBe(

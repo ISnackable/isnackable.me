@@ -136,6 +136,13 @@
       "contributionsUnavailable": "GitHub contributions are temporarily unavailable.",
       "contributionsLabel": "GitHub contributions"
     },
+    "pagination": {
+      "projects": "Project pages",
+      "blog": "Article pages",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page} of {pages}"
+    },
     "blog": {
       "meta": {
         "title": "Blog"
@@ -149,11 +156,8 @@
         "results": "{count} articles",
         "noResults": "No matching articles",
         "noResultsBody": "Try different search words or clear the topic filter.",
-        "pagination": "Article pages",
-        "previous": "Previous",
-        "next": "Next",
-        "page": "Page {page} of {pages}",
-        "comments": "Comments"
+        "comments": "Comments",
+        "githubDiscussions": "Browse discussions on GitHub"
       }
     },
     "projects": {

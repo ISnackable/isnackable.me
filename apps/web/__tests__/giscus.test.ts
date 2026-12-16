@@ -1,5 +1,6 @@
 import { POST_QUERY } from "@repo/cms/queries";
 import { getGiscusConfig, giscusLanguage } from "@repo/comments/config";
+import zh from "@repo/internationalization/messages/zh.json";
 import { evaluate, parse } from "groq-js";
 import { expect, test } from "vitest";
 import Comments from "@/components/Comments.astro";
@@ -40,9 +41,14 @@ test("configured discussions render the widget with a stable, localized identity
   expect(config).not.toBeNull();
   const html = await render(Comments, {
     config,
+    copy: zh.web.blog.discovery,
     locale: "zh",
     term: articleDiscussionTerm("fixture"),
   });
+  expect(html).toContain(
+    'href="https://github.com/owner/public.site/discussions"'
+  );
+  expect(html).toContain(zh.web.blog.discovery.githubDiscussions);
   expect(html).toContain('<giscus-widget repo="owner/public.site"');
   expect(html).toContain('repoid="MDEwOlJlcG9zaXRvcnkxMjM="');
   expect(html).toContain('categoryid="DIC_kwDOabc-123"');
@@ -58,7 +64,7 @@ test("discussion identities survive slug changes and supported locales map to Gi
 });
 
 test.each([undefined, true, false])(
-  "article comment preference %s preserves old content defaults",
+  "article comment preference %s is opt-out",
   async (commentsEnabled) => {
     const params = { locale: "en", slug: "article" };
     const dataset = [

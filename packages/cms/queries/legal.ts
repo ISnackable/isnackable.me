@@ -2,16 +2,7 @@ import { defineQuery } from "groq";
 import { contentFragment } from "./content";
 import { seoFragment, translationFragment } from "./fragments";
 
-const legalLocaleFilter = `_type == "legalPage" && coalesce(language, $defaultLocale) == $locale`;
-
-export const LEGAL_PAGES_META_QUERY = defineQuery(`
-  *[${legalLocaleFilter} && defined(slug.current)] | order(_createdAt asc, _id asc){
-    _id,
-    "slug": slug.current,
-    title,
-    description
-  }
-`);
+export const legalLocaleFilter = `_type == "legalPage" && coalesce(language, $defaultLocale) == $locale`;
 
 export const LEGAL_PAGE_QUERY = defineQuery(`
   *[${legalLocaleFilter} && slug.current == $slug] | order(_createdAt asc, _id asc)[0]{

@@ -18,6 +18,7 @@ export interface FetchOptions {
 }
 
 interface RequestState {
+  degraded: boolean;
   preview?: PreviewPerspective;
   queries: Map<string, Promise<unknown>>;
   reader: typeof client;
@@ -34,10 +35,18 @@ export async function withSanity(
   const preview =
     session && token ? await verifyPreviewSession(session, token) : undefined;
   const reader = preview ? client.withConfig({ token, useCdn: false }) : client;
-  const response = await requests.run(
-    { preview, reader, queries: new Map() },
-    next
-  );
+  const state: RequestState = {
+    preview,
+    reader,
+    queries: new Map(),
+    degraded: false,
+  };
+  const response = await requests.run(state, next);
+  // A failed read may still render useful fallback HTML or a share card.
+  // Opt out before middleware can apply a public edge TTL.
+  if (state.degraded) {
+    response.headers.set("Cache-Control", "private, no-store");
+  }
   return preview ? privatePreviewResponse(response) : response;
 }
 
@@ -47,11 +56,12 @@ export function isDraftMode() {
 
 /** Share identical data reads only within one SSR request (layout, SEO, page). */
 export async function cachedSanity<const Query extends string>({
+  operation = "sanity.query",
   query,
   params = {},
   perspective,
   stega,
-}: FetchOptions & { query: Query; params?: QueryParams }) {
+}: FetchOptions & { query: Query; operation?: string; params?: QueryParams }) {
   const state = requests.getStore();
   const preview = state?.preview;
   const options = {
@@ -64,7 +74,21 @@ export async function cachedSanity<const Query extends string>({
   const key = JSON.stringify([query, params, options]);
   let result = state?.queries.get(key);
   if (!result) {
-    result = (state?.reader ?? client).fetch(query, params, options);
+    const started = Date.now();
+    result = (state?.reader ?? client)
+      .fetch(query, params, options)
+      .catch((error: unknown) => {
+        if (state) {
+          state.degraded = true;
+        }
+        // Log once per deduplicated read, without GROQ, document values or credentials.
+        console.warn({
+          operation,
+          outcome: "failed",
+          durationMs: Date.now() - started,
+        });
+        throw error;
+      });
     state?.queries.set(key, result);
   }
   return { data: (await result) as ClientReturn<Query> };

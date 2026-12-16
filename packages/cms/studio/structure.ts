@@ -3,6 +3,7 @@ import { DocumentIcon } from "@sanity/icons/Document";
 import pluralize from "pluralize-esm";
 import { getPublishedId } from "sanity";
 import type { StructureBuilder, StructureResolver } from "sanity/structure";
+import { apiVersion } from "../api-version";
 import { pageLabels, pageRoutes } from "../content/pages";
 import { defaultLocaleId, localizedSchemaTypes } from "./localization";
 
@@ -32,7 +33,7 @@ function documentCollection(S: StructureBuilder, type: string, title: string) {
   return localized
     ? item.child(
         list
-          .apiVersion("2026-06-21")
+          .apiVersion(apiVersion)
           .filter(
             type === "legalPage"
               ? "_type == $type && coalesce(language, $language) == $language"
@@ -72,7 +73,7 @@ export const structure: StructureResolver = (S) =>
                   .icon(DocumentIcon)
                   .child(async (_id, { structureContext }) => {
                     const documentId = await structureContext
-                      .getClient({ apiVersion: "2026-06-21" })
+                      .getClient({ apiVersion })
                       .fetch<string | null>(
                         `*[_type == "page" && route == $route && language == $language]
                           | order(_createdAt asc, _id asc)[0]._id`,
@@ -93,7 +94,7 @@ export const structure: StructureResolver = (S) =>
                     return S.documentTypeList("page")
                       .id(route)
                       .title(pageLabels[route])
-                      .apiVersion("2026-06-21")
+                      .apiVersion(apiVersion)
                       .filter(
                         '_type == "page" && route == $route && language == $language'
                       )

@@ -1,6 +1,7 @@
 ---
 import { contentPath } from "@repo/config/routes";
 import type { PostMeta } from "@repo/cms";
+import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
 import type { PortfolioDictionary } from "@repo/internationalization";
 import ArticleMeta from "../ArticleMeta.astro";
 import ContentImage from "../ContentImage.astro";
@@ -16,13 +17,10 @@ interface Props {
 const { copy, headingLevel = 3, locale, post } = Astro.props;
 
 const Heading = headingLevel === 2 ? "h2" : "h3";
-const readingTime =
-  post.estimatedReadingTime === null
-    ? undefined
-    : copy.readTime.replace(
-        "{minutes}",
-        String(Math.max(1, post.estimatedReadingTime)),
-      );
+const readingTime = copy.readTime.replace(
+  "{minutes}",
+  String(getReadingTime(post.readingText)),
+);
 ---
 
 <a

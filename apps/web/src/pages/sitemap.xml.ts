@@ -1,12 +1,14 @@
 import { sitemap } from "@repo/cms";
-import { locales } from "@repo/internationalization/locales";
 import { siteUrl } from "@/lib/site-url";
 
-// The CMS supplies document URLs, including legal pages. The legal index redirects.
-const staticRoutes = ["", "blog", "projects", "resume"];
-
 export async function GET() {
-  const entries = await sitemap.getPaths(locales, staticRoutes);
+  const entries = await sitemap.getPaths().catch(() => null);
+  if (!entries) {
+    return new Response("Sitemap temporarily unavailable", {
+      status: 503,
+      headers: { "Cache-Control": "no-store", "Retry-After": "60" },
+    });
+  }
   const urls = entries.map(({ href, _updatedAt }) => {
     const location = new URL(href, siteUrl).href.replaceAll("&", "&amp;");
     const lastModified = _updatedAt

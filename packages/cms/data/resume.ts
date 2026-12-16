@@ -15,6 +15,7 @@ export const resume = {
     try {
       const { data } = await cachedSanity({
         ...options,
+        operation: "sanity.resume.languages",
         query: RESUME_LANGUAGES_QUERY,
       });
       return stegaClean(data ?? []);
@@ -33,6 +34,7 @@ export const resume = {
   ): Promise<RESUME_QUERY_RESULT> => {
     const { data } = await cachedSanity({
       ...options,
+      operation: "sanity.resume",
       query: RESUME_QUERY,
       params: { locale },
     });

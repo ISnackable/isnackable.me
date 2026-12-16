@@ -1,26 +1,45 @@
 ---
 import { type GiscusConfig, giscusLanguage } from "@repo/comments/config";
+import type { PortfolioDictionary } from "@repo/internationalization";
+
 interface Props {
   config: GiscusConfig;
+  copy: PortfolioDictionary["web"]["blog"]["discovery"];
   term: string;
   locale: string;
 }
-const { config, term, locale } = Astro.props;
+const { config, copy, term, locale } = Astro.props;
 ---
 
-<giscus-widget
-  repo={config.repo}
-  repoid={config.repoId}
-  category={config.category}
-  categoryid={config.categoryId}
-  emitmetadata="0"
-  inputposition="top"
-  lang={giscusLanguage(locale)}
-  loading="lazy"
-  mapping="specific"
-  reactionsenabled="1"
-  strict="1"
-  term={term}></giscus-widget>
+<section aria-labelledby="comments-heading" class="article-measure">
+  <div
+    class="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2"
+  >
+    <h2 class="font-semibold text-2xl" id="comments-heading">
+      {copy.comments}
+    </h2>
+    <a
+      class="inline-flex min-h-6 items-center rounded-sm text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
+      href={`https://github.com/${config.repo}/discussions`}
+      rel="noreferrer"
+    >
+      {copy.githubDiscussions}
+    </a>
+  </div>
+  <giscus-widget
+    repo={config.repo}
+    repoid={config.repoId}
+    category={config.category}
+    categoryid={config.categoryId}
+    emitmetadata="0"
+    inputposition="top"
+    lang={giscusLanguage(locale)}
+    loading="lazy"
+    mapping="specific"
+    reactionsenabled="1"
+    strict="1"
+    term={term}></giscus-widget>
+</section>
 <script>
   const widget = document.querySelector("giscus-widget");
   if (widget) {
@@ -41,8 +60,7 @@ const { config, term, locale } = Astro.props;
         attributeFilter: ["class"],
       });
     } catch {
-      // A blocked widget must not leave an empty comments section.
-      widget.closest("section")?.remove();
+      widget.remove();
     }
   }
 </script>

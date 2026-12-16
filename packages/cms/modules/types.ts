@@ -28,4 +28,3 @@ export type ModuleOf<T extends VisualModule["_type"]> = Extract<
   VisualModule,
   { _type: T }
 >;
-export type ModuleHeadingLevel = 2 | 3;

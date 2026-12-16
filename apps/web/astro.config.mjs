@@ -3,6 +3,7 @@ import cloudflare from "@astrojs/cloudflare";
 import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import partytown from "@astrojs/partytown";
 import react from "@astrojs/react";
+import { apiVersion } from "@repo/cms/api-version.ts";
 import { getBaseUrl } from "@repo/config/base-url.ts";
 import { defaultLocale } from "@repo/internationalization/locales.ts";
 import { getMeasurementId } from "@repo/observability/analytics.ts";
@@ -47,7 +48,7 @@ export default defineConfig({
     sanity({
       projectId: env.PUBLIC_SANITY_PROJECT_ID,
       dataset: env.PUBLIC_SANITY_DATASET ?? "production",
-      apiVersion: "2026-06-21",
+      apiVersion,
       useCdn: true,
       stega: { studioUrl: "/studio" },
       studioBasePath: "/studio",

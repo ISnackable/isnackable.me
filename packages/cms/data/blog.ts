@@ -29,6 +29,7 @@ export const blog = {
   ): Promise<BLOG_INDEX_QUERY_RESULT> => {
     const start = (filters.page - 1) * postsPerPage;
     const { data } = await cachedSanity({
+      operation: "sanity.blog.index",
       query: BLOG_INDEX_QUERY,
       params: {
         locale,
@@ -47,6 +48,7 @@ export const blog = {
   ): Promise<POST_QUERY_RESULT | null> => {
     const { data } = await cachedSanity({
       ...options,
+      operation: "sanity.post",
       query: POST_QUERY,
       params: { slug, locale },
     });
@@ -65,6 +67,7 @@ export const blog = {
     limit: number
   ): Promise<LATEST_POSTS_QUERY_RESULT> => {
     const { data } = await cachedSanity({
+      operation: "sanity.latest.posts",
       query: LATEST_POSTS_QUERY,
       params: { locale, limit },
     });

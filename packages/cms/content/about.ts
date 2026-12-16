@@ -5,7 +5,7 @@ import { contentText } from "./text";
 export type InterestStyle = "software" | "systems" | "security";
 type StoredInterest = NonNullable<AboutSectionContent["interests"]>[number];
 
-export interface AboutInterest {
+interface AboutInterest {
   _key: string;
   description: string;
   image: StoredInterest["image"];

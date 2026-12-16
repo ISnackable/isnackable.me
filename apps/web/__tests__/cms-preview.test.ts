@@ -197,3 +197,22 @@ test("concurrent requests only deduplicate queries in their own perspective", as
   expect(fetch).toHaveBeenCalledOnce();
   expect(previewFetch).toHaveBeenCalledTimes(2);
 });
+
+test("a failed shared read makes only the degraded response private", async () => {
+  const cookies = context().cookies;
+  fetch.mockRejectedValueOnce(new Error("unavailable"));
+  const render = async () => {
+    const results = await Promise.allSettled([
+      cachedSanity({ query }),
+      cachedSanity({ query }),
+    ]);
+    return new Response(results[0].status);
+  };
+  const failed = await withSanity(cookies, render);
+  expect(await failed.text()).toBe("rejected");
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(failed.headers.get("Cache-Control")).toBe("private, no-store");
+  const recovered = await withSanity(cookies, render);
+  expect(await recovered.text()).toBe("fulfilled");
+  expect(recovered.headers.has("Cache-Control")).toBe(false);
+});

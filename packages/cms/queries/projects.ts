@@ -6,8 +6,9 @@ import {
   translationFragment,
 } from "./fragments";
 
-export const PROJECTS_META_QUERY = defineQuery(`
-  *[_type == "project" && language == $locale && defined(slug.current) && seo.noIndex != true] | order(coalesce(featured, false) desc, date desc, _id asc)[0...$limit]{
+const listedProjects = `*[_type == "project" && language == $locale && defined(slug.current) && seo.noIndex != true]`;
+const sortedProjects = `${listedProjects} | order(coalesce(featured, false) desc, date desc, _id asc)`;
+const projectCard = `
     _id,
     "slug": slug.current,
     title,
@@ -20,11 +21,21 @@ export const PROJECTS_META_QUERY = defineQuery(`
     coverImage {
       ${imageFragment}
     }
-  }
+`;
+
+export const PROJECTS_META_QUERY = defineQuery(`
+  ${sortedProjects}[0...$limit]{ ${projectCard} }
 `);
 
+export const PROJECTS_INDEX_QUERY = defineQuery(`{
+  "total": count(${listedProjects}),
+  "items": ${sortedProjects}[$start...$end]{ ${projectCard} }
+}`);
+
+export const projectBySlug = `*[_type == "project" && language == $locale && slug.current == $slug][0]`;
+
 export const PROJECT_QUERY = defineQuery(`
-  *[_type == "project" && language == $locale && slug.current == $slug][0]{
+  ${projectBySlug}{
     _id,
     _type,
     title,

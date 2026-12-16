@@ -8,7 +8,7 @@ import { validateModuleAnchors } from "../../modules/anchors";
 import { articleModuleMembers } from "../../modules/schema";
 import { i18nLocales } from "../../studio/localization";
 import { hiddenAllFieldsGroup } from "../shared/editorial";
-import { validatePageIdentity } from "../utils/page";
+import { validateLocalizedIdentity } from "../utils/identity";
 
 /** Pages share the document translation workflow used by posts and projects. */
 export const page = defineType({
@@ -157,7 +157,7 @@ export const page = defineType({
     }),
   ],
   validation: (rule) =>
-    rule.custom((_value, context) => validatePageIdentity(context)),
+    rule.custom((_value, context) => validateLocalizedIdentity(context)),
   preview: {
     select: { title: "title", language: "language", route: "route" },
     prepare({ title, language, route }) {

@@ -11,6 +11,7 @@
     "lanyard:inputs": "node scripts/lanyard/inputs.mjs",
     "lanyard:previews": "node --use-env-proxy scripts/lanyard/generate.mjs",
     "lanyard:smoke": "node scripts/lanyard/generate.mjs --smoke",
+    "release:check": "node scripts/release-check.ts",
     "start": "astro preview",
     "test": "NODE_ENV=test vitest run",
     "typecheck": "astro check"
@@ -65,7 +66,6 @@
     "@fontsource/arimo": "5.3.0",
     "@fontsource/noto-sans-jp": "5.3.1",
     "@fontsource/noto-sans-sc": "5.3.1",
-    "@repo/typescript-config": "workspace:*",
     "@sanity/mutator": "6.28.2",
     "@sparticuz/chromium": "153.0.0",
     "@tailwindcss/vite": "^4.3.5",

@@ -44,10 +44,16 @@ export const POST: APIRoute = async ({ cache, request }) => {
   }
   // Navigation, settings and translation relationships span multiple pages.
   // Never let request data specify which tags or paths to purge.
+  const started = Date.now();
   try {
     await cache.invalidate({ tags: [portfolioTag] });
     return receipt(204);
   } catch {
+    console.warn({
+      operation: "sanity.purge",
+      outcome: "failed",
+      durationMs: Date.now() - started,
+    });
     return receipt(503);
   }
 };

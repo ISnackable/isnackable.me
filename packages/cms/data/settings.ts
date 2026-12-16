@@ -8,6 +8,7 @@ export const settings = {
     try {
       const { data } = await cachedSanity({
         ...options,
+        operation: "sanity.settings",
         query: SETTINGS_QUERY,
         params: {},
       });

@@ -1,14 +1,15 @@
 import type { TypedObject } from "@portabletext/types";
+import { stegaClean } from "@sanity/client/stega";
 import readingTime from "reading-time";
 import { toPlainText } from "./plain-text";
 
 /**
- * Estimate reading time for a Portable Text body.
+ * Use the same estimate for card text projections and full Portable Text bodies.
  *
  * Return minutes as data; UI dictionaries own the localized reading-time label.
  */
-export function getReadingTime(body?: TypedObject[]): number {
-  const text = toPlainText(body);
+export function getReadingTime(body?: string | TypedObject[] | null): number {
+  const text = stegaClean(typeof body === "string" ? body : toPlainText(body));
   if (!text.trim()) {
     return 1;
   }

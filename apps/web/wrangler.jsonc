@@ -4,6 +4,12 @@
   "main": "@astrojs/cloudflare/entrypoints/server",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
   "assets": { "binding": "ASSETS", "html_handling": "none" },
-  "observability": { "enabled": true }
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+    // Never collect raw Studio callback URLs or OneDrive paths in traces.
+    "traces": { "enabled": false }
+  }
 }
