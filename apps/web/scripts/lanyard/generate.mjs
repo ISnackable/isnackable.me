@@ -152,6 +152,7 @@ try {
     "scripts/lanyard/generate.mjs",
     "scripts/lanyard-capture.ts",
     "src/components/home/lanyard-renderer.ts",
+    "src/components/home/lanyard-simulation.ts",
     "src/components/home/lanyard-content.ts",
     "src/components/home/lanyard-preview.ts",
   ];

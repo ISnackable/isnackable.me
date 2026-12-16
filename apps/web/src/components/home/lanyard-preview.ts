@@ -8,7 +8,7 @@ export const LANYARD_PREVIEW_SIZES = {
   mobile: { width: 345, height: 496.8, pixelRatio: 2 },
 } as const;
 
-export interface LanyardPreviewImages {
+interface LanyardPreviewImages {
   entrance: { src: string; src2x: string };
   rest: { src: string; src2x: string };
 }
