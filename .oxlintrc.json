@@ -16,8 +16,7 @@
       {
         "allow": {
           "packages/files/__tests__/onedrive-auth.test.ts": 1,
-          "apps/web/__tests__/client-instrumentation.test.ts": 3,
-          "apps/web/__tests__/music-player.test.ts": 1
+          "apps/web/__tests__/client-instrumentation.test.ts": 3
         }
       }
     ],
@@ -25,7 +24,6 @@
       "error",
       {
         "allow": {
-          "packages/files/__tests__/files.test.ts": 4,
           "apps/web/__tests__/hero-content.test.ts": 7,
           "apps/web/__tests__/internationalization.test.ts": 1,
           "apps/web/__tests__/page-builder.test.ts": 2,
@@ -61,14 +59,6 @@
           "apps/web/__tests__/cms-structure.test.ts": 1
         }
       }
-    ],
-    "landmines/no-unsignaled-poll": [
-      "error",
-      {
-        "allow": {
-          "packages/files/__tests__/files.test.ts": 2
-        }
-      }
     ]
   },
   "overrides": [
@@ -81,7 +71,6 @@
         "apps/web/__tests__/contributions.test.ts",
         "apps/web/__tests__/folder-hydration.test.ts",
         "apps/web/__tests__/folder.test.ts",
-        "apps/web/__tests__/footer.test.ts",
         "apps/web/__tests__/hero-content.test.ts",
         "apps/web/__tests__/modules.test.ts",
         "apps/web/__tests__/music-player.test.ts",
@@ -91,8 +80,6 @@
         "apps/web/__tests__/sitemap.test.ts",
         "apps/web/__tests__/studio-form.test.ts",
         "apps/web/__tests__/url.test.ts",
-        "packages/cms/functions/auto-tag/__tests__/handler.test.ts",
-        "packages/files/__tests__/design-system.test.tsx",
         "packages/files/__tests__/files-navigation.test.tsx",
         "packages/files/__tests__/files.test.ts",
         "packages/files/__tests__/onedrive-auth.test.ts",

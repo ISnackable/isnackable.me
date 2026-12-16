@@ -40,7 +40,6 @@ Temporary Items
 
 # production
 /build
-.next/
 
 # misc
 *.pem

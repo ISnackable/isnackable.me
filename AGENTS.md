@@ -18,11 +18,11 @@ All commands run from the repo root unless noted. Package manager is **pnpm** (w
 - `pnpm build:browser` and `pnpm test:browser` build and exercise the Worker in Miniflare on port 3101.
 - `pnpm check` runs Biome via Ultracite and the recommended Landmines rules via Oxlint. Run `pnpm lint` to see existing test-double warnings. Lower the allowances as you fix them. See [development](docs/development.md) for details.
 - `pnpm fix` applies Biome fixes. Use the Astro Prettier plugin for `.astro` files.
-- `pnpm typecheck` checks all workspaces, including Astro templates. Use `pnpm --filter <pkg> typecheck` for one workspace.
+- `pnpm typecheck` checks all workspaces, Astro templates and the root Playwright test project. Use `pnpm --filter <pkg> typecheck` for one workspace.
 - `pnpm --filter @repo/cms typegen` regenerates Sanity types.
 - `pnpm boundaries` checks package imports and dependency rules. `pnpm unused` runs Knip. Both run in `pnpm check`.
 - `pnpm ui:add <name>` adds a shadcn component. Inspect changes with `--diff` before updating existing controls. Never overwrite the whole registry.
-- `pnpm format:astro` formats Astro templates.
+- `pnpm format:astro` formats Astro templates. Use `pnpm check:astro` for a read-only check.
 
 ## Architecture
 

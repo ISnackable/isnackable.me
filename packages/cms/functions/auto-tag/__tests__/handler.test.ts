@@ -1,98 +1,147 @@
+import type { ClientConfig } from "@sanity/client";
+import type { FunctionContext } from "@sanity/functions";
 import { evaluate, parse } from "groq-js";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { handler } from "../index";
+import { mergeLabels, uniqueLabels } from "../labels";
 
-const api = vi.hoisted(() => ({
-  getDocument: vi.fn(),
-  generate: vi.fn(),
-  patch: vi.fn(),
-  ifRevisionId: vi.fn(),
-  set: vi.fn(),
-  commit: vi.fn(),
-}));
-vi.mock("@sanity/client", () => ({
-  createClient: () => ({
-    getDocument: api.getDocument,
-    agent: { action: { generate: api.generate } },
-    patch: api.patch,
-  }),
-}));
-
-const document = {
+const article = {
   _id: "article",
   _rev: "revision-1",
   _type: "post",
   tags: ["Security", "security", "docker"],
 };
 
-async function run({
-  local = false,
-  id = "article",
-  revision = "revision-1",
-} = {}) {
-  await handler({
-    context: { local, clientOptions: {} },
-    event: { data: { _id: id, _rev: revision } },
-  } as Parameters<typeof handler>[0]);
+const project = { _id: "article", _rev: "revision-1", _type: "project" };
+
+interface Generation {
+  instructionParams: {
+    summary: unknown;
+    vocabulary: { query: string; params: Record<string, string> };
+  };
+  target: unknown;
 }
 
-beforeEach(() => {
-  vi.resetAllMocks();
-  vi.spyOn(console, "log").mockImplementation(() => undefined);
-  api.getDocument.mockResolvedValue(document);
-  api.generate.mockResolvedValue({
+interface Fixture {
+  document?: Record<string, unknown> | null;
+  generated?: Record<string, unknown>;
+  mutationStatus?: number;
+}
+
+function fixture({
+  document = article,
+  generated = {
     tags: [" security ", "Docker", "DOCKER", "AWS", " ", null, 42],
-  });
-  api.patch.mockReturnValue(api);
-  api.ifRevisionId.mockReturnValue(api);
-  api.set.mockReturnValue(api);
-  api.commit.mockResolvedValue({});
-});
-afterEach(() => vi.restoreAllMocks());
+  },
+  mutationStatus = 200,
+}: Fixture = {}) {
+  const reads: string[] = [];
+  const generations: Generation[] = [];
+  const mutations: unknown[] = [];
+
+  // Exercise the SDK's real request builder and error handling at the HTTP boundary.
+  const resolveFetch: NonNullable<ClientConfig["resolveFetch"]> =
+    () => async (input, init) => {
+      const request = new Request(input, init);
+      const { pathname, searchParams } = new URL(request.url);
+      switch (`${request.method} ${pathname}`) {
+        case "GET /vX/data/doc/test/article":
+          reads.push(pathname);
+          return Response.json({ documents: document ? [document] : [] });
+        case "POST /vX/agent/action/generate/test":
+          generations.push(await request.json());
+          return Response.json(generated);
+        case "POST /vX/data/mutate/test":
+          mutations.push({
+            body: await request.json(),
+            returnDocuments: searchParams.get("returnDocuments") === "true",
+          });
+          return Response.json(
+            mutationStatus === 200
+              ? { results: [{ id: article._id }] }
+              : { error: "Service unavailable" },
+            { status: mutationStatus }
+          );
+        default:
+          throw new Error(`Unexpected Sanity request ${pathname}`);
+      }
+    };
+
+  const clientOptions = {
+    apiHost: "https://api.example.invalid",
+    projectId: "portfolio",
+    dataset: "test",
+    token: "",
+    resolveFetch,
+  };
+
+  async function run({ local = false, id = article._id } = {}) {
+    const context: Pick<FunctionContext, "clientOptions" | "local"> = {
+      local,
+      clientOptions,
+    };
+    await handler({
+      context: context as FunctionContext,
+      event: { data: { _id: id, _rev: article._rev } },
+    });
+  }
+  return { generations, mutations, reads, run };
+}
+
+function expectedPatch(set: Record<string, string[]>) {
+  return {
+    body: {
+      mutations: [
+        { patch: { id: article._id, ifRevisionID: article._rev, set } },
+      ],
+    },
+    returnDocuments: false,
+  };
+}
 
 test("deduplicates existing and generated tags before any write, retaining curated spelling", async () => {
-  await run();
-  expect(api.generate).toHaveBeenCalledWith(
-    expect.objectContaining({
+  const api = fixture();
+  await api.run();
+  expect(api.reads).toHaveLength(1);
+  expect(api.generations).toMatchObject([
+    {
       noWrite: true,
       target: { path: "tags", operation: "set" },
-    })
-  );
-  expect(api.set).toHaveBeenCalledExactlyOnceWith({
-    tags: ["Security", "docker", "aws"],
-  });
-  expect(api.ifRevisionId).toHaveBeenCalledExactlyOnceWith("revision-1");
-  expect(api.commit).toHaveBeenCalledExactlyOnceWith({
-    returnDocuments: false,
-  });
+      instructionParams: { currentLabels: { value: '["Security","docker"]' } },
+    },
+  ]);
+  expect(api.mutations).toEqual([
+    expectedPatch({ tags: ["Security", "docker", "aws"] }),
+  ]);
 });
 
 test("repeated suggestions leave an already unique tag list unchanged", async () => {
-  api.getDocument.mockResolvedValue({
-    ...document,
-    tags: ["Security", "docker", "aws"],
+  const api = fixture({
+    document: { ...article, tags: ["Security", "docker", "aws"] },
   });
-  await run();
-  expect(api.patch).not.toHaveBeenCalled();
+  await api.run();
+  expect(api.mutations).toEqual([]);
 });
 
 test("local previews never patch the Content Lake", async () => {
-  await run({ local: true });
-  expect(api.generate.mock.calls[0][0].noWrite).toBe(true);
-  expect(api.patch).not.toHaveBeenCalled();
+  const api = fixture();
+  await api.run({ local: true });
+  expect(api.generations).toMatchObject([{ noWrite: true }]);
+  expect(api.mutations).toEqual([]);
 });
 
 test("projects write Technologies, retain proper casing and use only project technology vocabulary", async () => {
-  api.getDocument.mockResolvedValue({
-    ...document,
-    _type: "project",
-    technologies: ["TypeScript", "typescript", "React"],
+  const api = fixture({
+    document: {
+      ...project,
+      technologies: ["TypeScript", "typescript", "React"],
+    },
+    generated: {
+      technologies: [" react ", "Next.js", "TypeScript", "next.JS", " "],
+    },
   });
-  api.generate.mockResolvedValue({
-    technologies: [" react ", "Next.js", "TypeScript", "next.JS", " "],
-  });
-  await run();
-  const request = api.generate.mock.calls[0][0];
+  await api.run();
+  const [request] = api.generations;
   expect(request.target).toEqual({ path: "technologies", operation: "set" });
   expect(request.instructionParams.summary).toEqual({
     type: "field",
@@ -122,14 +171,15 @@ test("projects write Technologies, retain proper casing and use only project tec
     })
   ).get();
   expect(tags.sort()).toEqual(["React", "TypeScript"]);
-  expect(api.set).toHaveBeenCalledExactlyOnceWith({
-    technologies: ["TypeScript", "React", "Next.js"],
-  });
+  expect(api.mutations).toEqual([
+    expectedPatch({ technologies: ["TypeScript", "React", "Next.js"] }),
+  ]);
 });
 
 test("blog vocabulary does not mix technology labels or retired project tags into topics", async () => {
-  await run();
-  const vocabulary = api.generate.mock.calls[0][0].instructionParams.vocabulary;
+  const api = fixture();
+  await api.run();
+  const vocabulary = api.generations[0].instructionParams.vocabulary;
   const dataset = [
     { _id: "other-post", _type: "post", tags: ["security"] },
     {
@@ -149,85 +199,105 @@ test("blog vocabulary does not mix technology labels or retired project tags int
 });
 
 test("repeated project suggestions do not change curated spelling or create a Tags field", async () => {
-  api.getDocument.mockResolvedValue({
-    ...document,
-    _type: "project",
-    technologies: ["TypeScript"],
+  const api = fixture({
+    document: { ...project, technologies: ["TypeScript"] },
+    generated: { technologies: ["typescript", "TYPESCRIPT"] },
   });
-  api.generate.mockResolvedValue({
-    technologies: ["typescript", "TYPESCRIPT"],
-  });
-  await run();
-  expect(api.patch).not.toHaveBeenCalled();
+  await api.run();
+  expect(api.mutations).toEqual([]);
 });
 
 test.each([undefined, ["TypeScript"]])(
   "an empty technology result never invents labels or removes curated values",
   async (technologies) => {
-    api.getDocument.mockResolvedValue({
-      ...document,
-      _type: "project",
-      technologies,
+    const api = fixture({
+      document: { ...project, technologies },
+      generated: { technologies: [] },
     });
-    api.generate.mockResolvedValue({ technologies: [] });
-    await run();
-    expect(api.patch).not.toHaveBeenCalled();
+    await api.run();
+    expect(api.mutations).toEqual([]);
   }
 );
 
 test("ignores event deliveries superseded by another edit or a prior tagging run", async () => {
-  api.getDocument.mockResolvedValue({ ...document, _rev: "revision-2" });
-  await run();
-  expect(api.generate).not.toHaveBeenCalled();
-  expect(api.patch).not.toHaveBeenCalled();
+  const api = fixture({ document: { ...article, _rev: "revision-2" } });
+  await api.run();
+  expect(api.generations).toEqual([]);
+  expect(api.mutations).toEqual([]);
 });
 
 test.each(["drafts.article", "versions.release.article"])(
   "does not tag or publish %s",
   async (id) => {
-    await run({ id });
-    expect(api.getDocument).not.toHaveBeenCalled();
-    expect(api.generate).not.toHaveBeenCalled();
+    const api = fixture();
+    await api.run({ id });
+    expect(api.reads).toEqual([]);
+    expect(api.generations).toEqual([]);
   }
 );
 
-test.each([null, { ...document, _type: "settings" }])(
+test.each([null, { ...article, _type: "settings" }])(
   "skips deleted or unsupported documents",
-  async (value) => {
-    api.getDocument.mockResolvedValue(value);
-    await run();
-    expect(api.generate).not.toHaveBeenCalled();
+  async (document) => {
+    const api = fixture({ document });
+    await api.run();
+    expect(api.generations).toEqual([]);
   }
 );
 
 test("does not retry a revision conflict over a newer editor change", async () => {
-  api.commit.mockRejectedValue({ statusCode: 409 });
-  await expect(run()).resolves.toBeUndefined();
-  expect(api.commit).toHaveBeenCalledTimes(1);
+  const api = fixture({ mutationStatus: 409 });
+  await expect(api.run()).resolves.toBeUndefined();
+  expect(api.mutations).toHaveLength(1);
 });
 
 test("surfaces service failures instead of reporting success", async () => {
-  const error = new Error("Service unavailable");
-  api.commit.mockRejectedValue(error);
-  await expect(run()).rejects.toBe(error);
+  const api = fixture({ mutationStatus: 503 });
+  await expect(api.run()).rejects.toMatchObject({ statusCode: 503 });
 });
 
 test.each([undefined, [null, 5, " "]])(
   "rejects unusable AI output without changing stored tags",
   async (tags) => {
-    api.generate.mockResolvedValue({ tags });
-    await expect(run()).rejects.toThrow("no valid tags");
-    expect(api.patch).not.toHaveBeenCalled();
+    const api = fixture({ generated: { tags } });
+    await expect(api.run()).rejects.toThrow("no valid tags");
+    expect(api.mutations).toEqual([]);
   }
 );
 
 test("limits new suggestions without discarding curated tags", async () => {
-  api.getDocument.mockResolvedValue({ ...document, tags: ["Curated"] });
-  api.generate.mockResolvedValue({
-    tags: ["aws", "aws", "docker", "security", "extra"],
+  const api = fixture({
+    document: { ...article, tags: ["Curated"] },
+    generated: { tags: ["aws", "aws", "docker", "security", "extra"] },
   });
-  await run();
-  expect(api.set).toHaveBeenCalledWith({
-    tags: ["Curated", "aws", "docker", "security"],
-  });
+  await api.run();
+  expect(api.mutations).toEqual([
+    expectedPatch({ tags: ["Curated", "aws", "docker", "security"] }),
+  ]);
+});
+
+test("label normalization drops non-string and blank values before applying the suggestion cap", () => {
+  const existing = uniqueLabels(["  MySQL ", "mysql", null, " "]);
+  const generated = [
+    " SQLite ",
+    "",
+    42,
+    "sqlite",
+    "PostgreSQL",
+    "DuckDB",
+    "more",
+  ];
+  expect(mergeLabels(existing, generated, "technologies")).toEqual([
+    "MySQL",
+    "SQLite",
+    "PostgreSQL",
+    "DuckDB",
+  ]);
+  expect(mergeLabels(existing, generated, "tags")).toEqual([
+    "MySQL",
+    "sqlite",
+    "postgresql",
+    "duckdb",
+  ]);
+  expect(existing).toEqual(["MySQL"]);
 });

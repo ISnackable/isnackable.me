@@ -1,5 +1,6 @@
+import "./fixtures/astro-jsdom";
 import en from "@repo/internationalization/messages/en.json";
-import { JSDOM } from "jsdom";
+import "../src/components/home/music-player";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import MusicPlayer from "../src/components/home/MusicPlayer.astro";
 import type { Track } from "../src/components/home/music-player";
@@ -15,50 +16,39 @@ const tracks: Track[] = ["A", "B", "C"].map((title) => ({
 }));
 
 let container: HTMLDivElement;
-const { window } = new JSDOM("", { pretendToBeVisual: true });
-const { document, HTMLMediaElement, KeyboardEvent, Event } = window;
 let markup: string;
-let scheduledFrame: number;
-let canceledFrame: number;
-let compact: boolean;
+let reduced: EventTarget & { matches: boolean };
+let compact: EventTarget & { matches: boolean };
+
 beforeAll(async () => {
   markup = await render(MusicPlayer, { labels, tracks });
-  vi.stubGlobal("HTMLElement", window.HTMLElement);
-  vi.stubGlobal("customElements", window.customElements);
-  await import("../src/components/home/music-player");
 });
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal("document", document);
-  scheduledFrame = 0;
-  canceledFrame = 0;
-  compact = false;
-  vi.stubGlobal("requestAnimationFrame", () => ++scheduledFrame);
-  vi.stubGlobal("cancelAnimationFrame", (id: number) => {
-    canceledFrame = id;
-  });
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: compact && query === "(max-width: 48rem)",
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  }));
-  vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(
-    () => undefined
+  vi.spyOn(window, "requestAnimationFrame");
+  vi.spyOn(window, "cancelAnimationFrame");
+
+  // jsdom has no media-query list or audio playback implementation.
+  reduced = Object.assign(new EventTarget(), { matches: false });
+  compact = Object.assign(new EventTarget(), { matches: false });
+  vi.stubGlobal("matchMedia", (query: string) =>
+    query === "(max-width: 48rem)" ? compact : reduced
   );
+  vi.spyOn(HTMLMediaElement.prototype, "load");
+  vi.spyOn(HTMLMediaElement.prototype, "play");
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(
     () => undefined
   );
-  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
   container = document.createElement("div");
   document.body.append(container);
 });
 
 afterEach(() => {
   container.remove();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 function renderPlayer(playlist: Track[]) {
@@ -97,8 +87,14 @@ function expectTrack(track: Track) {
 }
 
 test("preloaded metadata is displayed when the player mounts", () => {
-  vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(132);
-  renderPlayer(tracks);
+  const template = document.createElement("template");
+  template.innerHTML = markup;
+  const audio = template.content.querySelector("audio");
+  if (!audio) {
+    throw new Error("Expected an audio element");
+  }
+  Object.defineProperty(audio, "duration", { value: 132 });
+  container.append(template.content);
   expect(container.querySelector(".total")?.textContent).toBe("2:12");
 });
 
@@ -218,15 +214,16 @@ test("hiding the player suspends and reuses the audio connection until the playe
     }
   );
   renderVisibility("visible");
-  container.querySelector("audio")?.dispatchEvent(new Event("play"));
-  expect(createSource).toHaveBeenCalledTimes(1);
+  const audio = container.querySelector("audio");
+  audio?.dispatchEvent(new Event("play"));
+  expect(createSource).toHaveBeenCalledExactlyOnceWith(audio);
   renderVisibility("hidden");
   expect(suspend).toHaveBeenCalledTimes(1);
   expect(close).not.toHaveBeenCalled();
   renderVisibility("visible");
   container.querySelector("audio")?.dispatchEvent(new Event("play"));
   expect(createSource).toHaveBeenCalledTimes(1);
-  expect(resume).toHaveBeenCalled();
+  expect(resume).toHaveBeenCalledTimes(2);
   container.replaceChildren();
   expect(close).toHaveBeenCalledTimes(1);
 });
@@ -309,43 +306,37 @@ test("artwork shortcuts preserve browser shortcuts and native zoom activation", 
 });
 
 test("reduced motion stops animation frames even while audio is playing", () => {
-  const preference = {
-    matches: true,
-    addEventListener: vi.fn<(event: string, listener: () => void) => void>(),
-    removeEventListener: vi.fn(),
-  };
-  vi.stubGlobal("matchMedia", () => preference);
+  reduced.matches = true;
   renderPlayer(tracks);
   container.querySelector("audio")?.dispatchEvent(new Event("play"));
   expect(container.querySelector(".is-playing")).not.toBeNull();
-  expect(scheduledFrame).toBe(0);
+  expect(requestAnimationFrame).not.toHaveBeenCalled();
 
-  preference.matches = false;
-
-  for (const [, listener] of preference.addEventListener.mock.calls) {
-    (listener as () => void)();
-  }
-  expect(scheduledFrame).toBe(1);
+  reduced.matches = false;
+  reduced.dispatchEvent(new Event("change"));
+  expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
 });
 
 test("restoring the player resumes visual updates without replacing the track", () => {
   renderPlayer(tracks);
   const audio = container.querySelector("audio");
   audio?.dispatchEvent(new Event("play"));
-  expect(scheduledFrame).toBe(1);
+  expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
   renderVisibility("hidden");
-  expect(canceledFrame).toBe(scheduledFrame);
+  expect(cancelAnimationFrame).toHaveBeenCalledExactlyOnceWith(
+    vi.mocked(requestAnimationFrame).mock.results[0].value
+  );
   renderVisibility("visible");
-  expect(scheduledFrame).toBe(2);
+  expect(requestAnimationFrame).toHaveBeenCalledTimes(2);
   expect(container.querySelector("audio")).toBe(audio);
 });
 
 test("the compact player skips animation frames for hidden effects", () => {
-  compact = true;
+  compact.matches = true;
   renderPlayer(tracks);
   container.querySelector("audio")?.dispatchEvent(new Event("play"));
   expect(container.querySelector(".is-playing")).not.toBeNull();
-  expect(scheduledFrame).toBe(0);
+  expect(requestAnimationFrame).not.toHaveBeenCalled();
 });
 
 test("a failed media request restores the play button", () => {

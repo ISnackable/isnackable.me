@@ -2,7 +2,8 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "project": ["tests/**/*.{ts,mjs}", "turbo/generators/**/*.ts"]
+      "project": ["tests/**/*.{ts,mjs}", "turbo/generators/**/*.ts"],
+      "ignoreDependencies": ["skills"]
     },
     "apps/web": {
       "entry": [
@@ -17,6 +18,18 @@
         "!dist/**",
         "!.astro/**",
         "!.wrangler/**"
+      ],
+      "ignoreDependencies": [
+        "@arcjet/env",
+        "@arcjet/headers",
+        "@arcjet/ip",
+        "@arcjet/logger",
+        "@arcjet/protocol",
+        "@arcjet/transport",
+        "@fontsource-variable/geist",
+        "@fontsource-variable/geist-mono",
+        "prettier",
+        "prettier-plugin-astro"
       ]
     },
     "packages/*": {
@@ -39,5 +52,9 @@
       "entry": ["index.ts", "lib/*", "components/*", "keys.ts"],
       "project": ["**/*.{ts,tsx}"]
     }
+  },
+  "ignoreIssues": {
+    "packages/design-system/components/ui/**": ["exports", "types"],
+    "packages/design-system/lib/**": ["exports", "types"]
   }
 }

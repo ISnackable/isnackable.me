@@ -100,7 +100,7 @@ import {
 } from "./document-viewer-sidebar"
 import { Search, Ellipsis, Download, Upload, ChevronLeft, ArrowRight, PanelLeft, RotateCw, CircleMinus, CirclePlusIcon, LoaderCircle } from "lucide-react"
 
-export type PDFViewerPageOverlayProps = {
+type PDFViewerPageOverlayProps = {
   pageNumber: number
   pageWidth: number
   pageHeight: number
@@ -121,10 +121,10 @@ export type PDFViewerHandle = {
   ) => void
   getViewportElement: () => HTMLDivElement | null
 }
-export type PDFViewerScrollAreaViewportResolver = (
+type PDFViewerScrollAreaViewportResolver = (
   container: HTMLDivElement
 ) => HTMLDivElement | null
-export type PDFViewerZoomLevel = number | "fit-page" | "fit-width" | "automatic"
+type PDFViewerZoomLevel = number | "fit-page" | "fit-width" | "automatic"
 export type PDFViewerProps = {
   className?: string
   defaultZoom?: PDFViewerZoomLevel

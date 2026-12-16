@@ -53,7 +53,7 @@ import {
   type ReactNode
 } from 'react';
 
-export interface FolderItem {
+interface FolderItem {
   title?: string;
   description?: string;
   image?: string;
@@ -61,9 +61,9 @@ export interface FolderItem {
   content?: ReactNode;
 }
 
-export type FolderEntry = FolderItem | string | number | ReactElement;
+type FolderEntry = FolderItem | string | number | ReactElement;
 
-export interface FolderProps {
+interface FolderProps {
   items?: FolderEntry[];
   label?: string;
   mode?: 'flap' | 'book';
