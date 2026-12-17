@@ -7,7 +7,7 @@
     "boundaries": "turbo boundaries",
     "prebuild": "pnpm --filter web lanyard:inputs",
     "build": "turbo build",
-    "build:browser": "node tests/fixtures/browser-servers.mjs",
+    "build:browser": "node tests/fixtures/browser-servers.mjs && pnpm --filter web lanyard:smoke",
     "bump-deps": "pnpm dlx npm-check-updates --cooldown 1d --deep -u && pnpm install",
     "check": "ultracite check && pnpm lint --quiet && pnpm boundaries && pnpm unused",
     "check:astro": "pnpm --filter web exec prettier --plugin prettier-plugin-astro --check \"src/**/*.astro\" \"__tests__/fixtures/*.astro\"",

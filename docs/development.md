@@ -207,6 +207,10 @@ pnpm build:browser
 pnpm test:browser
 ```
 
+The browser build runs the badge capture once with the local multilingual
+fixture. Both Playwright projects serve those WebP files from the smoke-test
+cache. Rerun `pnpm build:browser` after changing the badge renderer or fixture.
+
 ## Continuous integration
 
 Set the GitHub Actions repository **variable** `PUBLIC_SANITY_PROJECT_ID` to

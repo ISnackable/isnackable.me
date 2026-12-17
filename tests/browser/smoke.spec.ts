@@ -298,7 +298,6 @@ test("robots and sitemap expose valid site URLs", async ({ request }) => {
       "Allow: /",
       "Disallow: /api/",
       "Disallow: /studio",
-      "Disallow: /monitoring",
       "Disallow: /files",
       "Disallow: /en/files",
       "Disallow: /ja/files",

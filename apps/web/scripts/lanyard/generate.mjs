@@ -103,38 +103,17 @@ try {
     LANYARD_PREVIEW_VERSION,
     LANYARD_PREVIEW_SIZES,
   } = require(path.join(staging, "preset.cjs"));
-  const smokePortrait = smoke
-    ? `data:image/png;base64,${(
-        await sharp({
-          create: { width: 16, height: 16, channels: 4, background: "#bfa5ff" },
-        })
-          .png()
-          .toBuffer()
-      ).toString("base64")}`
+  const fixture = smoke
+    ? await import("../../__tests__/fixtures/lanyard-data.ts")
     : undefined;
-  const snapshot = smoke
+  const snapshot = fixture
     ? {
         inputs: [
           {
             key: "smoke",
             locale: "ja",
-            portrait: smokePortrait,
-            dictionary: {
-              badgeProfile: {
-                name: "Capture 検証 测试",
-                status: "Ready",
-                pass: "BUILD",
-                handle: "@smoke",
-                summary: "Renderer smoke test",
-                details: ["English", "日本語", "中文"],
-              },
-              cardBackProfile: {
-                title: "Access Profile",
-                subtitle: "Smoke test",
-                description: "Renderer validation",
-                footer: "Flip back",
-              },
-            },
+            portrait: fixture.fixturePortrait,
+            dictionary: fixture.fixtureDictionary,
           },
         ],
       }

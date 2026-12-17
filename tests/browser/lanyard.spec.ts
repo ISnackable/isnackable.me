@@ -3,20 +3,17 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { build, type Options } from "tsup";
-import {
-  fixtureDictionary,
-  fixturePortrait,
-} from "../../apps/web/__tests__/fixtures/lanyard-data";
-import {
-  LANYARD_PREVIEW_SIZES,
-  type LanyardPreview,
+import { fixturePortrait } from "../../apps/web/__tests__/fixtures/lanyard-data";
+import type {
+  LanyardPreview,
+  LanyardPreviewManifest,
 } from "../../apps/web/src/components/home/lanyard-preview";
 
 let clientBundle: string;
 let workerBundle: string;
 let clientStyles: string;
 let fixturePreview: LanyardPreview;
-const previewImages = new Map<string, Buffer>();
+const previewDirectory = path.resolve("apps/web/.cache/lanyard-smoke");
 let fixtureDirectory: string;
 const PORTRAIT_IMAGE = fixturePortrait.split(",")[1];
 const browserDependencies = /.*/;
@@ -25,10 +22,12 @@ const RENDERER_FILE = /\/lanyard-renderer\.ts$/;
 const ORIGINAL_TEXT = /Alex.*Access Profile/;
 const UPDATED_TEXT = /Updated identity.*Updated back/;
 
-test.beforeAll(async ({ browser }) => {
-  // This hook builds three bundles and captures 16 WebGL previews in software.
-  // Keep setup time separate from the interaction and frame timing assertions.
-  test.setTimeout(120_000);
+test.beforeAll(async () => {
+  // The browser build captures the same WebP variants as the published badge.
+  const manifest: LanyardPreviewManifest = JSON.parse(
+    await readFile(path.join(previewDirectory, "previews.json"), "utf8")
+  );
+  fixturePreview = manifest.previews.smoke;
   fixtureDirectory = await mkdtemp(path.join(tmpdir(), "lanyard-browser-"));
   const options: Options = {
     config: false,
@@ -103,12 +102,6 @@ test.beforeAll(async ({ browser }) => {
   });
   await build({
     ...options,
-    entry: {
-      capture: path.resolve("apps/web/scripts/lanyard-capture.ts"),
-    },
-  });
-  await build({
-    ...options,
     loader: { ".css": "local-css" },
     entry: {
       lanyard: path.resolve(
@@ -134,75 +127,6 @@ test.beforeAll(async ({ browser }) => {
     path.join(fixtureDirectory, "lanyard.css"),
     "utf8"
   );
-  fixturePreview = {
-    contentKey: "fixture",
-    desktop: {
-      light: {
-        entrance: { src: "", src2x: "" },
-        rest: { src: "", src2x: "" },
-      },
-      dark: {
-        entrance: { src: "", src2x: "" },
-        rest: { src: "", src2x: "" },
-      },
-    },
-    mobile: {
-      light: {
-        entrance: { src: "", src2x: "" },
-        rest: { src: "", src2x: "" },
-      },
-      dark: {
-        entrance: { src: "", src2x: "" },
-        rest: { src: "", src2x: "" },
-      },
-    },
-  };
-  const context = await browser.newContext({ deviceScaleFactor: 2 });
-  const capture = await context.newPage();
-  await capture.setContent(
-    "<style>body{margin:0;background:transparent}canvas{display:block}</style><canvas></canvas>"
-  );
-  await capture.addScriptTag({
-    path: path.join(fixtureDirectory, "capture.js"),
-  });
-  for (const [layout, size] of Object.entries(LANYARD_PREVIEW_SIZES)) {
-    // biome-ignore lint/performance/noAwaitInLoops: Capture the same held renderer sequentially.
-    await capture.setViewportSize({
-      width: Math.ceil(size.width),
-      height: Math.ceil(size.height),
-    });
-    for (const theme of ["light", "dark"] as const) {
-      for (const pose of ["entrance", "rest"] as const) {
-        // biome-ignore lint/performance/noAwaitInLoops: Each capture must follow its configuration.
-        await capture.evaluate(
-          ({ configuration, dimensions }) =>
-            window.captureLanyard(configuration, dimensions),
-          {
-            configuration: {
-              dictionary: fixtureDictionary,
-              fov: 11,
-              isDark: theme === "dark",
-              reducedMotion: pose === "rest",
-            },
-            dimensions: size,
-          }
-        );
-        for (const pixelRatio of [1, 2]) {
-          // biome-ignore lint/performance/noAwaitInLoops: Capture both resolutions of the same held frame.
-          const image = await capture.locator("canvas").screenshot({
-            omitBackground: true,
-            scale: pixelRatio === 1 ? "css" : "device",
-          });
-          const url = `https://lanyard.test/previews/${layout}-${theme}-${pose}-${pixelRatio}x.png`;
-          previewImages.set(url, image);
-          fixturePreview[layout as "desktop" | "mobile"][theme][pose][
-            pixelRatio === 1 ? "src" : "src2x"
-          ] = url;
-        }
-      }
-    }
-  }
-  await context.close();
   workerBundle = await readFile(
     path.join(fixtureDirectory, "worker.js"),
     "utf8"
@@ -344,15 +268,20 @@ async function mountFixture(
         body: Buffer.from(PORTRAIT_IMAGE, "base64"),
       });
     }
-    const image = previewImages.get(route.request().url());
-    return route.fulfill(
-      image
-        ? { contentType: "image/png", body: image }
-        : {
-            contentType: "text/html",
-            body: '<!doctype html><link rel="icon" href="data:,">',
-          }
-    );
+    const { pathname } = new URL(route.request().url());
+    if (
+      pathname.startsWith("/assets/lanyard/generated/") &&
+      pathname.endsWith(".webp")
+    ) {
+      return route.fulfill({
+        path: path.join(previewDirectory, "assets", path.basename(pathname)),
+        contentType: "image/webp",
+      });
+    }
+    return route.fulfill({
+      contentType: "text/html",
+      body: '<!doctype html><link rel="icon" href="data:,">',
+    });
   });
   await page.goto("https://lanyard.test/");
   await page.emulateMedia({
@@ -852,7 +781,11 @@ test("worker failure keeps a sharp static preview without starting main-thread W
   await expect(image).toHaveCount(1);
   await expect
     .poll(() =>
-      image.evaluate((element) => (element as HTMLImageElement).currentSrc)
+      image.evaluate(
+        (element) =>
+          new URL((element as HTMLImageElement).currentSrc, document.baseURI)
+            .pathname
+      )
     )
     .toBe(
       (isMobile ? fixturePreview.mobile : fixturePreview.desktop).dark.rest[
@@ -890,7 +823,11 @@ test("preview resolution follows screen density and preserves its aspect ratio",
         await expect
           .poll(() =>
             image.evaluate(
-              (element) => (element as HTMLImageElement).currentSrc
+              (element) =>
+                new URL(
+                  (element as HTMLImageElement).currentSrc,
+                  document.baseURI
+                ).pathname
             )
           )
           .toBe(expected);
@@ -938,7 +875,9 @@ test("the preview covers loading and physics waits for the completed handoff", a
     path: testInfo.outputPath("loading-preview.png"),
     omitBackground: true,
   });
-  const loaded = requests.filter((url) => url.includes("/previews/"));
+  const loaded = requests
+    .map((url) => new URL(url).pathname)
+    .filter((pathname) => pathname.startsWith("/assets/lanyard/generated/"));
   expect(loaded).toEqual([
     isMobile
       ? fixturePreview.mobile.light.entrance.src2x
