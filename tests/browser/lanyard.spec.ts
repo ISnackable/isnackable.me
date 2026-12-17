@@ -535,10 +535,11 @@ test("the badge drags, flips on a tap or keyboard activation and follows themes"
   expect(await titleInk(canvas)).toBeLessThan(20);
 
   const flip = page.getByRole("button", { name: "Alex" });
-  // A browser-canceled gesture releases capture without flipping the card.
+  // Identify the gesture at pointerdown. The browser processes pending
+  // capture separately, so the cursor is not a signal for gotpointercapture.
   await flip.evaluate((button) => {
     button.addEventListener(
-      "gotpointercapture",
+      "pointerdown",
       (event) => {
         button.dataset.pointerId = String((event as PointerEvent).pointerId);
       },
@@ -549,15 +550,19 @@ test("the badge drags, flips on a tap or keyboard activation and follows themes"
   await page.mouse.down();
   await page.mouse.move(center.x - 30, center.y);
   await expect(canvas).toHaveCSS("cursor", "grabbing");
-  await flip.evaluate((button) => {
-    const pointerId = Number(button.dataset.pointerId);
-    if (!button.hasPointerCapture(pointerId)) {
-      throw new Error("The badge did not capture the pointer");
-    }
+  const pointerId = await flip.evaluate((button) =>
+    Number(button.dataset.pointerId)
+  );
+  expect(Number.isInteger(pointerId)).toBe(true);
+  const hasCapture = () =>
+    flip.evaluate((button, id) => button.hasPointerCapture(id), pointerId);
+  expect(await hasCapture()).toBe(true);
+  await flip.evaluate((button, id) => {
     button.dispatchEvent(
-      new PointerEvent("pointercancel", { bubbles: true, pointerId })
+      new PointerEvent("pointercancel", { bubbles: true, pointerId: id })
     );
-  });
+  }, pointerId);
+  expect(await hasCapture()).toBe(false);
   await expect(canvas).not.toHaveCSS("cursor", "grabbing");
   await page.mouse.up();
   await expect
