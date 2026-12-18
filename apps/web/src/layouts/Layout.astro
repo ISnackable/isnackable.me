@@ -27,7 +27,7 @@ const dsn = telemetry && getSentryDsn(import.meta.env.PUBLIC_SENTRY_DSN);
 ---
 
 <!doctype html>
-<html class:list={[fonts, "scroll-smooth"]} lang={locale}>
+<html class:list={[fonts, "motion-safe:scroll-smooth"]} lang={locale}>
   <head>
     <SiteHead />
     {

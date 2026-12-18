@@ -28,9 +28,14 @@ test("the strap extends behind the transparent header until the page scrolls", a
     );
   });
   expect(behindHeader).toBe(true);
-  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
+  const scrollTo = async (position: number) => {
+    await page.evaluate((y) => window.scrollTo(0, y), position);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(position);
+  };
+  await scrollTo(100);
   await expect(header).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await scrollTo(0);
   await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
 
