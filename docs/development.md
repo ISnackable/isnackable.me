@@ -231,8 +231,8 @@ pnpm test:browser
 ```
 
 Chromium runs the full desktop and mobile suite. WebKit also checks the
-contribution calendar, homepage project list and blog filters at desktop
-and iPhone sizes.
+header, language picker, contribution calendar, homepage project list and
+blog filters at desktop and iPhone sizes.
 The browser build runs the badge capture once with the local multilingual
 fixture. The Playwright projects serve those WebP files from the smoke-test
 cache. Rerun `pnpm build:browser` after changing the badge renderer or fixture.

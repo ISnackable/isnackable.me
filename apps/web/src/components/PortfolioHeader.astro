@@ -86,7 +86,7 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
                 tabindex="-1"
                 lang={language}
                 aria-current={language === locale ? "page" : undefined}
-                class="block w-full rounded-sm px-2 py-1.5 text-left whitespace-nowrap text-sm outline-none hover:bg-accent focus:bg-accent"
+                class="block w-full rounded-sm px-2 py-1.5 text-left whitespace-nowrap text-sm outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
               >
                 {languageLabels[language]}
               </button>
@@ -220,7 +220,8 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
   )!;
   const menu = document.getElementById("languages")!;
   const languages = Array.from(menu.querySelectorAll("button"));
-  function showLanguages(open: boolean, index = 0) {
+  const current = languages.findIndex((item) => item.ariaCurrent === "page");
+  function showLanguages(open: boolean, index = current) {
     menu.hidden = !open;
     button.ariaExpanded = String(open);
     if (open) languages.at(index)?.focus();
@@ -231,13 +232,12 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
     e.preventDefault();
     showLanguages(true, e.key === "ArrowUp" ? -1 : 0);
   };
-  document.addEventListener("pointerdown", (e) => {
-    if (!button.parentElement?.contains(e.target as Node)) showLanguages(false);
-  });
-  menu.addEventListener("focusout", (e) => {
-    if (!button.parentElement?.contains(e.relatedTarget as Node))
+  function dismissLanguagesOutside(e: Event) {
+    if (!menu.hidden && !button.parentElement?.contains(e.target as Node))
       showLanguages(false);
-  });
+  }
+  document.addEventListener("pointerdown", dismissLanguagesOutside);
+  document.addEventListener("focusin", dismissLanguagesOutside);
   menu.onkeydown = (e) => {
     if (e.key === "Escape" || e.key === "Tab") {
       showLanguages(false);

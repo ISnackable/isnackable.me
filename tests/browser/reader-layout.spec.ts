@@ -55,6 +55,34 @@ test("opening mobile navigation keeps the logo and site name clear and in place"
   expect(backdrop).toEqual(["rgba(0, 0, 0, 0)", "none"]);
 });
 
+test("the language highlight follows the page while keyboard focus moves independently", async ({
+  page,
+}) => {
+  const picker = page.locator("#languages");
+  const current = picker.locator('[aria-current="page"]');
+  const openPicker = async (locale: string) => {
+    await expect(page).toHaveURL(`/${locale}/blog`);
+    await page.locator('[aria-controls="languages"]').click();
+    await expect(current).toHaveAttribute("lang", locale);
+    await expect(current).toBeFocused();
+    await expect(current).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  };
+
+  await openContentPage(page, "/ja/blog");
+  await openPicker("ja");
+  const english = picker.locator('[lang="en"]');
+  await expect(english).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await page.keyboard.press("Home");
+  await expect(english).toBeFocused();
+  await expect(english).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(current).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+
+  await picker.locator('[lang="zh"]').click();
+  await openPicker("zh");
+  await english.click();
+  await openPicker("en");
+});
+
 test("the GitHub calendar keeps its size and the latest day stays reachable", async ({
   page,
   isMobile,
