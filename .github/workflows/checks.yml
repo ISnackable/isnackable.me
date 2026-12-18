@@ -50,7 +50,7 @@ jobs:
         run: |
           pnpm --filter @repo/cms typegen
           git diff --exit-code -- packages/cms/sanity.types.ts
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm build:browser
       - run: pnpm --filter web exec wrangler deploy --dry-run
       - name: Exercise the built Worker

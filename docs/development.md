@@ -225,13 +225,16 @@ Set the four Giscus identifiers to exercise the comments widget with its
 iframe stubbed in the browser.
 
 ```sh
-pnpm exec playwright install chromium
+pnpm exec playwright install chromium webkit
 pnpm build:browser
 pnpm test:browser
 ```
 
+Chromium runs the full desktop and mobile suite. WebKit also checks the
+contribution calendar, homepage project list and blog filters at desktop
+and iPhone sizes.
 The browser build runs the badge capture once with the local multilingual
-fixture. Both Playwright projects serve those WebP files from the smoke-test
+fixture. The Playwright projects serve those WebP files from the smoke-test
 cache. Rerun `pnpm build:browser` after changing the badge renderer or fixture.
 
 ## Continuous integration

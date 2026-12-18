@@ -42,7 +42,8 @@ function outbound(request) {
 
   if (hostname === "github-contributions-api.jogruber.de") {
     const y = Number(new URL(request.url).searchParams.get("y"));
-    const date = new Date(Date.UTC(y, 0, 1));
+    // Keep the peak in the visible 37 weeks, including across New Year.
+    const date = new Date(Math.min(Date.now(), Date.UTC(y, 11, 31)));
     return Response.json({
       contributions: [
         { date: date.toISOString().slice(0, 10), count: 2, level: 2 },

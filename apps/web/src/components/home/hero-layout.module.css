@@ -140,18 +140,12 @@
 .contributions {
   position: absolute;
   top: 20px;
-  left: 650px;
+  right: 0;
+  left: clamp(300px, 25%, 340px);
   z-index: 20;
   display: none;
-  width: 620px;
-  height: 220px;
-  rotate: -2deg;
-  translate: -50% 0;
-}
-
-.contributionsPanel {
-  width: 100%;
   max-width: 576px;
+  rotate: -2deg;
 }
 
 .sticker {
@@ -442,7 +436,7 @@
   .folder {
     position: absolute;
     top: 581px;
-    left: 400px;
+    left: min(29%, 400px);
     z-index: 30;
     display: none;
     width: 200px;
@@ -464,8 +458,7 @@
   }
 
   .contributions {
-    display: flex;
-    align-items: flex-start;
+    display: block;
   }
 
   .sticker {
@@ -483,11 +476,19 @@
 
 @media (width >= 64rem) {
   .stage {
+    --feature-width: min(27%, 370px);
     height: 800px;
   }
 
   .feature {
     top: 65px;
+    right: max(0px, 100% - 1320px);
+    width: var(--feature-width);
+  }
+
+  /* Leave the newest contribution cells clear of the rotated artwork. */
+  .stage:has(.feature) .contributions {
+    right: calc(var(--feature-width) + 16px);
   }
 
   .terminal {

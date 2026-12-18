@@ -1,0 +1,107 @@
+import { expect, test } from "@playwright/test";
+import { openContentPage } from "./content-page";
+
+test.use({ colorScheme: "dark", reducedMotion: "reduce" });
+
+test("the GitHub calendar keeps its size and the latest day stays reachable", async ({
+  page,
+  isMobile,
+}) => {
+  // The calendar is visible from 48rem, including landscape phones.
+  await page.setViewportSize(
+    isMobile ? { width: 844, height: 390 } : { width: 1024, height: 768 }
+  );
+  const release = Promise.withResolvers<void>();
+  await page.route("**/_server-islands/**", async (route) => {
+    await release.promise;
+    await route.continue();
+  });
+
+  const panel = page.locator('[data-slot="contributions-panel"]');
+  const measure = () =>
+    panel.evaluate((element) => [element.clientWidth, element.clientHeight]);
+  let initialSize: number[];
+  try {
+    await page.goto("/en", { waitUntil: "domcontentloaded" });
+    test.skip(
+      (await page
+        .locator(".hero-scene")
+        .getByRole("link", { name: "GitHub", exact: true })
+        .count()) === 0,
+      "The published homepage has no GitHub profile."
+    );
+    await expect(panel.locator('[aria-busy="true"] svg')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    initialSize = await measure();
+  } finally {
+    release.resolve();
+  }
+  await expect(
+    panel.getByRole("img", { name: "GitHub contributions" })
+  ).toBeVisible();
+  expect(await measure()).toEqual(initialSize);
+  await panel.locator("rect[data-level]").last().click({ trial: true });
+});
+
+test("homepage project titles and chevrons align with opposite edges of their row", async ({
+  page,
+}) => {
+  await openContentPage(page, "/en");
+  const rows = page.locator(".project-option");
+  test.skip(
+    (await rows.count()) === 0,
+    "No projects on the published homepage."
+  );
+
+  const offsets = await rows.evaluateAll((items) =>
+    items.map((item) => {
+      const row = item.getBoundingClientRect();
+      const title = item.querySelector("button span")?.getBoundingClientRect();
+      const icon = item.querySelector("button svg")?.getBoundingClientRect();
+      if (!(title && icon)) {
+        throw new Error("Missing project title or chevron");
+      }
+      return [
+        Math.abs(title.left - row.left),
+        Math.abs(row.right - icon.right),
+      ];
+    })
+  );
+  expect(Math.max(...offsets.flat())).toBeLessThanOrEqual(1);
+});
+
+for (const path of ["/en/blog", "/en/blog?q=astro&tag=design"]) {
+  test(`blog filters have equal heights and aligned edges on ${path}`, async ({
+    page,
+    isMobile,
+  }) => {
+    await openContentPage(page, path);
+    await expect(page.getByRole("combobox", { name: "Topic" })).toHaveCSS(
+      "appearance",
+      "none"
+    );
+    const controls = page
+      .getByRole("search")
+      .locator("input, select, button, a");
+    await expect(controls).toHaveCount(path.includes("?") ? 4 : 3);
+    const boxes = await controls.evaluateAll((fields) =>
+      fields.map((field) => {
+        const { height, left, right, top } = field.getBoundingClientRect();
+        return { height, left, right, top };
+      })
+    );
+    const [search, topic, submit] = boxes;
+    expect(search.height).toBeGreaterThanOrEqual(44);
+    expect(boxes.map((box) => box.height)).toEqual(
+      boxes.map(() => search.height)
+    );
+    const offsets = isMobile
+      ? [
+          topic.left - search.left,
+          topic.right - search.right,
+          submit.left - search.left,
+        ]
+      : boxes.map((box) => box.top - search.top);
+    expect(Math.max(...offsets.map(Math.abs))).toBeLessThanOrEqual(1);
+  });
+}

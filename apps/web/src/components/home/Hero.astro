@@ -8,6 +8,7 @@ import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
 import { stegaClean } from "@sanity/client/stega";
 import Github from "../GitHub.svg";
+import ContributionFrame from "./ContributionFrame.astro";
 import ContributionGraph from "./ContributionGraph.astro";
 import HeroIdentity from "./HeroIdentity.astro";
 import { HeroFolder } from "./hero-folder";
@@ -125,20 +126,25 @@ const {
           </div>
         ) : null}
         {username ? (
-          <div class={layout.contributions}>
-            <div
-              class={cn(
-                layout.contributionsPanel,
-                "rounded-lg border bg-background p-2",
-              )}
+          <div
+            data-slot="contributions-panel"
+            class={cn(
+              layout.contributions,
+              "rounded-lg border bg-background p-2",
+            )}
+          >
+            <ContributionGraph
+              server:defer
+              label={dictionary.web.home.contributionsLabel}
+              unavailableLabel={dictionary.web.home.contributionsUnavailable}
+              username={username}
             >
-              <ContributionGraph
-                server:defer
-                label={dictionary.web.home.contributionsLabel}
-                unavailableLabel={dictionary.web.home.contributionsUnavailable}
-                username={username}
+              <ContributionFrame
+                slot="fallback"
+                heading={dictionary.web.home.contributionsLabel}
+                loading
               />
-            </div>
+            </ContributionGraph>
           </div>
         ) : null}
         {hero?.sticker?.asset ? (

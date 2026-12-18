@@ -1,6 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 import { webOrigin } from "./tests/fixtures/browser-servers.mjs";
 
+const chromium = {
+  launchOptions: {
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+  },
+};
+const webkitTests = ["**/reader-layout.spec.ts", "**/blog-discovery.spec.ts"];
+
 export default defineConfig({
   testDir: "./tests/browser",
   fullyParallel: false,
@@ -11,16 +18,23 @@ export default defineConfig({
   use: {
     baseURL: webOrigin,
     trace: "retain-on-failure",
-    launchOptions: {
-      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-    },
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], ...chromium } },
     {
       name: "mobile",
       testIgnore: ["**/pdf.spec.ts"],
-      use: { ...devices["Pixel 7"] },
+      use: { ...devices["Pixel 7"], ...chromium },
+    },
+    {
+      name: "webkit-desktop",
+      testMatch: webkitTests,
+      use: devices["Desktop Safari"],
+    },
+    {
+      name: "webkit-mobile",
+      testMatch: webkitTests,
+      use: devices["iPhone 13"],
     },
   ],
   webServer: {

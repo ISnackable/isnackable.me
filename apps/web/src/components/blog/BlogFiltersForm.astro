@@ -1,4 +1,5 @@
 ---
+import ChevronDown from "@lucide/astro/icons/chevron-down";
 import type { BlogFilters } from "@repo/cms/data/blog";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
@@ -15,7 +16,7 @@ const { copy, filters, locale, tags } = Astro.props;
 const id = "blog";
 
 const field =
-  "min-h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 md:text-sm";
+  "block h-11 w-full min-w-0 appearance-none rounded-md border border-input bg-transparent py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:scheme-dark md:text-sm";
 ---
 
 <search>
@@ -28,7 +29,7 @@ const field =
           >{copy.search}</label
         >
         <input
-          class={field}
+          class:list={[field, "px-3"]}
           value={filters.q}
           id={`${id}-query`}
           maxlength={100}
@@ -40,32 +41,42 @@ const field =
         <label class="text-sm font-medium" for={`${id}-topic`}
           >{copy.topic}</label
         >
-        <select class={field} id={`${id}-topic`} name="tag">
-          <option value="">{copy.allTopics}</option>
-          {
-            filters.tag && !tags.includes(filters.tag) ? (
-              <option value={filters.tag} selected>
-                {filters.tag}
-              </option>
-            ) : null
-          }
-          {
-            tags.map((tag) => (
-              <option value={tag} selected={filters.tag === tag}>
-                {tag}
-              </option>
-            ))
-          }
-        </select>
+        <div class="relative">
+          <select
+            class:list={[field, "pl-3 pr-9 forced-colors:appearance-auto"]}
+            id={`${id}-topic`}
+            name="tag"
+          >
+            <option value="">{copy.allTopics}</option>
+            {
+              filters.tag && !tags.includes(filters.tag) ? (
+                <option value={filters.tag} selected>
+                  {filters.tag}
+                </option>
+              ) : null
+            }
+            {
+              tags.map((tag) => (
+                <option value={tag} selected={filters.tag === tag}>
+                  {tag}
+                </option>
+              ))
+            }
+          </select>
+          <ChevronDown
+            aria-hidden="true"
+            class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground forced-colors:hidden"
+          />
+        </div>
       </div>
       <div class="flex items-center gap-3">
-        <button class={buttonVariants({ class: "min-h-11" })} type="submit">
+        <button class={cn(buttonVariants(), "h-11")} type="submit">
           {copy.apply}
         </button>
         {
           filters.q || filters.tag ? (
             <a
-              class={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}
+              class={cn(buttonVariants({ variant: "ghost" }), "h-11")}
               href={`/${locale}/blog`}
             >
               {copy.clear}
