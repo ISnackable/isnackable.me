@@ -259,6 +259,18 @@ async function mountFixture(
     offscreen?: boolean;
   } = {}
 ) {
+  // Serve a single document. Replacing it with setContent after navigation
+  // breaks native pointer capture in Chromium 158.
+  const width = isMobile ? 250 : 360;
+  const height = isMobile ? 360 : 820;
+  const html = `<!doctype html><html class="light" style="touch-action:manipulation"><head><meta charset="utf-8"><link rel="icon" href="data:,">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>body{margin:0;background:transparent}nav{min-height:40px;display:flex;flex-wrap:wrap}
+    #lanyard-fixture{margin-top:${offscreen ? "120vh" : "0"}}
+    .lanyard-host{width:${width}px;height:${height}px;transform:scale(${isMobile ? 1.38 : 1});transform-origin:top left}
+    ${clientStyles}
+    .lanyard-wrapper{height:100%!important}canvas{display:block;width:100%;height:100%}</style>
+    </head><body><button id="startup-action" style="position:fixed;right:0;bottom:0" onclick="this.textContent='Clicked'">Outside control</button><div id="lanyard-fixture"></div></body></html>`;
   await page.context().route("https://lanyard.test/**", async (route) => {
     if (route.request().url() === "https://lanyard.test/portrait.png") {
       await new Promise((resolve) => setTimeout(resolve, portraitDelay));
@@ -278,25 +290,15 @@ async function mountFixture(
         contentType: "image/webp",
       });
     }
-    return route.fulfill({
-      contentType: "text/html",
-      body: '<!doctype html><link rel="icon" href="data:,">',
-    });
+    if (pathname === "/") {
+      return route.fulfill({ contentType: "text/html", body: html });
+    }
+    return route.fulfill({ status: 404 });
   });
-  await page.goto("https://lanyard.test/");
   await page.emulateMedia({
     reducedMotion: reducedMotion ? "reduce" : "no-preference",
   });
-  const width = isMobile ? 250 : 360;
-  const height = isMobile ? 360 : 820;
-  await page.setContent(`<!doctype html><html class="light" style="touch-action:manipulation"><head><meta charset="utf-8"><link rel="icon" href="data:,">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <style>body{margin:0;background:transparent}nav{min-height:40px;display:flex;flex-wrap:wrap}
-    #lanyard-fixture{margin-top:${offscreen ? "120vh" : "0"}}
-    .lanyard-host{width:${width}px;height:${height}px;transform:scale(${isMobile ? 1.38 : 1});transform-origin:top left}
-    ${clientStyles}
-    .lanyard-wrapper{height:100%!important}canvas{display:block;width:100%;height:100%}</style>
-    </head><body><button id="startup-action" style="position:fixed;right:0;bottom:0" onclick="this.textContent='Clicked'">Outside control</button><div id="lanyard-fixture"></div></body></html>`);
+  await page.goto("https://lanyard.test/");
   // Initialize Playwright's injected selector/actionability engine before the
   // worker heartbeat. Its first compilation under CPU throttling is test
   // tooling, not lanyard startup, and otherwise contaminates this measurement.
@@ -535,11 +537,10 @@ test("the badge drags, flips on a tap or keyboard activation and follows themes"
   expect(await titleInk(canvas)).toBeLessThan(20);
 
   const flip = page.getByRole("button", { name: "Alex" });
-  // Identify the gesture at pointerdown. The browser processes pending
-  // capture separately, so the cursor is not a signal for gotpointercapture.
+  // Confirm that a canceled drag releases the captured pointer without flipping.
   await flip.evaluate((button) => {
     button.addEventListener(
-      "pointerdown",
+      "gotpointercapture",
       (event) => {
         button.dataset.pointerId = String((event as PointerEvent).pointerId);
       },
