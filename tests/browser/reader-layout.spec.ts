@@ -3,6 +3,58 @@ import { openContentPage } from "./content-page";
 
 test.use({ colorScheme: "dark", reducedMotion: "reduce" });
 
+test("the strap extends behind the transparent header until the page scrolls", async ({
+  page,
+}) => {
+  await openContentPage(page, "/en");
+  const header = page.locator("#portfolio-header");
+  const badge = page.locator(".lanyard-wrapper").first();
+  test.skip(
+    (await badge.count()) === 0,
+    "The published homepage has no badge."
+  );
+  await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  // The canvas bounds alone don't tell us whether the hero clips the strap.
+  const behindHeader = await badge.evaluate((element) => {
+    const { x, width } = element.getBoundingClientRect();
+    const bar = document.querySelector("#portfolio-header");
+    if (!bar) {
+      throw new Error("Missing portfolio header");
+    }
+    const { top, height } = bar.getBoundingClientRect();
+    const layers = document.elementsFromPoint(x + width / 2, top + height / 2);
+    return (
+      layers.includes(bar) && layers.indexOf(element) > layers.indexOf(bar)
+    );
+  });
+  expect(behindHeader).toBe(true);
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect(header).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});
+
+test("opening mobile navigation keeps the logo and site name clear and in place", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Only the mobile header has an overlay.");
+  await openContentPage(page, "/en");
+  const brand = page.locator("#portfolio-header nav > a");
+  const position = await brand.boundingBox();
+  await page.getByRole("button", { name: "Toggle menu" }).click();
+  const dialog = page.getByRole("dialog", { name: "Main navigation" });
+  await expect(dialog).toBeVisible();
+  await expect(brand.locator("svg")).toBeVisible();
+  await expect(brand.locator("span")).toBeVisible();
+  expect(await brand.boundingBox()).toEqual(position);
+  const backdrop = await dialog.evaluate((element) => {
+    const style = getComputedStyle(element, "::backdrop");
+    return [style.backgroundColor, style.backdropFilter];
+  });
+  expect(backdrop).toEqual(["rgba(0, 0, 0, 0)", "none"]);
+});
+
 test("the GitHub calendar keeps its size and the latest day stays reachable", async ({
   page,
   isMobile,

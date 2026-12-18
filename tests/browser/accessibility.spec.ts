@@ -4,29 +4,6 @@ const mondayContribution = /^Mon, .* contributions$/;
 const tuesdayContribution = /^Tue, .* contributions$/;
 const filesPath = "/en/files";
 
-test("the lanyard strap starts below the header", async ({ page }) => {
-  await page.goto("/en");
-  const badge = page.locator(".lanyard-wrapper").first();
-  test.skip(
-    (await badge.count()) === 0,
-    "The published homepage has no badge."
-  );
-
-  // The canvas extends above the scene, behind the transparent header.
-  // Check its painted area since its bounding box includes the clipped part.
-  const overlap = await badge.evaluate((element) => {
-    const { x, width } = element.getBoundingClientRect();
-    const header = document.querySelector("header")?.getBoundingClientRect();
-    if (!header) {
-      throw new Error("Missing homepage header");
-    }
-    return document
-      .elementsFromPoint(x + width / 2, header.top + header.height / 2)
-      .includes(element);
-  });
-  expect(overlap).toBe(false);
-});
-
 test("the GitHub heatmap supports mouse and keyboard selection in the rotated hero", async ({
   page,
   isMobile,

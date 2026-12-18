@@ -115,7 +115,7 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
 <dialog
   id="mobile-nav"
   aria-label={navigation.label}
-  class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent text-foreground outline-none backdrop:bg-background/95 supports-backdrop-filter:backdrop:bg-background/60 supports-backdrop-filter:backdrop:backdrop-blur-sm"
+  class="peer fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent text-foreground outline-none backdrop:bg-transparent"
 >
   <button
     class:list={[icon, "absolute top-2.5 right-4"]}
@@ -140,9 +140,19 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
     </div>
   </nav>
 </dialog>
+<!-- Keep the blur below the sticky brand while the modal handles focus and input. -->
+<div
+  aria-hidden="true"
+  class="pointer-events-none fixed inset-0 z-40 hidden bg-background/95 peer-open:block supports-backdrop-filter:bg-background/60 supports-backdrop-filter:backdrop-blur-sm"
+>
+</div>
 <style>
   :global(html:has(#mobile-nav[open])) {
     overflow: hidden;
+  }
+  #portfolio-header[aria-hidden="true"] nav > div {
+    /* The modal already makes these controls inert. Keep its trigger focusable on close. */
+    opacity: 0;
   }
 </style>
 <script>
@@ -152,8 +162,12 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
 
   const root = document.documentElement;
   const header = document.querySelector<HTMLElement>("#portfolio-header")!;
+  const dialog = document.querySelector<HTMLDialogElement>("#mobile-nav")!;
   function syncScroll() {
-    header.toggleAttribute("data-scrolled", window.scrollY > 10);
+    header.toggleAttribute(
+      "data-scrolled",
+      !dialog.open && window.scrollY > 10,
+    );
   }
   syncScroll();
   window.addEventListener("scroll", syncScroll, { passive: true });
@@ -168,15 +182,16 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
   const trigger = header.querySelector<HTMLButtonElement>(
     '[aria-controls="mobile-nav"]',
   )!;
-  const dialog = document.querySelector<HTMLDialogElement>("#mobile-nav")!;
   const close = dialog.querySelector("button")!;
   const last = dialog.querySelector("a:last-child")!;
   trigger.onclick = () => {
     dialog.showModal();
+    syncScroll();
     trigger.ariaExpanded = "true";
     header.ariaHidden = "true";
   };
   dialog.onclose = () => {
+    syncScroll();
     header.ariaHidden = null;
     trigger.ariaExpanded = "false";
     trigger.focus({ preventScroll: true });
