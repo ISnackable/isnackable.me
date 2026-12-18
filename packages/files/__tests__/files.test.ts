@@ -16,13 +16,12 @@ import {
 import { previewType, shortcutUrl } from "../contracts/preview";
 import type { BrowsePage } from "../contracts/types";
 import { resolveEntry } from "../server/access";
-import { serveArchiveRequest } from "../server/archive";
 import { serveBrowseRequest } from "../server/browse";
-import { saveDriveConnection } from "../server/connection";
+import { openPublishedDrive, saveDriveConnection } from "../server/connection";
 import { serveFileRequest } from "../server/content";
 import { readCursor, sealCursor } from "../server/cursor";
 import type { GraphItem } from "../server/graph";
-import { readArchivePaths } from "../server/http";
+import { type ArchiveItem, createArchive } from "../ui/archive";
 import { filesNetwork } from "./fixtures/files-network";
 import { filesTokenCache } from "./fixtures/files-token-cache.mjs";
 
@@ -35,11 +34,12 @@ const drive = {
   rootPath: ["Public", "Shared"],
 };
 let network: ReturnType<typeof filesNetwork>;
-const secure = vi.fn<Parameters<typeof serveArchiveRequest>[1]>();
 const waitUntil = vi.fn<(work: Promise<void>) => void>();
 const GET = (request: Request) => serveBrowseRequest(request, waitUntil);
-const downloadArchive = (request: Request) =>
-  serveArchiveRequest(request, secure);
+const documentFolder = { kind: "folder", path: ["Documents"] } as const;
+function downloadArchive(roots: readonly ArchiveItem[] = [documentFolder]) {
+  return createArchive(roots, new AbortController().signal);
+}
 
 vi.mock("../contracts/limits", async (load) => ({
   ...(await load<typeof import("../contracts/limits")>()),
@@ -73,7 +73,19 @@ function browse(...path: string[]) {
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   network = filesNetwork("Public/Shared");
-  vi.stubGlobal("fetch", network.fetch);
+  // Exercise the browser ZIP against the same access checks as individual downloads.
+  vi.stubGlobal("fetch", (url: RequestInfo | URL, init?: RequestInit) => {
+    if (typeof url === "string" && url.startsWith("/api/files/")) {
+      const request = new Request(
+        new URL(url, "https://files.example.test"),
+        init
+      );
+      return url.startsWith("/api/files/browse?")
+        ? GET(request)
+        : serveFileRequest(request);
+    }
+    return network.fetch(url, init);
+  });
   await saveDriveConnection({
     ...filesTokenCache(drive.accessToken()),
     connectionId: drive.connectionId,
@@ -82,7 +94,6 @@ beforeEach(async () => {
     rootId: drive.rootId,
     rootPath: drive.rootPath,
   });
-  secure.mockReset().mockResolvedValue(undefined);
   waitUntil.mockReset();
 });
 
@@ -140,73 +151,41 @@ test.each(["..", "a//b", "a/../b", "/absolute", ".PASSWORD", "a\\b"])(
   }
 );
 
-test("archive requests accept the full selection limit with long Unicode paths", async () => {
-  const folderName = "界".repeat(255);
-  const pathPrefix = [folderName, folderName, folderName];
-  const paths = Array.from({ length: archiveSelectionLimit }, (_, index) => [
-    ...pathPrefix,
-    `${"文".repeat(252)}${String(index).padStart(3, "0")}`,
-  ]);
-  const form = new URLSearchParams(
-    paths.map((path) => ["path", path.join("/")])
-  );
-  const request = new Request("https://files.example.test/api/files/archive", {
-    body: form.toString(),
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    method: "POST",
-  });
-  await expect(readArchivePaths(request)).resolves.toEqual(paths);
-});
-
-test("rate limited archive requests stop before reading paths or calling Graph", async () => {
-  secure.mockResolvedValue(
-    Response.json({ error: "rate-limited" }, { status: 429 })
-  );
-  const request = new Request("https://files.example.test/api/files/archive", {
-    method: "POST",
-    body: new URLSearchParams({ path: "Documents" }),
-  });
-
-  const response = await downloadArchive(request);
-
-  expect(secure).toHaveBeenCalledExactlyOnceWith(
-    ["CATEGORY:PREVIEW"],
-    request,
-    {
-      requestsPerMinute: 5,
-    }
-  );
-  expect(response.status).toBe(429);
-  expect(request.bodyUsed).toBe(false);
+test("browser ZIPs reject selections beyond the displayed limit before fetching", async () => {
+  await expect(
+    downloadArchive(
+      Array.from({ length: archiveSelectionLimit + 1 }, () => documentFolder)
+    )
+  ).rejects.toThrow("archive-limit");
   expect(network.requests).toHaveLength(0);
 });
 
-test.each([
-  ["Origin", "https://other.test"],
-  ["Sec-Fetch-Site", "cross-site"],
-  ["Origin", "null"],
-])(
-  "rejects untrusted archive submissions with %s set to %s",
-  async (name, value) => {
-    const response = await downloadArchive(
-      new Request("https://files.example.test/api/files/archive", {
-        body: new URLSearchParams({ path: "Documents" }),
-        headers: { [name]: value },
-        method: "POST",
-      })
-    );
-    expect(response.status).toBe(403);
-    expect(secure).not.toHaveBeenCalled();
+test.each([[".."], ["a/b"], ["a\\b"], [".password"]])(
+  "rejects unsafe ZIP name %s before fetching",
+  async (name) => {
+    await expect(
+      downloadArchive([{ kind: "file", path: ["Documents", name] }])
+    ).rejects.toThrow("invalid");
     expect(network.requests).toHaveLength(0);
   }
 );
 
-function archiveRequest() {
-  return new Request("https://files.example.test/api/files/archive", {
-    body: new URLSearchParams({ path: "Documents" }),
-    method: "POST",
-  });
-}
+test("browser ZIPs cannot include files from a different parent", async () => {
+  await expect(
+    downloadArchive([
+      { kind: "file", path: ["A", "1.txt"] },
+      { kind: "file", path: ["B", "2.txt"] },
+    ])
+  ).rejects.toThrow("invalid");
+  expect(network.requests).toHaveLength(0);
+});
+
+test("cancelling a ZIP stops it before fetching", async () => {
+  await expect(
+    createArchive([documentFolder], AbortSignal.abort())
+  ).rejects.toMatchObject({ name: "AbortError" });
+  expect(network.requests).toHaveLength(0);
+});
 
 const documents = folder(
   "documents",
@@ -230,43 +209,54 @@ function archiveFileItem(index: number): GraphItem {
   };
 }
 
-test.each([
-  [4999, 200, 5],
-  [799, 1, 693],
-])(
-  "refuses %i files in pages of %i before attachment headers or file reads",
-  async (count, pageSize, expectedRequests) => {
-    network.enqueue(Response.json(documents));
-    for (let offset = 0; offset < count; offset += pageSize) {
-      const first = offset;
-      const next = first + pageSize;
-      network.enqueue(() =>
-        Response.json({
-          "@odata.nextLink":
-            next < count ? `${childrenUrl}?$skiptoken=${next}` : undefined,
-          value: Array.from(
-            { length: Math.min(pageSize, count - first) },
-            (_, i) => archiveFileItem(first + i)
-          ),
-        })
-      );
-    }
+test("browser ZIPs follow folder cursors and suppress duplicate entries", async () => {
+  const file = archiveFileItem(1);
+  const nested = folder(
+    "empty",
+    "documents",
+    "Public/Shared/Documents",
+    "Empty"
+  );
+  network.enqueue(
+    Response.json(documents),
+    Response.json({
+      value: [file],
+      "@odata.nextLink": `${childrenUrl}?$skiptoken=2`,
+    }),
+    Response.json(documents),
+    Response.json({ value: [file, nested] }),
+    Response.json(nested),
+    Response.json({ value: [] }),
+    Response.json({
+      ...file,
+      "@microsoft.graph.downloadUrl": "https://content.fixture.test/one",
+    }),
+    new Response("body")
+  );
+  const { blob, filename } = await downloadArchive();
+  const zip = Buffer.from(await blob.arrayBuffer());
+  expect(filename).toBe("Documents.zip");
+  expect(zip.indexOf("Documents/Empty/")).toBeGreaterThan(0);
+  expect(zip.indexOf("Documents/file-1.txt")).toBeGreaterThan(0);
+  expect(network.requests).toHaveLength(8);
+  expect(network.requests[3].url).toBe(`${childrenUrl}?$skiptoken=2`);
+});
 
-    const response = await downloadArchive(archiveRequest());
-    expect(response.status).toBe(413);
-    expect(response.headers.get("Content-Disposition")).toBeNull();
-    await expect(response.json()).resolves.toEqual({ error: "archive-limit" });
-    expect(network.requests).toHaveLength(expectedRequests);
-    expect(
-      network.requests
-        .slice(1)
-        .every((request) => request.url.startsWith(childrenUrl))
-    ).toBe(true);
-  }
-);
+test("the browser refuses a partial response instead of saving an incomplete file", async () => {
+  const file = archiveFileItem(1);
+  network.enqueue(
+    Response.json({
+      ...file,
+      "@microsoft.graph.downloadUrl": "https://content.fixture.test/one",
+    }),
+    new Response("truncated", { status: 206 })
+  );
+  await expect(
+    downloadArchive([{ kind: "file", path: ["Documents", file.name] }])
+  ).rejects.toThrow("unavailable");
+});
 
-test("ZIP planning bounds token refreshes when Graph repeatedly rejects new credentials", async () => {
-  const expired = () => new Response(null, { status: 401 });
+test("a OneDrive connection bounds repeated credential renewals", async () => {
   const renewed = (token: string) =>
     Response.json({
       access_token: token,
@@ -274,27 +264,12 @@ test("ZIP planning bounds token refreshes when Graph repeatedly rejects new cred
       scope: "https://graph.microsoft.com/Files.Read",
       token_type: "Bearer",
     });
-  network.enqueue(
-    expired(),
-    renewed("one"),
-    Response.json(documents),
-    expired(),
-    renewed("two"),
-    Response.json({
-      "@odata.nextLink": `${childrenUrl}?$skiptoken=1`,
-      value: [],
-    }),
-    expired()
-  );
-  const response = await downloadArchive(archiveRequest());
-  expect(response.status).toBe(503);
-  expect(response.headers.has("Content-Disposition")).toBe(false);
-  expect(network.requests).toHaveLength(7);
-  expect(
-    network.requests
-      .map((r) => new URL(r.url).hostname)
-      .filter((h) => h === "login.microsoftonline.com")
-  ).toHaveLength(2);
+  const connection = await openPublishedDrive();
+  network.enqueue(renewed("one"), renewed("two"));
+  await expect(connection.refresh?.(drive.accessToken())).resolves.toBe("one");
+  await expect(connection.refresh?.("one")).resolves.toBe("two");
+  expect(() => connection.refresh?.("two")).toThrow("unavailable");
+  expect(network.requests).toHaveLength(2);
 });
 
 test("an archive rechecks the file and follows approved redirects if the download URL is absent", async () => {
@@ -310,9 +285,8 @@ test("an archive rechecks the file and follows approved redirects if the downloa
     Response.redirect(`${host}/bytes`),
     new Response("verified")
   );
-  const response = await downloadArchive(archiveRequest());
-  expect(response.status).toBe(200);
-  const archive = Buffer.from(await response.arrayBuffer());
+  const { blob } = await downloadArchive();
+  const archive = Buffer.from(await blob.arrayBuffer());
   expect(archive.indexOf("Documents/file-1.txt")).toBeGreaterThan(0);
   expect(archive.indexOf("verified")).toBeGreaterThan(0);
   expect(
@@ -334,7 +308,7 @@ test("an archive rechecks the file and follows approved redirects if the downloa
   ).toBe(false);
 });
 
-test("an oversized nested folder fails before the server starts streaming a ZIP", async () => {
+test("an oversized nested folder fails before the browser fetches any files", async () => {
   network.enqueue(
     Response.json(documents),
     Response.json({
@@ -342,6 +316,9 @@ test("an oversized nested folder fails before the server starts streaming a ZIP"
         folder("nested", "documents", "Public/Shared/Documents", "Nested"),
       ],
     }),
+    Response.json(
+      folder("nested", "documents", "Public/Shared/Documents", "Nested")
+    ),
     Response.json({
       value: Array.from({ length: archiveEntryLimit }, (_, index) => ({
         file: {},
@@ -356,23 +333,11 @@ test("an oversized nested folder fails before the server starts streaming a ZIP"
     })
   );
 
-  const response = await downloadArchive(
-    new Request("https://files.example.test/api/files/archive", {
-      body: new URLSearchParams({ path: "Documents" }),
-      headers: {
-        Origin: "https://files.example.test",
-        "Sec-Fetch-Site": "same-origin",
-      },
-      method: "POST",
-    })
-  );
-  expect(response.status).toBe(413);
-  expect(response.headers.get("Content-Disposition")).toBeNull();
-  await expect(response.json()).resolves.toEqual({ error: "archive-limit" });
-  expect(network.requests).toHaveLength(3);
+  await expect(downloadArchive()).rejects.toThrow("archive-limit");
+  expect(network.requests).toHaveLength(4);
 });
 
-test("an archive above the combined file size limit returns 413 before fetching content", async () => {
+test("known sizes above the combined byte limit stop the ZIP before fetching content", async () => {
   const files = ["First.txt", "Second.txt"].map((name) => ({
     file: {},
     id: name,
@@ -386,11 +351,7 @@ test("an archive above the combined file size limit returns 413 before fetching 
   }));
   network.enqueue(Response.json(documents), Response.json({ value: files }));
 
-  const response = await downloadArchive(archiveRequest());
-
-  expect(response.status).toBe(413);
-  expect(response.headers.get("Content-Disposition")).toBeNull();
-  await expect(response.json()).resolves.toEqual({ error: "archive-limit" });
+  await expect(downloadArchive()).rejects.toThrow("archive-limit");
   expect(network.requests).toHaveLength(2);
 });
 
@@ -416,11 +377,11 @@ function sizeBoundedArchive(lastBody: ReadableStream<Uint8Array>) {
     Response.json(files[1]),
     new Response(lastBody)
   );
-  return downloadArchive(archiveRequest());
+  return downloadArchive();
 }
 
 test("an archive can stream exactly its combined byte limit", async () => {
-  const response = await sizeBoundedArchive(
+  const { blob } = await sizeBoundedArchive(
     new ReadableStream({
       start(controller) {
         controller.enqueue(new Uint8Array(archiveByteLimit / 2));
@@ -428,15 +389,14 @@ test("an archive can stream exactly its combined byte limit", async () => {
       },
     })
   );
-  expect(response.status).toBe(200);
-  const zip = Buffer.from(await response.arrayBuffer());
+  const zip = Buffer.from(await blob.arrayBuffer());
   expect(zip.toString("ascii", 0, 2)).toBe("PK");
   expect(zip.indexOf("Second.txt")).toBeGreaterThan(0);
 });
 
 test("an archive cancels the stream if a verified file grows by one byte", async () => {
   const cancel = vi.fn();
-  const response = await sizeBoundedArchive(
+  const archive = sizeBoundedArchive(
     new ReadableStream({
       start(controller) {
         controller.enqueue(new Uint8Array(archiveByteLimit / 2 + 1));
@@ -444,8 +404,7 @@ test("an archive cancels the stream if a verified file grows by one byte", async
       cancel,
     })
   );
-  expect(response.status).toBe(200);
-  await expect(response.arrayBuffer()).rejects.toThrow("archive-limit");
+  await expect(archive).rejects.toThrow("archive-limit");
   expect(cancel).toHaveBeenCalledOnce();
 });
 

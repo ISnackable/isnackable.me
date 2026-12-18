@@ -66,7 +66,7 @@ async function publishedFile(
   return file;
 }
 
-export async function fetchFile(
+async function fetchFile(
   drive: PublishedDrive,
   file: PublishedFile,
   options?: { range?: string; signal?: AbortSignal }

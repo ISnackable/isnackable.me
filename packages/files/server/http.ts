@@ -1,15 +1,10 @@
 import { FilesError, filesErrorCode } from "../contracts/errors";
-import { archiveSelectionLimit, filePathLimit } from "../contracts/limits";
 import { readFilePath } from "../contracts/paths";
 
 export const noStore = {
   "Cache-Control": "private, no-store",
   "X-Content-Type-Options": "nosniff",
 };
-
-// A percent-encoded UTF-16 code unit uses at most nine bytes, plus the form field overhead.
-const archiveBodyLimit =
-  archiveSelectionLimit * (filePathLimit * 9 + "path=&".length);
 
 const status = {
   "archive-limit": 413,
@@ -35,41 +30,6 @@ export function pathFromQuery(query: URLSearchParams) {
     throw new FilesError("invalid");
   }
   return path;
-}
-
-export async function readArchivePaths(request: Request) {
-  const type = request.headers.get("content-type")?.split(";")[0];
-  if (!request.body || type !== "application/x-www-form-urlencoded") {
-    throw new FilesError("invalid");
-  }
-
-  let bytes = 0;
-  const body = request.body.pipeThrough(
-    new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        bytes += chunk.byteLength;
-        if (bytes > archiveBodyLimit) {
-          throw new FilesError("invalid");
-        }
-        controller.enqueue(chunk);
-      },
-    })
-  );
-  const form = new URLSearchParams(await new Response(body).text());
-  const paths = new Set(form.getAll("path"));
-  if (paths.size > archiveSelectionLimit) {
-    throw new FilesError("archive-limit");
-  }
-  if (paths.size === 0) {
-    throw new FilesError("invalid");
-  }
-  return Array.from(paths, (value) => {
-    const path = readFilePath(value);
-    if (!path) {
-      throw new FilesError("invalid");
-    }
-    return path;
-  });
 }
 
 export function attachment(name: string) {

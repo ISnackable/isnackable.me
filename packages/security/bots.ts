@@ -21,4 +21,3 @@ export const publicContentBots = [
 ] satisfies BotAllowlist;
 
 export const filesApiBots = ["CATEGORY:PREVIEW"] satisfies BotAllowlist;
-export const archiveRateLimit = { requestsPerMinute: 5 };

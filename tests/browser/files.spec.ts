@@ -12,6 +12,7 @@ const japanese = /日本語/;
 const guide = "Guide.txt";
 const portfolioHome = "/en";
 const portfolioBlog = "/en/blog";
+const blobUrl = /^blob:/;
 const zipStart = 0x04_03_4b_50;
 const zipEnd = 0x06_05_4b_50;
 const photoPreview = /\/api\/files\/content\?.*preview=1/;
@@ -450,6 +451,7 @@ test("selected files and nested folder ZIPs download through the browser", async
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download selected" }).click();
   const selection = await pending;
+  expect(selection.url()).toMatch(blobUrl);
   expect(selection.suggestedFilename()).toBe("Documents.zip");
   const selected = await readFile(await selection.path());
   expectArchive(selected, "Guide.txt", "sample.pdf", "Public file fixture");
@@ -476,6 +478,7 @@ test("selected files and nested folder ZIPs download through the browser", async
   const pendingFolder = page.waitForEvent("download");
   await downloadFolder.click();
   const folder = await pendingFolder;
+  expect(folder.url()).toMatch(blobUrl);
   expect(folder.suggestedFilename()).toBe("Documents.zip");
   const downloaded = await readFile(await folder.path());
   expectArchive(
@@ -485,6 +488,65 @@ test("selected files and nested folder ZIPs download through the browser", async
     "Documents/Nested/Deep/Deep guide.txt",
     "Nested public file fixture"
   );
+});
+
+test("a folder larger than the Free subrequest budget uses independent file requests", async ({
+  page,
+}) => {
+  await page.goto("/en/files/Archive");
+  const files = new Set<string>();
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/api/files/content") {
+      files.add(url.searchParams.get("path") ?? "");
+    }
+  });
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download Bulk" }).click();
+  const download = await pending;
+  expect(download.url()).toMatch(blobUrl);
+  expect(download.suggestedFilename()).toBe("Bulk.zip");
+  expect(files.size).toBe(55);
+  expectArchive(
+    await readFile(await download.path()),
+    "Bulk/part-1.txt",
+    "Contents of part 55."
+  );
+});
+
+test("a cancelled ZIP can be retried and a missing file never yields a partial ZIP", async ({
+  page,
+}) => {
+  await page.goto("/en/files/Archive");
+  const download = page.getByRole("button", { name: "Download Bulk" });
+  const cancel = page.getByRole("button", { name: "Cancel ZIP" });
+  const blocked = file("Archive/Bulk/part-1.txt");
+  const saved: string[] = [];
+  page.on("download", (value) => saved.push(value.suggestedFilename()));
+  const { promise, resolve } = Promise.withResolvers<void>();
+  await page.route(
+    blocked,
+    async (route) => {
+      await promise;
+      await route.abort();
+    },
+    { times: 1 }
+  );
+  const request = page.waitForRequest(blocked);
+  await download.click();
+  await request;
+  await expect(download).toBeDisabled();
+  await cancel.click();
+  resolve();
+  await expect(cancel).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.route(blocked, (route) => route.fulfill({ status: 404 }));
+  await download.click();
+  await expect(
+    page.getByText("Could not create the ZIP.", { exact: false })
+  ).toBeVisible();
+  await expect(download).toBeEnabled();
+  expect(saved).toHaveLength(0);
 });
 
 test("select all tracks loaded entries and keeps selection when switching views", async ({
@@ -533,7 +595,6 @@ test("Internet shortcuts preview their full external destination", async ({
 test("published content streams and private paths and shortcuts stay outside the file index", async ({
   page,
 }) => {
-  const archive = `${origin}/api/files/archive`;
   const denied = [
     file("../Private/private-notes.txt"),
     file("Private/private-notes.txt"),
@@ -546,17 +607,11 @@ test("published content streams and private paths and shortcuts stay outside the
     denied.map(async (url) => (await page.request.get(url)).status())
   );
   expect(statuses).toEqual([400, 404, 404, 404, 404, 404]);
-  expect(
-    (await page.request.post(archive, { form: { path: "Private" } })).status()
-  ).toBe(404);
-  expect(
-    (
-      await page.request.post(archive, {
-        form: { path: "Documents" },
-        headers: { Origin: "https://example.test" },
-      })
-    ).status()
-  ).toBe(403);
+  // ZIP creation never sends a list of paths to a server-side archive handler.
+  const obsolete = await page.request.post("/api/files/archive", {
+    form: { path: "Documents" },
+  });
+  expect(obsolete.status()).toBe(404);
 
   await page.goto(`${origin}/en/files/Private`);
   await expect(

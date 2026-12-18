@@ -16,7 +16,7 @@
     "dev": "turbo dev",
     "fix": "ultracite fix",
     "format:astro": "pnpm --filter web exec prettier --plugin prettier-plugin-astro --write \"src/**/*.astro\" \"__tests__/fixtures/*.astro\"",
-    "lint": "oxlint --max-warnings=83",
+    "lint": "oxlint --max-warnings=81",
     "security:check": "pnpm audit --audit-level=moderate",
     "test": "turbo test",
     "test:browser": "playwright test",

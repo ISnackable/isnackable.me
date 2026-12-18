@@ -83,6 +83,10 @@ addItem("encoded", rootId, "50% ready #1.txt", "Unicode test: 資料");
 addItem("art", rootId, "Photo.png", pixel);
 addItem("shortcut", rootId, "Unpublished shortcut");
 items.get("shortcut").remoteItem = { id: "private" };
+addItem("bulk", "archive", "Bulk");
+for (let i = 1; i <= 55; i += 1) {
+  addItem(`part-${i}`, "bulk", `part-${i}.txt`, `Contents of part ${i}.`);
+}
 addItem("large", "archive", "large.bin", Buffer.alloc(5 * 1024 * 1024, 65));
 items.get("large").file = {
   hashes: {

@@ -62,9 +62,10 @@ deployment schedule. Keep its access checks in `@repo/files/server`.
   and Files use React islands. Studio manages its own React client.
 - Article and project cards render with Takumi WebAssembly on the share route.
   Local font assets cover Latin, Japanese and Simplified Chinese. The renderer
-  is absent from reader JavaScript. Test cold image requests against your
-  [Workers CPU budget](https://developers.cloudflare.com/workers/platform/limits/).
-  Plan for Workers Paid for on-demand image rendering and large ZIP downloads.
+  is absent from reader JavaScript. Measure uncached card rendering on
+  Cloudflare before deciding whether to generate cards at build time.
+- [OneDrive ZIPs](files.md#browser-zip-downloads) are assembled in the browser.
+  Each file and listing page is an independent request to the Worker.
 - Upload each résumé PDF under **Profile → Downloadable PDF**. No client
   compiler or PDF service is required. The HTML résumé and download are
   independent. Publishing edits to the HTML does not rewrite the file.
@@ -76,6 +77,28 @@ deployment schedule. Keep its access checks in `@repo/files/server`.
   Neither runs in preview or on a Giscus sign-in callback. Arcjet activates
   with its Worker key. If configured protection is unavailable, Files API
   requests fail closed and public pages remain readable.
+
+## Workers Free limits
+
+Check the [current platform limits](https://developers.cloudflare.com/workers/platform/limits/)
+when reviewing a release. Compare Wrangler’s `Total Upload` against **64 MiB
+uncompressed**. Cloudflare removed the compressed-size limit in September 2026.
+The gzip number is informational. Static assets have separate limits of 20,000
+files and 25 MiB per file on Free.
+
+The [Free plan](https://developers.cloudflare.com/workers/platform/pricing/)
+allows 100,000 Worker invocations per account per day, 50 external subrequests
+per invocation and 10 ms of CPU per HTTP request. Static asset requests served
+directly without invoking the Worker are free and unlimited. Network wait time
+does not count as CPU time. A dry run verifies packaging only.
+
+After deployment check startup time (under one second), CPU time and
+**Errors by outcome** in Cloudflare Workers metrics. Test cache misses on the
+homepage, blog index, localized share images, Studio previews and large file
+downloads. Include Arcjet if it will be enabled. Check for `exceededCpu` and
+memory errors (128 MB per isolate). If cold card requests exceed the budget,
+consider generating the localized PNGs at build time. Keep draft URLs and
+private file paths out of logs.
 
 ## Edge caching and publishing
 

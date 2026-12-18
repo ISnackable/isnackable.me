@@ -1,3 +1,4 @@
+import { formatFileSize } from "@repo/design-system/components/extend/file-format";
 import {
   FileSystem,
   type FileSystemItem,
@@ -11,7 +12,11 @@ import type { FilesMessages } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
 import { DownloadIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { archiveSelectionLimit } from "../contracts/limits";
+import {
+  archiveByteLimit,
+  archiveEntryLimit,
+  archiveSelectionLimit,
+} from "../contracts/limits";
 import { browseHref, filesApiHref } from "../contracts/paths";
 import { previewType } from "../contracts/preview";
 import type { FileEntry } from "../contracts/types";
@@ -19,6 +24,7 @@ import { BrowseLink } from "./browse-link";
 import { DirectoryActions } from "./directory-actions";
 import { ShareButton } from "./share-button";
 import { FilesStatus } from "./status";
+import { type ArchiveAction, useArchive } from "./use-archive";
 import { useDirectoryView } from "./use-directory-view";
 
 interface DirectoryProps {
@@ -33,10 +39,12 @@ interface DirectoryProps {
 }
 
 function DirectoryItemActions({
+  archive,
   item,
   locale,
   messages,
 }: Pick<DirectoryProps, "locale" | "messages"> & {
+  readonly archive: ArchiveAction;
   readonly item: FileSystemItem;
 }) {
   const href =
@@ -62,18 +70,17 @@ function DirectoryItemActions({
           <DownloadIcon aria-hidden />
         </a>
       ) : (
-        <form action="/api/files/archive" method="post">
-          <input name="path" type="hidden" value={item.path.join("/")} />
-          <Button
-            aria-label={download}
-            size="icon-sm"
-            title={download}
-            type="submit"
-            variant="ghost"
-          >
-            <DownloadIcon aria-hidden />
-          </Button>
-        </form>
+        <Button
+          aria-label={download}
+          disabled={archive.busy}
+          onClick={() => archive.start([item])}
+          size="icon-sm"
+          title={download}
+          type="button"
+          variant="ghost"
+        >
+          <DownloadIcon aria-hidden />
+        </Button>
       )}
     </div>
   );
@@ -108,6 +115,10 @@ export function FilesDirectory({
   onLoadMore,
   pending,
 }: DirectoryProps) {
+  const limits = messages.archiveLimits
+    .replace("{limit}", new Intl.NumberFormat(locale).format(archiveEntryLimit))
+    .replace("{size}", formatFileSize(archiveByteLimit, locale));
+  const archive = useArchive(messages, limits);
   const [view, setView] = useDirectoryView();
   const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(
     () => new Set()
@@ -137,10 +148,30 @@ export function FilesDirectory({
 
   return (
     <div className="flex flex-col gap-3">
+      {archive.busy && (
+        <div className="flex items-center gap-3 text-sm">
+          <span role="status">{messages.archivePreparing}</span>
+          <Button
+            onClick={archive.cancel}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            {messages.archiveCancel}
+          </Button>
+        </div>
+      )}
+      {archive.error && (
+        <p className="text-destructive text-sm" role="alert">
+          {archive.error}
+        </p>
+      )}
       <FileSystem
         actions={
           <DirectoryActions
+            archive={archive}
             folder={folder}
+            limits={limits}
             locale={locale}
             messages={messages}
             onClearSelection={clearSelection}
@@ -153,6 +184,7 @@ export function FilesDirectory({
         onViewChange={setView}
         renderItemActions={(item) => (
           <DirectoryItemActions
+            archive={archive}
             item={item}
             locale={locale}
             messages={messages}

@@ -1,4 +1,3 @@
-import { formatFileSize } from "@repo/design-system/components/extend/file-format";
 import type { FileSystemItem } from "@repo/design-system/components/extend/file-system";
 import {
   Button,
@@ -14,17 +13,17 @@ import {
 import type { FilesMessages } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
 import { DownloadIcon, EllipsisIcon, LinkIcon, XIcon } from "lucide-react";
-import { useId, useMemo, useRef } from "react";
-import {
-  archiveByteLimit,
-  archiveEntryLimit,
-  archiveSelectionLimit,
-} from "../contracts/limits";
+import { useId, useMemo } from "react";
+import { archiveSelectionLimit } from "../contracts/limits";
 import { browseHref, filesApiHref } from "../contracts/paths";
 import { copyFileLinks } from "./copy-links";
 
+import type { ArchiveAction } from "./use-archive";
+
 interface DirectoryActionsProps {
+  readonly archive: ArchiveAction;
   readonly folder: readonly string[];
+  readonly limits: string;
   readonly locale: Locale;
   readonly messages: FilesMessages;
   readonly onClearSelection: () => void;
@@ -32,77 +31,69 @@ interface DirectoryActionsProps {
 }
 
 function FolderActions({
+  archive,
   folder,
+  limits,
   locale,
   messages,
-}: Pick<DirectoryActionsProps, "folder" | "locale" | "messages">) {
-  const archiveForm = useRef<HTMLFormElement>(null);
+}: Pick<
+  DirectoryActionsProps,
+  "archive" | "folder" | "limits" | "locale" | "messages"
+>) {
   const archiveLimitDescription = useId();
-  const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale]);
-
   return (
-    <>
-      <form action="/api/files/archive" hidden method="post" ref={archiveForm}>
-        <input name="path" type="hidden" value={folder.join("/")} />
-      </form>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              aria-label={messages.folderActions}
-              size="icon-sm"
-              title={messages.folderActions}
-              variant="ghost"
-            />
-          }
-        >
-          <EllipsisIcon aria-hidden />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-max max-w-64">
-          <DropdownMenuGroup>
-            <DropdownMenuItem
-              onClick={() =>
-                copyFileLinks(browseHref(locale, folder), messages)
-              }
-            >
-              <LinkIcon aria-hidden />
-              {messages.copy}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              aria-describedby={archiveLimitDescription}
-              aria-label={messages.downloadFolder}
-              className="items-start"
-              onClick={() => archiveForm.current?.requestSubmit()}
-            >
-              <DownloadIcon aria-hidden className="mt-0.5" />
-              <span className="flex max-w-52 flex-col gap-0.5">
-                {messages.downloadFolder}
-                <span
-                  className="text-muted-foreground text-xs"
-                  id={archiveLimitDescription}
-                >
-                  {messages.archiveLimits
-                    .replace("{limit}", numberFormat.format(archiveEntryLimit))
-                    .replace(
-                      "{size}",
-                      formatFileSize(archiveByteLimit, locale)
-                    )}
-                </span>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            aria-label={messages.folderActions}
+            size="icon-sm"
+            title={messages.folderActions}
+            variant="ghost"
+          />
+        }
+      >
+        <EllipsisIcon aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-max max-w-64">
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            onClick={() => copyFileLinks(browseHref(locale, folder), messages)}
+          >
+            <LinkIcon aria-hidden />
+            {messages.copy}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            aria-describedby={archiveLimitDescription}
+            aria-label={messages.downloadFolder}
+            className="items-start"
+            disabled={archive.busy}
+            onClick={() => archive.start([{ kind: "folder", path: folder }])}
+          >
+            <DownloadIcon aria-hidden className="mt-0.5" />
+            <span className="flex max-w-52 flex-col gap-0.5">
+              {messages.downloadFolder}
+              <span
+                className="text-muted-foreground text-xs"
+                id={archiveLimitDescription}
+              >
+                {limits}
               </span>
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </>
+            </span>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
 function SelectionActions({
+  archive,
   locale,
   messages,
   onClearSelection,
   selectedItems,
-}: Omit<DirectoryActionsProps, "folder">) {
+}: Omit<DirectoryActionsProps, "folder" | "limits">) {
   const singleFile =
     selectedItems.length === 1 && selectedItems[0].kind === "file"
       ? selectedItems[0]
@@ -137,26 +128,19 @@ function SelectionActions({
           <DownloadIcon aria-hidden />
         </a>
       ) : (
-        <form action="/api/files/archive" method="post">
-          {selectedItems.map((item) => (
-            <input
-              key={item.key}
-              name="path"
-              type="hidden"
-              value={item.path.join("/")}
-            />
-          ))}
-          <Button
-            aria-label={messages.downloadSelected}
-            disabled={selectedItems.length > archiveSelectionLimit}
-            size="icon-sm"
-            title={messages.downloadSelected}
-            type="submit"
-            variant="ghost"
-          >
-            <DownloadIcon aria-hidden />
-          </Button>
-        </form>
+        <Button
+          aria-label={messages.downloadSelected}
+          disabled={
+            archive.busy || selectedItems.length > archiveSelectionLimit
+          }
+          onClick={() => archive.start(selectedItems)}
+          size="icon-sm"
+          title={messages.downloadSelected}
+          type="button"
+          variant="ghost"
+        >
+          <DownloadIcon aria-hidden />
+        </Button>
       )}
       <Button
         aria-label={messages.clearSelection}
@@ -173,6 +157,8 @@ function SelectionActions({
 }
 
 export function DirectoryActions({
+  archive,
+  limits,
   folder,
   locale,
   messages,
@@ -196,13 +182,20 @@ export function DirectoryActions({
       </span>
       {selectedCount > 0 ? (
         <SelectionActions
+          archive={archive}
           locale={locale}
           messages={messages}
           onClearSelection={onClearSelection}
           selectedItems={selectedItems}
         />
       ) : (
-        <FolderActions folder={folder} locale={locale} messages={messages} />
+        <FolderActions
+          archive={archive}
+          folder={folder}
+          limits={limits}
+          locale={locale}
+          messages={messages}
+        />
       )}
     </div>
   );

@@ -55,9 +55,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const headers = files ? filesSecurityHeaders(pathname) : securityHeaders;
   async function protect() {
     if (filesApi) {
-      if (pathname === "/api/files/archive" && request.method === "POST") {
-        return;
-      }
       return await secure(filesApiBots, request);
     }
     if (read && socialImage) {

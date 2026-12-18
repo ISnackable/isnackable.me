@@ -1,34 +1,16 @@
 import type { BotAllowlist } from "@repo/security/bots";
 
-export const secure = async (
-  allow: BotAllowlist | null,
-  request: Request,
-  rateLimit?: { requestsPerMinute: number }
-) => {
+export const secure = async (allow: BotAllowlist | null, request: Request) => {
   if (!process.env.ARCJET_KEY) {
     return;
   }
 
   try {
-    const {
-      default: arcjetClient,
-      detectBot,
-      slidingWindow,
-    } = await import("arcjet:client");
-    const botClient =
+    const { default: arcjetClient, detectBot } = await import("arcjet:client");
+    const client =
       allow === null
         ? arcjetClient
         : arcjetClient.withRule(detectBot({ mode: "LIVE", allow }));
-    const client = rateLimit
-      ? botClient.withRule(
-          slidingWindow({
-            characteristics: ["ip.src"],
-            interval: "60s",
-            max: rateLimit.requestsPerMinute,
-            mode: "LIVE",
-          })
-        )
-      : botClient;
     const decision = await client.protect(request, {
       ipSrc: request.headers.get("CF-Connecting-IP") ?? undefined,
       userAgent: request.headers.get("user-agent")?.trim() || "(missing)",

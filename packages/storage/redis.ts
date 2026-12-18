@@ -13,6 +13,8 @@ export function getRedis() {
     token,
     url,
     enableAutoPipelining: false,
+    // Bound subrequests even when a Graph request also needs a token refresh.
+    retry: { retries: 1 },
     signal: () => AbortSignal.timeout(8000),
   });
   return client;

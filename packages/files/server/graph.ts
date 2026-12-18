@@ -9,7 +9,7 @@ const metadataFields =
   "id,name,size,folder,file,lastModifiedDateTime,parentReference,remoteItem";
 const downloadField = "@microsoft.graph.downloadUrl";
 const folderPageSize = 200;
-export const contentRequestLimit = 4;
+const contentRequestLimit = 4;
 const item = z.object({
   [downloadField]: z.string().nullish(),
   file: z
@@ -83,9 +83,6 @@ function graphRequest(
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
 }
-
-// Initial request, one retry after a token refresh and one transient retry.
-export const graphRequestLimit = 3;
 
 async function graphResponse(
   credentials: GraphCredentials,

@@ -7,7 +7,8 @@ portfolio. No separate Files deployment is needed.
 
 `@repo/files` owns `ui/` for browsing and lazy file viewers, `contracts/` for
 paths, formats, limits and error types, and `server/` for the OneDrive and
-Upstash clients, access checks, archive generation and security headers.
+Upstash clients, access checks and security headers. ZIP generation runs in
+the browser and loads only when a visitor starts a folder or multi-file download.
 Astro routes in `apps/web/src/pages/api/files` expose the server operations.
 Vite bundles the PDF engine as a local asset. These routes bypass reader caching.
 
@@ -62,19 +63,31 @@ Microsoft requires a new sign-in.
 ## Verify public access
 
 Check a nested folder, a file preview, a direct download link, a range request
-and a nested ZIP. Test representative archives on Workers Paid. The Free plan's
-[50 subrequests](https://developers.cloudflare.com/workers/platform/limits/#subrequests)
-are insufficient for large folders.
+and a nested ZIP. Verify that cancelling a ZIP stops the download and that a
+failed file fetch leaves no partial archive.
 
-ZIPs allow up to 800 items including folders, 500 MB of file content and
-200 selected paths. Before streaming, the Worker budgets up to 9,000 of the
-10,000 default Paid subrequests. Each selected path or folder page reserves
-three Graph requests including retries. Each file reserves ten requests for
-path verification, a possible download URL lookup and up to four content
-requests. The remaining allowance covers Redis, token renewals and Arcjet.
-Unusually fragmented listings can exceed the budget even below 800 items.
-The Worker returns HTTP 413 before sending ZIP headers in that case.
+## Browser ZIP downloads
+
+Files loads `client-zip` on demand. The browser lists each folder using
+`/api/files/browse` and follows its signed pagination cursors. It then reads
+one file at a time from `/api/files/content`. The Worker verifies the current
+public path on every file request. Microsoft credentials and signed download
+URLs stay on the server. No Worker invocation walks an entire tree.
+
+ZIPs allow up to 200 selected paths, 800 total entries including folders and
+500 MB of file content. The browser checks known sizes before fetching files
+and counts actual bytes as it builds the ZIP. It saves the completed blob only
+after all files succeed. Stay in the folder while preparing the ZIP. Cancelling
+or navigating away stops the work. On devices with limited memory or storage,
+select smaller groups or download a large file directly.
+
+Each listing page and file is a separate Worker request with its own
+[50-subrequest budget](https://developers.cloudflare.com/workers/platform/limits/#subrequests).
+They all count toward the account's daily Worker request allowance. For example,
+a flat folder containing 100 files and a single listing page requires 101
+requests for the ZIP alone. Redis retries are limited to one per command.
+Arcjet, when configured, checks each Files API request.
 
 The first page of each verified listing stays fresh in Redis for 15 seconds.
 For the next 15 seconds visitors receive the cached listing while a background
-refresh runs. File previews, downloads and archives always verify current paths.
+refresh runs. File previews and downloads always verify current paths.
