@@ -1,4 +1,5 @@
-import { defineQuery } from "next-sanity";
+import { defineQuery } from "groq";
+import { resumeFilter } from "./resume";
 
 export const SITEMAP_QUERY = defineQuery(`
   {
@@ -7,6 +8,9 @@ export const SITEMAP_QUERY = defineQuery(`
       language,
       _updatedAt,
       "noIndex": seo.noIndex == true
+    },
+    "resumes": *[${resumeFilter}] | order(_createdAt asc, _id asc){
+      language, _updatedAt
     },
     "posts": *[_type == "post" && defined(slug.current) && seo.noIndex != true]{
       "slug": slug.current,

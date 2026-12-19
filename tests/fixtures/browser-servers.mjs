@@ -2,9 +2,7 @@ import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 export const hostname = "127.0.0.1";
-export const filesPort = 3100;
 export const webPort = 3101;
-export const filesOrigin = `http://${hostname}:${filesPort}`;
 export const webOrigin = `http://${hostname}:${webPort}`;
 
 if (
@@ -14,8 +12,7 @@ if (
   const build = spawnSync("pnpm", ["build"], {
     env: {
       ...process.env,
-      FILES_BROWSER_TEST_ORIGIN: filesOrigin,
-      NEXT_PUBLIC_WEB_URL: webOrigin,
+      PUBLIC_WEB_URL: webOrigin,
     },
     stdio: "inherit",
   });

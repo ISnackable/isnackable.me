@@ -26,6 +26,9 @@ function plainText(node: TypedObject): string {
   if (block.attributes?.hidden) {
     return "";
   }
+  if (block._type === "image" && block.asset) {
+    return block.caption ?? "";
+  }
   if (block._type === "block") {
     return Array.isArray(block.children)
       ? block.children

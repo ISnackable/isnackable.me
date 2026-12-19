@@ -2,7 +2,7 @@ import { getTranslationLinks } from "@repo/cms/content/translations";
 import { POST_QUERY, PROJECT_QUERY } from "@repo/cms/queries";
 import { evaluate, parse } from "groq-js";
 import { expect, test } from "vitest";
-import { getPortfolioLanguageSwitchPath } from "../i18n/switch-path";
+import { getPortfolioLanguageSwitchPath } from "../src/lib/switch-path";
 
 for (const [collection, type, query] of [
   ["blog", "post", POST_QUERY],

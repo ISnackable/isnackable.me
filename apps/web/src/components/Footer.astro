@@ -1,0 +1,151 @@
+---
+import { contentPath } from "@repo/config/routes";
+import GitHubLogoIcon from "./GitHub.svg";
+import LinkedInLogoIcon from "./LinkedIn.svg";
+import type { getReaderLayout } from "@/server/reader-layout";
+import { contentText } from "@repo/cms/content/text";
+import { siteConfig } from "@repo/config/site";
+import SiteLogo from "./SiteLogo.svg";
+import { buttonVariants } from "@repo/design-system/components/ui/button";
+import type { PortfolioDictionary } from "@repo/internationalization";
+
+interface Props extends Awaited<ReturnType<typeof getReaderLayout>> {
+  dictionary: PortfolioDictionary;
+  locale: string;
+}
+
+const { locale, dictionary, site, legal } = Astro.props;
+const { language: legalLocale, pages: legalPages } = legal;
+const socialLinks = [
+  {
+    href: site.social.linkedin,
+    label: "LinkedIn",
+    Icon: LinkedInLogoIcon,
+  },
+  { href: site.social.github, label: "GitHub", Icon: GitHubLogoIcon },
+];
+
+const { navigation } = dictionary.common;
+const { footer } = dictionary.web;
+const [firstLegalPage] = legalPages;
+const navLinks = [
+  { href: `/${locale}`, label: navigation.home },
+  { href: `/${locale}/blog`, label: navigation.blog },
+  { href: `/${locale}/projects`, label: navigation.projects },
+];
+---
+
+<footer class="border-t">
+  <div class="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex max-w-full select-none items-center gap-2">
+        <SiteLogo class="size-5 shrink-0" />
+        <span class="truncate font-semibold text-foreground tracking-tight">
+          {site.name}
+        </span>
+      </div>
+      <div class="flex items-center">
+        {
+          socialLinks
+            .filter(({ href }) => Boolean(href))
+            .map(({ href, label, Icon }) => (
+              <a
+                aria-label={label}
+                class={buttonVariants({ size: "icon", variant: "ghost" })}
+                href={href}
+                rel="noreferrer noopener"
+                target="_blank"
+              >
+                <Icon />
+              </a>
+            ))
+        }
+      </div>
+    </div>
+
+    <nav aria-label={footer.navigation}>
+      <ul
+        class="flex flex-wrap gap-4 font-medium text-muted-foreground text-sm md:gap-6"
+      >
+        {
+          navLinks.map((link) => (
+            <li>
+              <a class="hover:text-foreground" href={link.href}>
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+        {
+          firstLegalPage && (
+            <li>
+              {legalPages.length > 1 ? (
+                <details>
+                  <summary class="cursor-pointer hover:text-foreground">
+                    {footer.legal}
+                  </summary>
+                  <ul class="mt-2 flex flex-col gap-2 border-l pl-3">
+                    {legalPages.map((post) => (
+                      <li>
+                        <a
+                          class="hover:text-foreground"
+                          href={contentPath(legalLocale, "legal", post.slug)}
+                          hreflang={legalLocale}
+                          lang={legalLocale}
+                        >
+                          {contentText(post.title) || post.slug}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : (
+                <a
+                  class="hover:text-foreground"
+                  href={contentPath(legalLocale, "legal", firstLegalPage.slug)}
+                  hreflang={legalLocale}
+                  lang={legalLocale}
+                >
+                  {contentText(firstLegalPage.title) || firstLegalPage.slug}
+                </a>
+              )}
+            </li>
+          )
+        }
+      </ul>
+    </nav>
+  </div>
+
+  <div
+    class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 border-t px-4 py-4 text-muted-foreground text-sm md:px-6"
+  >
+    <p>
+      &copy; {new Date().getFullYear()}{" "}
+      {site.publisher || footer.copyrightHolder}
+    </p>
+
+    <p class="inline-flex flex-wrap items-center gap-1">
+      <span>{footer.builtBy}</span>
+      <a
+        aria-label={footer.githubProfile.replace(
+          "{name}",
+          siteConfig.builtBy.name,
+        )}
+        class="inline-flex items-center gap-1 text-foreground/80 hover:text-foreground hover:underline"
+        href={siteConfig.builtBy.url}
+        rel="noreferrer noopener"
+        target="_blank"
+      >
+        <img
+          alt=""
+          class="size-4 rounded-full"
+          height={16}
+          loading="lazy"
+          src={`https://github.com/${siteConfig.builtBy.name.split("/").pop()}.png?size=32`}
+          width={16}
+        />
+        {siteConfig.builtBy.name}
+      </a>
+    </p>
+  </div>
+</footer>

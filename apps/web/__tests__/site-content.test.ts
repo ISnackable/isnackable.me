@@ -30,8 +30,8 @@ test("an empty CMS has neutral branding and no fabricated identity or social acc
   expect(site.author).toEqual({ name: "", url: "" });
   expect(site.social).toEqual({ github: "", linkedin: "" });
   const metadata = createMetadata({ title: "Home", site });
-  expect(metadata.authors).toBeUndefined();
-  expect(metadata.creator).toBeUndefined();
+  expect(metadata.author).toBeUndefined();
+  expect(metadata.twitterHandle).toBeUndefined();
   expect(metadata.title).toBe("Home | Portfolio");
 });
 
@@ -67,17 +67,15 @@ test("site identity, authorship, descriptions, and social images come from the C
   const metadata = createMetadata({ title: "Projects", site });
   expect(metadata.title).toBe("Projects | A studio");
   expect(metadata.description).toBe("Independent work.");
-  expect(metadata.authors).toEqual([
-    { name: "Example Author", url: "https://example.com/" },
-  ]);
-  expect(metadata.publisher).toBe("Example Studio");
-  expect(metadata.openGraph).toMatchObject({
-    siteName: "A studio",
-    images: [{ url: site.image }],
+  expect(metadata.author).toEqual({
+    name: "Example Author",
+    url: "https://example.com/",
   });
-  expect(metadata.twitter).toMatchObject({
-    creator: "@example",
-    images: [site.image],
+  expect(metadata).toMatchObject({
+    siteName: "A studio",
+    publisher: "Example Studio",
+    image: site.image,
+    twitterHandle: "@example",
   });
 });
 

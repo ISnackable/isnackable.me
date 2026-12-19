@@ -1,0 +1,88 @@
+---
+interface Props {
+  class: string;
+}
+---
+
+<portfolio-explorer class={Astro.props.class}><slot /></portfolio-explorer>
+<script>
+  class PortfolioExplorer extends HTMLElement {
+    connectedCallback() {
+      const buttons = Array.from(this.querySelectorAll("button"));
+      const stage = this.querySelector<HTMLElement>(".preview-crossfade");
+      const preview = this.querySelector<HTMLAnchorElement>(
+        ".project-preview-artifact",
+      );
+      const desktop = matchMedia("(min-width:48rem)");
+      const fine = matchMedia("(hover:hover) and (pointer:fine)");
+      const select = (index: number, pointer: boolean) => {
+        if (!stage) return;
+        stage.dataset.motion = pointer ? "pointer" : "instant";
+        buttons.forEach((button, i) => {
+          const selected = i === index;
+          if (preview) button.ariaPressed = String(selected);
+          else {
+            button.ariaSelected = String(selected);
+            button.tabIndex = selected ? 0 : -1;
+          }
+        });
+        this.querySelectorAll<HTMLElement>("[data-panel]").forEach(
+          (panel, i) => {
+            panel.hidden = i % buttons.length !== index;
+          },
+        );
+        for (const selector of [".preview-layer", ".project-option"]) {
+          this.querySelectorAll<HTMLElement>(selector).forEach((node, i) => {
+            node.dataset.active = String(i === index);
+            if (node.hasAttribute("aria-hidden"))
+              node.ariaHidden = String(i !== index);
+          });
+        }
+        if (preview) {
+          const button = buttons[index];
+          const link =
+            this.querySelector<HTMLAnchorElement>(".preview-open-link")!;
+          link.href = button.dataset.href!;
+          preview.href = link.href;
+          preview.ariaLabel = button.dataset.label ?? null;
+          this.querySelector("[data-preview-title]")!.textContent =
+            button.textContent;
+          this.querySelector("[data-preview-role]")!.textContent =
+            button.dataset.role ?? "";
+          this.style.setProperty("--preview-order", String(index * 2 + 1));
+        }
+      };
+      if (preview) this.style.setProperty("--preview-order", "1");
+      buttons.forEach((button, i) => {
+        button.onpointerenter = () => {
+          if (fine.matches && (!preview || desktop.matches)) select(i, true);
+        };
+        button.onclick = (e) => {
+          select(i, e.detail !== 0);
+          if (preview && e.detail !== 0 && !desktop.matches)
+            requestAnimationFrame(() =>
+              preview.parentElement?.scrollIntoView({
+                block: "nearest",
+                behavior: "instant",
+              }),
+            );
+        };
+        if (!preview)
+          button.onkeydown = (e) => {
+            const target: Record<string, number> = {
+              Home: 0,
+              End: buttons.length - 1,
+              ArrowLeft: i - 1,
+              ArrowRight: i + 1,
+            };
+            if (!(e.key in target)) return;
+            e.preventDefault();
+            const next = (target[e.key] + buttons.length) % buttons.length;
+            select(next, false);
+            buttons[next].focus();
+          };
+      });
+    }
+  }
+  customElements.define("portfolio-explorer", PortfolioExplorer);
+</script>

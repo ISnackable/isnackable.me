@@ -1,0 +1,15 @@
+---
+import { resume } from "@repo/cms";
+import StandardResume from "@/components/resume/StandardResume.astro";
+import Layout from "@/layouts/Layout.astro";
+
+const { locale, dictionary } = Astro.locals;
+const profile = await resume.get(locale);
+if (!(profile?.firstName && profile.lastName)) {
+  return Astro.rewrite("/404");
+}
+---
+
+<Layout locale={locale} route={{ kind: "resume" }}>
+  <StandardResume copy={dictionary.web.resume} {locale} {profile} />
+</Layout>

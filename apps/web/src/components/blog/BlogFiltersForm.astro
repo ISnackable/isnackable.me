@@ -1,0 +1,89 @@
+---
+import ChevronDown from "@lucide/astro/icons/chevron-down";
+import type { BlogFilters } from "@repo/cms/data/blog";
+import { buttonVariants } from "@repo/design-system/components/ui/button";
+import { cn } from "@repo/design-system/lib/utils";
+import type { PortfolioDictionary } from "@repo/internationalization";
+
+interface Props {
+  copy: PortfolioDictionary["web"]["blog"]["discovery"];
+  filters: BlogFilters;
+  locale: string;
+  tags: string[];
+}
+const { copy, filters, locale, tags } = Astro.props;
+
+const id = "blog";
+
+const field =
+  "block h-11 w-full min-w-0 appearance-none rounded-md border border-input bg-transparent py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:scheme-dark md:text-sm";
+---
+
+<search>
+  <form action={`/${locale}/blog`}>
+    <div
+      class="grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_auto]"
+    >
+      <div class="flex min-w-0 flex-col gap-3">
+        <label class="text-sm font-medium" for={`${id}-query`}
+          >{copy.search}</label
+        >
+        <input
+          class:list={[field, "px-3"]}
+          value={filters.q}
+          id={`${id}-query`}
+          maxlength={100}
+          name="q"
+          type="search"
+        />
+      </div>
+      <div class="flex min-w-0 flex-col gap-3">
+        <label class="text-sm font-medium" for={`${id}-topic`}
+          >{copy.topic}</label
+        >
+        <div class="relative">
+          <select
+            class:list={[field, "pl-3 pr-9 forced-colors:appearance-auto"]}
+            id={`${id}-topic`}
+            name="tag"
+          >
+            <option value="">{copy.allTopics}</option>
+            {
+              filters.tag && !tags.includes(filters.tag) ? (
+                <option value={filters.tag} selected>
+                  {filters.tag}
+                </option>
+              ) : null
+            }
+            {
+              tags.map((tag) => (
+                <option value={tag} selected={filters.tag === tag}>
+                  {tag}
+                </option>
+              ))
+            }
+          </select>
+          <ChevronDown
+            aria-hidden="true"
+            class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground forced-colors:hidden"
+          />
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <button class={cn(buttonVariants(), "h-11")} type="submit">
+          {copy.apply}
+        </button>
+        {
+          filters.q || filters.tag ? (
+            <a
+              class={cn(buttonVariants({ variant: "ghost" }), "h-11")}
+              href={`/${locale}/blog`}
+            >
+              {copy.clear}
+            </a>
+          ) : null
+        }
+      </div>
+    </div>
+  </form>
+</search>

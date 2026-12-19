@@ -1,0 +1,50 @@
+---
+import type { HeroSectionContent } from "@repo/cms/content/pages";
+import { contentText } from "@repo/cms/content/text";
+import { cn } from "@repo/design-system/lib/utils";
+import { stegaClean } from "@sanity/client/stega";
+import layout from "./hero-layout.module.css";
+import NameGraphic from "./NameGraphic.astro";
+
+interface Props {
+  hero: HeroSectionContent;
+  name: string;
+}
+const { hero, name } = Astro.props;
+---
+
+<div class="flex min-w-0 flex-col items-center text-center">
+  <div class={layout.nameFrame}>
+    {
+      hero?.nameGraphic?.paths?.length && hero.nameGraphic.viewBox ? (
+        <NameGraphic
+          class={cn(layout.nameGraphic, "stroke-4 text-primary")}
+          label={stegaClean(name)}
+          paths={stegaClean(hero.nameGraphic.paths)}
+          viewBox={stegaClean(hero.nameGraphic.viewBox)}
+        />
+      ) : (
+        <span
+          class={cn(
+            layout.fallbackName,
+            "break-words font-bold text-5xl text-primary tracking-tight md:text-7xl",
+          )}
+        >
+          {name}
+        </span>
+      )
+    }
+  </div>
+  {
+    contentText(hero?.tagline) ? (
+      <p
+        class={cn(
+          layout.tagline,
+          "text-center text-muted-foreground uppercase tracking-[0.2em]",
+        )}
+      >
+        {hero?.tagline}
+      </p>
+    ) : null
+  }
+</div>

@@ -1,0 +1,26 @@
+---
+import { badgeVariants } from "@repo/design-system/components/ui/badge";
+
+interface Props {
+  values: string[];
+  limit?: number;
+  variant?: "secondary" | "outline";
+}
+const { values, limit, variant = "secondary" } = Astro.props;
+---
+
+<ul class="flex flex-wrap gap-2">
+  {
+    Array.from(new Set(values))
+      .slice(0, limit)
+      .map((value) => (
+        <li class="min-w-0 max-w-full">
+          <span class={badgeVariants({ variant, class: "max-w-full" })}>
+            <span class="whitespace-normal [overflow-wrap:anywhere]">
+              {value}
+            </span>
+          </span>
+        </li>
+      ))
+  }
+</ul>

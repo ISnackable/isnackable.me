@@ -6,7 +6,7 @@ import { defineArrayMember, defineField, defineType } from "sanity";
 import { defaultLocaleId, i18nLocales } from "../../studio/localization";
 import { blockContentField } from "../objects/block-content";
 import { hiddenAllFieldsGroup, imageAltField } from "../shared/editorial";
-import { isUniqueSlug } from "../utils/slug";
+import { isUniqueSlug, validateContentSlug } from "../utils/slug";
 
 /**
  * Project content type. Uses document-level internationalization — one project
@@ -61,12 +61,8 @@ export const project = defineType({
       type: "slug",
       group: "publishing",
       description: "Keep unchanged after publishing to preserve links.",
-      options: {
-        source: "title",
-        // Per-language uniqueness (same safeguard as `post`).
-        isUnique: isUniqueSlug,
-      },
-      validation: (rule) => rule.required(),
+      options: { source: "title", isUnique: isUniqueSlug },
+      validation: validateContentSlug("projects"),
     }),
     defineField({
       name: "summary",

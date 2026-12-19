@@ -2,19 +2,13 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Next.js: debug server-side",
+      "name": "Astro debug server-side",
       "type": "node-terminal",
       "request": "launch",
       "command": "pnpm dev"
     },
     {
-      "name": "Next.js: debug client-side (app)",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:3000"
-    },
-    {
-      "name": "Next.js: debug client-side (web)",
+      "name": "Astro debug client-side",
       "type": "chrome",
       "request": "launch",
       "url": "http://localhost:3001"

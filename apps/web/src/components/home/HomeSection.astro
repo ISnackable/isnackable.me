@@ -1,0 +1,63 @@
+---
+import type { HeroSectionContent, PageSection } from "@repo/cms/content/pages";
+import type {
+  LATEST_POSTS_QUERY_RESULT,
+  PROJECTS_META_QUERY_RESULT,
+} from "@repo/cms/sanity.types";
+import ModuleFrame from "@/components/content/ModuleFrame.astro";
+import VisualModule from "../content/VisualModule.astro";
+import { isVisualModule } from "@repo/cms/modules/types";
+import AboutSection from "./AboutSection.astro";
+import BlogSection from "./BlogSection.astro";
+import ProjectsSection from "./ProjectsSection.astro";
+
+interface Props {
+  github: string;
+  items?: PROJECTS_META_QUERY_RESULT | null;
+  posts?: LATEST_POSTS_QUERY_RESULT | null;
+  section: Exclude<PageSection, HeroSectionContent>;
+}
+
+const { section, github, posts = [], items = [] } = Astro.props;
+const { dictionary, locale } = Astro.locals;
+const { content, home } = dictionary.web;
+---
+
+{
+  isVisualModule(section) ? (
+    <VisualModule node={section} />
+  ) : (
+    <ModuleFrame
+      attributes={section.attributes}
+      moduleKey={section._key}
+      type={section._type}
+    >
+      {section._type === "aboutSection" && (
+        <AboutSection
+          about={home.about}
+          github={github}
+          locale={locale}
+          section={section}
+        />
+      )}
+      {section._type === "projectsSection" && (
+        <ProjectsSection
+          content={content}
+          copy={home.projects.exploration}
+          items={items}
+          locale={locale}
+          projectsLabel={dictionary.common.navigation.projects}
+          section={section}
+        />
+      )}
+      {section._type === "writingSection" && (
+        <BlogSection
+          dictionary={dictionary}
+          locale={locale}
+          posts={posts}
+          section={section}
+        />
+      )}
+    </ModuleFrame>
+  )
+}

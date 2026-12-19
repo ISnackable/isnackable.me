@@ -1,16 +1,12 @@
-// @vitest-environment jsdom
+import "./fixtures/astro-jsdom";
+import en from "@repo/internationalization/messages/en.json";
+import "../src/components/home/music-player";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import MusicPlayer from "../src/components/home/MusicPlayer.astro";
+import type { Track } from "../src/components/home/music-player";
+import { render } from "./render";
 
-import { Activity, act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import {
-  MusicPlayer,
-  type Track,
-} from "../app/(main)/[locale]/(home)/components/music-player-widget";
-
-vi.mock("@repo/internationalization/client", () => ({
-  useTranslations: () => (key: string) => key,
-}));
+const labels = en.web.home.music;
 
 const tracks: Track[] = ["A", "B", "C"].map((title) => ({
   title,
@@ -20,63 +16,66 @@ const tracks: Track[] = ["A", "B", "C"].map((title) => ({
 }));
 
 let container: HTMLDivElement;
-let root: Root;
+let markup: string;
+let reduced: EventTarget & { matches: boolean };
+let compact: EventTarget & { matches: boolean };
+
+beforeAll(async () => {
+  markup = await render(MusicPlayer, { labels, tracks });
+});
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.stubGlobal("requestAnimationFrame", () => 1);
-  vi.stubGlobal("cancelAnimationFrame", () => undefined);
-  vi.stubGlobal("matchMedia", () => ({
-    matches: false,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  }));
-  vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(
-    () => undefined
+  vi.spyOn(window, "requestAnimationFrame");
+  vi.spyOn(window, "cancelAnimationFrame");
+
+  // jsdom has no media-query list or audio playback implementation.
+  reduced = Object.assign(new EventTarget(), { matches: false });
+  compact = Object.assign(new EventTarget(), { matches: false });
+  vi.stubGlobal("matchMedia", (query: string) =>
+    query === "(max-width: 48rem)" ? compact : reduced
   );
+  vi.spyOn(HTMLMediaElement.prototype, "load");
+  vi.spyOn(HTMLMediaElement.prototype, "play");
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(
     () => undefined
   );
-  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
   container = document.createElement("div");
   document.body.append(container);
-  root = createRoot(container);
 });
 
 afterEach(() => {
-  act(() => root.unmount());
   container.remove();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 function renderPlayer(playlist: Track[]) {
-  act(() => root.render(createElement(MusicPlayer, { tracks: playlist })));
+  if (!container.firstElementChild) {
+    container.innerHTML = markup;
+  }
+  container
+    .querySelector("music-player")
+    ?.setAttribute("data-tracks", JSON.stringify(playlist));
 }
-
-function renderActivity(mode: "visible" | "hidden") {
-  act(() =>
-    root.render(
-      createElement(Activity, {
-        mode,
-        // biome-ignore lint/correctness/noChildrenProp: ActivityProps requires children in the createElement props argument.
-        children: createElement(MusicPlayer, { tracks }),
-      })
-    )
-  );
+function renderVisibility(mode: "visible" | "hidden") {
+  if (!container.firstElementChild) {
+    renderPlayer(tracks);
+  }
+  container
+    .querySelector("music-player")
+    ?.toggleAttribute("hidden", mode === "hidden");
 }
-
 function nextTrack() {
   const button = container.querySelector<HTMLButtonElement>(
-    'button[aria-label="next"]'
+    'button[aria-label="Next"]'
   );
   if (!button) {
     throw new Error("Expected the Next track button");
   }
-  act(() => button.click());
-  act(() => vi.advanceTimersByTime(800));
+  button.click();
+  vi.advanceTimersByTime(800);
 }
 
 function expectTrack(track: Track) {
@@ -87,9 +86,22 @@ function expectTrack(track: Track) {
   );
 }
 
+test("preloaded metadata is displayed when the player mounts", () => {
+  const template = document.createElement("template");
+  template.innerHTML = markup;
+  const audio = template.content.querySelector("audio");
+  if (!audio) {
+    throw new Error("Expected an audio element");
+  }
+  Object.defineProperty(audio, "duration", { value: 132 });
+  container.append(template.content);
+  expect(container.querySelector(".total")?.textContent).toBe("2:12");
+});
+
 test("CMS title, artwork and audio edits start a consistent new playback session", () => {
   renderPlayer(tracks);
-  nextTrack();
+  const original = container.querySelector("audio");
+  container.querySelector<HTMLButtonElement>('[data-action="next"]')?.click();
   const edited = tracks.map((track) => ({
     ...track,
     title: `${track.title} edited`,
@@ -97,6 +109,8 @@ test("CMS title, artwork and audio edits start a consistent new playback session
     src: track.src.replace(".mp3", "-edited.mp3"),
   }));
   renderPlayer(edited);
+  vi.advanceTimersByTime(800);
+  expect(container.querySelector("audio")).not.toBe(original);
   expectTrack(edited[0]);
   nextTrack();
   expectTrack(edited[1]);
@@ -160,24 +174,24 @@ test("responsive artwork survives track changes and CMS edits", () => {
 test("an empty playlist removes the player and stops its audio", () => {
   renderPlayer(tracks);
   renderPlayer([]);
-  expect(container.childElementCount).toBe(0);
+  expect(container.querySelector("music-player")).toBeNull();
   expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
 });
 
-test("Activity restoration preserves the selected audio source and artwork", () => {
-  renderActivity("visible");
+test("restoring a hidden player preserves the selected audio source and artwork", () => {
+  renderVisibility("visible");
   nextTrack();
   expectTrack(tracks[1]);
   const audio = container.querySelector("audio");
   const loads = vi.mocked(HTMLMediaElement.prototype.load).mock.calls.length;
-  renderActivity("hidden");
-  renderActivity("visible");
+  renderVisibility("hidden");
+  renderVisibility("visible");
   expect(container.querySelector("audio")).toBe(audio);
   expectTrack(tracks[1]);
   expect(HTMLMediaElement.prototype.load).toHaveBeenCalledTimes(loads);
 });
 
-test("Activity suspends and reuses the audio connection until the player is removed", () => {
+test("hiding the player suspends and reuses the audio connection until the player is removed", () => {
   const createSource = vi.fn(() => ({ connect: vi.fn() }));
   const suspend = vi.fn().mockResolvedValue(undefined);
   const resume = vi.fn().mockResolvedValue(undefined);
@@ -199,17 +213,18 @@ test("Activity suspends and reuses the audio connection until the player is remo
       createAnalyser = createAnalyser;
     }
   );
-  renderActivity("visible");
-  act(() => container.querySelector("audio")?.dispatchEvent(new Event("play")));
-  expect(createSource).toHaveBeenCalledTimes(1);
-  renderActivity("hidden");
+  renderVisibility("visible");
+  const audio = container.querySelector("audio");
+  audio?.dispatchEvent(new Event("play"));
+  expect(createSource).toHaveBeenCalledExactlyOnceWith(audio);
+  renderVisibility("hidden");
   expect(suspend).toHaveBeenCalledTimes(1);
   expect(close).not.toHaveBeenCalled();
-  renderActivity("visible");
-  act(() => container.querySelector("audio")?.dispatchEvent(new Event("play")));
+  renderVisibility("visible");
+  container.querySelector("audio")?.dispatchEvent(new Event("play"));
   expect(createSource).toHaveBeenCalledTimes(1);
-  expect(resume).toHaveBeenCalled();
-  act(() => root.render(null));
+  expect(resume).toHaveBeenCalledTimes(2);
+  container.replaceChildren();
   expect(close).toHaveBeenCalledTimes(1);
 });
 
@@ -223,9 +238,8 @@ test("player shortcuts leave unrelated buttons and editable fields alone", () =>
       bubbles: true,
       cancelable: true,
     });
-    act(() => {
-      control.dispatchEvent(key);
-    });
+
+    control.dispatchEvent(key);
     expect(key.defaultPrevented).toBe(false);
   }
   expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
@@ -244,10 +258,9 @@ test("a slider arrow seeks once and prevents page scrolling", () => {
     bubbles: true,
     cancelable: true,
   });
-  act(() => {
-    slider.dispatchEvent(key);
-  });
+  slider.dispatchEvent(key);
   expect(audio.currentTime).toBe(5);
+  expect(slider.getAttribute("aria-valuetext")).toBe("0:05 / 1:40");
   expect(key.defaultPrevented).toBe(true);
 });
 
@@ -257,18 +270,17 @@ test("the focused artwork retains scoped player shortcuts", () => {
   if (!artwork) {
     throw new Error("Expected focusable artwork");
   }
-  act(() => {
-    artwork.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "s",
-        bubbles: true,
-        cancelable: true,
-      })
-    );
-  });
+
+  artwork.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key: "s",
+      bubbles: true,
+      cancelable: true,
+    })
+  );
   expect(
     container
-      .querySelector('[aria-label="shuffle"]')
+      .querySelector('[aria-label="Shuffle"]')
       ?.classList.contains("is-active")
   ).toBe(true);
 });
@@ -276,7 +288,7 @@ test("the focused artwork retains scoped player shortcuts", () => {
 test("artwork shortcuts preserve browser shortcuts and native zoom activation", () => {
   renderPlayer(tracks);
   const artwork = container.querySelector<HTMLButtonElement>(".mask");
-  const shuffle = container.querySelector('[aria-label="shuffle"]');
+  const shuffle = container.querySelector('[aria-label="Shuffle"]');
   expect(artwork?.tagName).toBe("BUTTON");
   const save = new KeyboardEvent("keydown", {
     key: "s",
@@ -284,34 +296,56 @@ test("artwork shortcuts preserve browser shortcuts and native zoom activation", 
     bubbles: true,
     cancelable: true,
   });
-  act(() => artwork?.dispatchEvent(save));
+  artwork?.dispatchEvent(save);
   expect(save.defaultPrevented).toBe(false);
   expect(shuffle?.getAttribute("aria-pressed")).toBe("false");
-  act(() => artwork?.click());
+  artwork?.click();
   expect(artwork?.getAttribute("aria-pressed")).toBe("true");
-  act(() => document.body.click());
+  document.body.click();
   expect(artwork?.getAttribute("aria-pressed")).toBe("false");
 });
 
 test("reduced motion stops animation frames even while audio is playing", () => {
-  const preference = {
-    matches: true,
-    addEventListener: vi.fn<(event: string, listener: () => void) => void>(),
-    removeEventListener: vi.fn(),
-  };
-  vi.stubGlobal("matchMedia", () => preference);
-  const scheduleFrame = vi.fn(() => 1);
-  vi.stubGlobal("requestAnimationFrame", scheduleFrame);
+  reduced.matches = true;
   renderPlayer(tracks);
-  act(() => container.querySelector("audio")?.dispatchEvent(new Event("play")));
+  container.querySelector("audio")?.dispatchEvent(new Event("play"));
   expect(container.querySelector(".is-playing")).not.toBeNull();
-  expect(scheduleFrame).not.toHaveBeenCalled();
+  expect(requestAnimationFrame).not.toHaveBeenCalled();
 
-  preference.matches = false;
-  act(() => {
-    for (const [, listener] of preference.addEventListener.mock.calls) {
-      (listener as () => void)();
-    }
-  });
-  expect(scheduleFrame).toHaveBeenCalled();
+  reduced.matches = false;
+  reduced.dispatchEvent(new Event("change"));
+  expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
+});
+
+test("restoring the player resumes visual updates without replacing the track", () => {
+  renderPlayer(tracks);
+  const audio = container.querySelector("audio");
+  audio?.dispatchEvent(new Event("play"));
+  expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
+  renderVisibility("hidden");
+  expect(cancelAnimationFrame).toHaveBeenCalledExactlyOnceWith(
+    vi.mocked(requestAnimationFrame).mock.results[0].value
+  );
+  renderVisibility("visible");
+  expect(requestAnimationFrame).toHaveBeenCalledTimes(2);
+  expect(container.querySelector("audio")).toBe(audio);
+});
+
+test("the compact player skips animation frames for hidden effects", () => {
+  compact.matches = true;
+  renderPlayer(tracks);
+  container.querySelector("audio")?.dispatchEvent(new Event("play"));
+  expect(container.querySelector(".is-playing")).not.toBeNull();
+  expect(requestAnimationFrame).not.toHaveBeenCalled();
+});
+
+test("a failed media request restores the play button", () => {
+  renderPlayer(tracks);
+  const audio = container.querySelector("audio");
+  audio?.dispatchEvent(new Event("play"));
+  audio?.dispatchEvent(new Event("error"));
+  expect(container.querySelector(".is-playing")).toBeNull();
+  expect(container.querySelector('[data-action="toggle"]')?.ariaLabel).toBe(
+    labels.play
+  );
 });

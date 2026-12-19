@@ -1,0 +1,47 @@
+---
+import { SanityImage } from "@sanity/astro/image";
+import type { SanityImageProps } from "@repo/cms/components/sanity-image";
+
+interface Props extends SanityImageProps {
+  class?: string;
+  fit?: "contain" | "cover";
+}
+const {
+  image,
+  fill,
+  class: className,
+  priority,
+  width,
+  height,
+  sizes = "100vw",
+  ...rest
+} = Astro.props;
+const maxWidth = Math.min(
+  image?.asset?.metadata?.dimensions?.width ?? 2400,
+  width ? width * 2 : 2400,
+);
+const widths = [160, 320, 480, 640, 828, 1024, 1280, 1600, 1920].filter(
+  (size) => size < maxWidth,
+);
+---
+
+{
+  image?.asset && (
+    <SanityImage
+      src={image}
+      alt={image.alt ?? ""}
+      class:list={[className, fill && "absolute inset-0 size-full"]}
+      width={width}
+      height={height}
+      widths={[...widths, maxWidth]}
+      sizes={sizes}
+      priority={priority}
+      placeholder={
+        image.asset.metadata?.lqip && image.asset._id.endsWith("-jpg")
+          ? "blur"
+          : "empty"
+      }
+      {...rest}
+    />
+  )
+}

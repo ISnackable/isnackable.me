@@ -1,0 +1,23 @@
+---
+import { moduleAnchorId } from "@repo/cms/modules/anchors";
+import type { ModuleAttributes } from "@repo/cms/modules/types";
+interface Props {
+  attributes?: ModuleAttributes | null;
+  class?: string;
+  moduleKey: string;
+  type: string;
+}
+const { attributes, moduleKey, type } = Astro.props;
+---
+
+{
+  !attributes?.hidden && (
+    <div
+      class:list={["scroll-mt-24", Astro.props.class]}
+      data-module={type}
+      id={moduleAnchorId(moduleKey, attributes)}
+    >
+      <slot />
+    </div>
+  )
+}

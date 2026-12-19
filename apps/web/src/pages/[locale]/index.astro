@@ -1,0 +1,95 @@
+---
+import { blog, pages, projects, settings } from "@repo/cms";
+import {
+  getDefaultHomeSections,
+  type HeroSectionContent,
+  type PageSection,
+} from "@repo/cms/content/pages";
+import { resolveSiteSettings } from "@repo/cms/content/site";
+import { contentText } from "@repo/cms/content/text";
+import ModuleFrame from "@/components/content/ModuleFrame.astro";
+import Hero from "@/components/home/Hero.astro";
+import HomeSection from "@/components/home/HomeSection.astro";
+import SectionReveal from "@/components/SectionReveal.astro";
+import Layout from "@/layouts/Layout.astro";
+
+const { locale, dictionary } = Astro.locals;
+const [page, siteDocument] = await Promise.all([
+  pages.get("home", locale),
+  settings.get(),
+]);
+const site = resolveSiteSettings(siteDocument);
+const sections = (
+  page ? (page.sections ?? []) : getDefaultHomeSections()
+).filter((section) => !section.attributes?.hidden);
+const hero = sections.find((section) => section._type === "heroSection");
+
+// Resolve section reads before Astro starts streaming and commits cache headers.
+const previews = new Map(
+  await Promise.all(
+    sections.map(async (section) => {
+      const items =
+        section._type === "projectsSection"
+          ? await projects.getMeta(locale, section.limit ?? 3).catch(() => null)
+          : undefined;
+      const posts =
+        section._type === "writingSection"
+          ? await blog
+              .getLatestPosts(locale, section.limit ?? 3)
+              .catch(() => null)
+          : undefined;
+      return [section, { items, posts }] as const;
+    }),
+  ),
+);
+
+// Hero scenes span the viewport. Group adjacent content in the narrower shell.
+type ContentSection = Exclude<PageSection, HeroSectionContent>;
+const groups: (HeroSectionContent | ContentSection[])[] = [];
+for (const section of sections) {
+  const last = groups.at(-1);
+  if (section._type === "heroSection") {
+    groups.push(section);
+  } else if (Array.isArray(last)) {
+    last.push(section);
+  } else {
+    groups.push([section]);
+  }
+}
+---
+
+<Layout locale={locale} route={{ kind: "home" }}>
+  <main>
+    <h1 class="sr-only">
+      {
+        contentText(hero?.displayName) ||
+          dictionary.web.home.hero.placeholderName
+      }
+    </h1>
+    {
+      groups.map((group) =>
+        Array.isArray(group) ? (
+          <div class="portfolio-content site-shell home-sections">
+            {group.map((section) => (
+              <SectionReveal>
+                <HomeSection
+                  section={section}
+                  github={site.social.github}
+                  {...previews.get(section)}
+                />
+              </SectionReveal>
+            ))}
+          </div>
+        ) : (
+          <ModuleFrame
+            attributes={group.attributes}
+            moduleKey={group._key}
+            type={group._type}
+          >
+            <Hero content={group} site={site} />
+          </ModuleFrame>
+        ),
+      )
+    }
+  </main>
+</Layout>

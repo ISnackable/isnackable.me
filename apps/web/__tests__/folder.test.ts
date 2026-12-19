@@ -3,7 +3,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { Folder } from "../app/(main)/[locale]/(home)/components/folder";
+import { Folder } from "../src/components/home/folder";
 
 vi.mock("@repo/design-system/client", () => ({
   useTheme: () => ({ resolvedTheme: "light" }),

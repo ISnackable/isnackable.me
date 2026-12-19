@@ -1,27 +1,30 @@
 import { createCipheriv, createHmac, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
+  createRedisFixture,
+  redisHost,
+  redisToken,
+} from "../../packages/files/__tests__/fixtures/files-redis.mjs";
+import {
   accessToken,
-  accountId,
   clientId,
   filesTokenCache,
   refreshToken,
-} from "./files-token-cache.mjs";
+} from "../../packages/files/__tests__/fixtures/files-token-cache.mjs";
 
 const driveId = "fixture-drive";
 const rootId = "fixture-root";
 const driveRoot = "drive-root";
 const graph = "https://graph.microsoft.com";
 const contentHost = "files-fixture.example.test";
-const redisHost = "redis-fixture.example.test";
-const redisToken = "fixture-only-redis-token";
+
 const secret = "fixture-only-signing-secret-000000";
 const rootPath = ["Public"];
 const downloadSuffix = "/content";
 const thumbnailSuffix = "/thumbnails";
 const byteRange = /^bytes=(\d+)-(\d*)$/;
 
-Object.assign(process.env, {
+export const filesBindings = {
   ARCJET_KEY: "",
   FILES_BASE_DIRECTORY: rootPath.join("/"),
   FILES_CLIENT_ID: clientId,
@@ -32,8 +35,9 @@ Object.assign(process.env, {
   FILES_TENANT_ID: "",
   KV_REST_API_URL: `https://${redisHost}`,
   KV_REST_API_TOKEN: redisToken,
-  KV_REST_API_READ_ONLY_TOKEN: "fixture-only-read-only-token",
-});
+};
+
+Object.assign(process.env, filesBindings);
 
 const items = new Map();
 const blobs = new Map();
@@ -79,6 +83,10 @@ addItem("encoded", rootId, "50% ready #1.txt", "Unicode test: 資料");
 addItem("art", rootId, "Photo.png", pixel);
 addItem("shortcut", rootId, "Unpublished shortcut");
 items.get("shortcut").remoteItem = { id: "private" };
+addItem("bulk", "archive", "Bulk");
+for (let i = 1; i <= 55; i += 1) {
+  addItem(`part-${i}`, "bulk", `part-${i}.txt`, `Contents of part ${i}.`);
+}
 addItem("large", "archive", "large.bin", Buffer.alloc(5 * 1024 * 1024, 65));
 items.get("large").file = {
   hashes: {
@@ -227,23 +235,20 @@ function handleContent(url, headers) {
 }
 
 function fixtureRedis() {
-  const scope = JSON.stringify([clientId, rootPath]);
+  const scope = JSON.stringify([clientId, rootPath, null]);
   const key = (purpose) =>
-    createHmac("sha256", secret).update(
-      `onedrive-personal:v2:${purpose}:${scope}`
-    );
+    createHmac("sha256", secret).update(`onedrive:v3:${purpose}:${scope}`);
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key("cache").digest(), iv);
   const ciphertext = Buffer.concat([
     cipher.update(
       JSON.stringify({
-        accountId,
         connectionId: "760779e6-ee5d-4149-9c24-d896ca371116",
         contentHost,
         driveId,
         rootId,
         rootPath,
-        tokenCache: filesTokenCache(),
+        ...filesTokenCache(),
       })
     ),
     cipher.final(),
@@ -251,108 +256,32 @@ function fixtureRedis() {
   const sealed = Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString(
     "base64url"
   );
-  return new Map([
-    [`files:onedrive-personal:v2:${key("redis").digest("hex")}`, sealed],
-  ]);
+  return new Map([[`files:onedrive:v3:${key("redis").digest("hex")}`, sealed]]);
 }
 
-const values = fixtureRedis();
-const expirations = new Map();
+const redis = createRedisFixture(fixtureRedis());
 
-function redisValue(key) {
-  const expiresAt = expirations.get(key);
-  if (expiresAt !== undefined && expiresAt <= Date.now()) {
-    expirations.delete(key);
-    values.delete(key);
-  }
-  return values.get(key) ?? null;
-}
-
-function setRedisValue(key, value, seconds) {
-  values.set(key, value);
-  if (seconds === undefined) {
-    expirations.delete(key);
-  } else {
-    expirations.set(key, Date.now() + Number(seconds) * 1000);
-  }
-}
-
-function redisCommand([command, ...args]) {
-  switch (command.toLowerCase()) {
-    case "ping":
-      return "PONG";
-    case "get":
-      return redisValue(args[0]);
-    case "set": {
-      const [key, value, ...options] = args;
-      if (options.includes("nx") && redisValue(key) !== null) {
-        return null;
-      }
-      const expiry = options.indexOf("ex");
-      setRedisValue(key, value, expiry < 0 ? undefined : options[expiry + 1]);
-      return "OK";
-    }
-    case "eval": {
-      const [, , key, previous, replacement, seconds] = args;
-      const current = redisValue(key);
-      if (seconds === undefined && current !== previous) {
-        return 0;
-      }
-      if (
-        seconds !== undefined &&
-        current !== null &&
-        JSON.parse(current).freshUntil !== Number(previous)
-      ) {
-        return 0;
-      }
-      setRedisValue(key, replacement, seconds);
-      return 1;
-    }
-    default:
-      throw new Error(`Unexpected fixture Redis command: ${command}`);
-  }
-}
-
-function redisResponse(command, headers) {
-  const result = redisCommand(command);
-  return {
-    result:
-      typeof result === "string" && headers.get("upstash-encoding") === "base64"
-        ? Buffer.from(result).toString("base64")
-        : result,
-  };
-}
-
-function handleOwnerSignIn(init) {
-  const form = new URLSearchParams(String(init?.body));
+async function handleOwnerSignIn(request) {
+  const form = new URLSearchParams(await request.text());
   const code = form.get("code");
   if (form.get("grant_type") !== "authorization_code" || !code) {
     return Response.json({ error: "invalid_grant" }, { status: 400 });
   }
-  const [uid, tid] = accountId.split(".");
-  const encode = (value) =>
-    Buffer.from(JSON.stringify(value)).toString("base64url");
-  const claims = { aud: clientId, nonce: code, oid: uid, sub: uid, tid };
   return Response.json({
     access_token: accessToken,
-    client_info: encode({ uid, utid: tid }),
     expires_in: 3600,
-    id_token: `${encode({ alg: "RS256" })}.${encode(claims)}.fixture`,
     refresh_token: refreshToken,
     scope: "https://graph.microsoft.com/Files.Read",
     token_type: "Bearer",
   });
 }
 
-// Only fixture processes install this shim. The application uses its normal clients.
-const fetchNetwork = globalThis.fetch;
-globalThis.fetch = async (input, init) => {
-  const url = new URL(input instanceof Request ? input.url : String(input));
-  const headers = new Headers(
-    init?.headers ?? (input instanceof Request ? input.headers : undefined)
-  );
+// Miniflare routes outbound Worker requests here, keeping credentials and files local.
+export async function filesFetch(request) {
+  const url = new URL(request.url);
+  const { headers } = request;
   if (url.hostname === "login.microsoftonline.com") {
-    return handleOwnerSignIn(init);
+    return handleOwnerSignIn(request);
   }
   if (url.origin === graph) {
     return headers.get("authorization") === `Bearer ${accessToken}`
@@ -363,15 +292,7 @@ globalThis.fetch = async (input, init) => {
     return handleContent(url, headers);
   }
   if (url.hostname === redisHost) {
-    if (headers.get("authorization") !== `Bearer ${redisToken}`) {
-      return Response.json({ error: "Invalid Redis token" }, { status: 401 });
-    }
-    const body = JSON.parse(init?.body ?? (await input.text()));
-    return Response.json(
-      url.pathname.endsWith("/pipeline")
-        ? body.map((command) => redisResponse(command, headers))
-        : redisResponse(body, headers)
-    );
+    return await redis.handle(request);
   }
-  return await fetchNetwork(input, init);
-};
+  return new Response("No fixture for this host", { status: 502 });
+}

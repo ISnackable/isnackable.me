@@ -1,0 +1,38 @@
+import { nosecone, noseconeOptions } from "@repo/security/proxy";
+import { markdownImageOrigins } from "../contracts/preview";
+
+const development = process.env.NODE_ENV === "development";
+
+export function filesSecurityHeaders(pathname: string): Headers {
+  const api = pathname.startsWith("/api/");
+  const headers = nosecone({
+    ...noseconeOptions,
+    referrerPolicy: { policy: ["no-referrer"] },
+    contentSecurityPolicy: {
+      directives: api
+        ? { defaultSrc: ["'none'"], sandbox: [] }
+        : {
+            baseUri: ["'none'"],
+            connectSrc: ["'self'"],
+            defaultSrc: ["'self'"],
+            fontSrc: ["'self'", "data:"],
+            formAction: ["'self'"],
+            frameAncestors: ["'none'"],
+            frameSrc: ["'none'"],
+            imgSrc: ["'self'", "data:", "blob:", ...markdownImageOrigins],
+            mediaSrc: ["'self'", "blob:"],
+            objectSrc: ["'none'"],
+            scriptSrc: [
+              "'self'",
+              "'unsafe-inline'",
+              "'wasm-unsafe-eval'",
+              ...(development ? (["'unsafe-eval'"] as const) : []),
+            ],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            workerSrc: ["'self'", "blob:"],
+          },
+    },
+  });
+  headers.set("X-Robots-Tag", "noindex, nofollow");
+  return headers;
+}

@@ -1,5 +1,6 @@
-import { createClient } from "@sanity/client";
+import { createClient, isHttpError } from "@sanity/client";
 import { documentEventHandler } from "@sanity/functions";
+import { mergeLabels, uniqueLabels } from "./labels";
 
 interface TagEvent {
   _id: string;
@@ -12,25 +13,6 @@ interface TaggedDocument {
   _type: string;
   tags?: unknown;
   technologies?: unknown;
-}
-
-function uniqueTags(value: unknown, lowercase = false): string[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  const seen = new Set<string>();
-  return value.flatMap((tag) => {
-    if (typeof tag !== "string") {
-      return [];
-    }
-    const trimmed = tag.trim();
-    const key = trimmed.toLowerCase();
-    if (!key || seen.has(key)) {
-      return [];
-    }
-    seen.add(key);
-    return [lowercase ? key : trimmed];
-  });
 }
 
 export const handler = documentEventHandler<TagEvent>(
@@ -56,7 +38,7 @@ export const handler = documentEventHandler<TagEvent>(
 
     const isProject = document._type === "project";
     const field = isProject ? "technologies" : "tags";
-    const existing = uniqueTags(document[field]);
+    const existing = uniqueLabels(document[field]);
     const result = await client.agent.action.generate({
       noWrite: true,
       instructionParams: {
@@ -82,16 +64,7 @@ export const handler = documentEventHandler<TagEvent>(
       schemaId: "_.schemas.default",
       forcePublishedWrite: true,
     });
-    const suggestions = result[field];
-    const generated = uniqueTags(suggestions, !isProject).slice(0, 3);
-    if (
-      !Array.isArray(suggestions) ||
-      (suggestions.length && !generated.length)
-    ) {
-      throw new Error("Tag generation returned no valid tags.");
-    }
-    // Retain curated spelling. Only blog suggestions are lowercased.
-    const tags = uniqueTags([...existing, ...generated]);
+    const tags = mergeLabels(existing, result[field], field);
     const previousTags = document[field];
     if (
       !tags.length ||
@@ -113,12 +86,7 @@ export const handler = documentEventHandler<TagEvent>(
         .set({ [field]: tags })
         .commit({ returnDocuments: false });
     } catch (error) {
-      if (
-        error &&
-        typeof error === "object" &&
-        "statusCode" in error &&
-        error.statusCode === 409
-      ) {
+      if (isHttpError(error) && error.statusCode === 409) {
         console.log("Skipped auto-tagging after a concurrent edit.");
         return;
       }

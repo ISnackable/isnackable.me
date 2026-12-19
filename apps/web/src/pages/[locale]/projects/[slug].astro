@@ -1,0 +1,101 @@
+---
+import { contentPath } from "@repo/config/routes";
+import ArrowLeftIcon from "@lucide/astro/icons/arrow-left";
+import { projects, settings } from "@repo/cms";
+import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
+import { resolveSiteSettings } from "@repo/cms/content/site";
+import JsonLd from "@/components/JsonLd.astro";
+import { getContentSlug } from "@/lib/routes";
+import { siteUrl } from "@/lib/site-url";
+import ArticleBody from "@/components/ArticleBody.astro";
+import ArticleMeta from "@/components/ArticleMeta.astro";
+import ProjectCard from "@/components/projects/ProjectCard.astro";
+import ProjectFacts from "@/components/projects/ProjectFacts.astro";
+import Layout from "@/layouts/Layout.astro";
+
+const { locale, dictionary } = Astro.locals;
+const slug = getContentSlug(Astro.request);
+if (!slug) return Astro.rewrite("/404");
+const [project, otherProjects, siteDocument] = await Promise.all([
+  projects.getPost(slug, locale),
+  projects.getMeta(locale, 4).catch(() => []),
+  settings.get({ stega: false }),
+]);
+if (!project) {
+  return Astro.rewrite("/404");
+}
+
+const { content } = dictionary.web;
+const { author } = resolveSiteSettings(siteDocument);
+const title = project.title ?? content.untitled;
+const body = project.content ?? [];
+const related = otherProjects
+  .filter((item) => item._id !== project._id)
+  .slice(0, 2);
+const permalink = new URL(
+  contentPath(locale, "projects", project.slug ?? slug),
+  siteUrl,
+);
+---
+
+<Layout locale={locale} route={{ kind: "project", slug }}>
+  <JsonLd
+    code={{
+      "@type": "Article",
+      "@context": "https://schema.org",
+      datePublished: project.date || undefined,
+      dateModified: project.date || undefined,
+      description: project.summary ?? undefined,
+      headline: title,
+      image: project.coverImage?.asset?.url ?? undefined,
+      author: author.name
+        ? { "@type": "Person", name: author.name, url: author.url || undefined }
+        : undefined,
+      mainEntityOfPage: { "@type": "WebPage", "@id": permalink.href },
+    }}
+  />
+  <main class="portfolio-content site-shell content-page">
+    <div class="flex flex-wrap items-center justify-between gap-4 text-lg">
+      <a
+        class="inline-flex min-h-6 items-center gap-2 rounded-sm text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
+        href={`/${locale}/projects`}
+      >
+        <ArrowLeftIcon aria-hidden="true" class="size-4" />
+        {dictionary.web.projects.detail.backLabel}
+      </a>
+    </div>
+    <ArticleBody
+      content={body}
+      description={project.summary}
+      image={project.coverImage}
+      title={title}
+      variant="project"
+    >
+      <div class="flex flex-col gap-5">
+        <ArticleMeta
+          date={project.date}
+          locale={locale}
+          readingTime={content.readTime.replace(
+            "{minutes}",
+            String(getReadingTime(body)),
+          )}
+        />
+        <ProjectFacts copy={content} locale={locale} project={project} />
+      </div>
+    </ArticleBody>
+    {
+      related.length > 0 && (
+        <section class="mt-10 flex flex-col gap-8 border-t pt-12">
+          <h2 class="font-semibold text-2xl tracking-tight">
+            {content.moreProjects}
+          </h2>
+          <div class="grid gap-6 md:grid-cols-2">
+            {related.map((item) => (
+              <ProjectCard copy={content} locale={locale} project={item} />
+            ))}
+          </div>
+        </section>
+      )
+    }
+  </main>
+</Layout>

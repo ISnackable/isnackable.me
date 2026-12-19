@@ -39,14 +39,16 @@ it does not depend on the model following its prompt.
 From the repository root:
 
 ```sh
-pnpm --filter web test __tests__/cms-auto-tag.test.ts
+pnpm --filter auto-tag test
+pnpm --filter @repo/cms test
 pnpm --filter auto-tag typecheck
 pnpm --filter @repo/cms typegen
 ```
 
-The regression tests mock the AI and mutation APIs; they do not spend AI credits
-or change stored content. They cover duplicate output, curated tags, Projects,
-repeat delivery, revision conflicts, invalid output and trigger recursion.
+The regression tests run the Sanity client with local HTTP response fixtures.
+They inspect the generated requests without spending AI credits or changing
+stored content. They cover duplicate output, curated tags, Projects, repeat
+delivery, revision conflicts, invalid output and trigger recursion.
 
 ## Local preview
 

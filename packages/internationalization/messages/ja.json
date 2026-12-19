@@ -48,6 +48,9 @@
     "selectAll": "表示中の項目をすべて選択",
     "selectItem": "{name} を選択",
     "selectionLimit": "ZIP に追加できるのは {limit} 項目までです。",
+    "archivePreparing": "ZIP を作成中…",
+    "archiveCancel": "ZIP 作成をキャンセル",
+    "archiveError": "ZIP を作成できませんでした。フォルダを再読み込みするか、選択する項目を減らしてください。",
     "archiveLimits": "最大 {limit} 項目、合計 {size} まで",
     "readme": "フォルダの README",
     "unsupported": "プレビューできません",
@@ -65,6 +68,15 @@
     "home": "すべてのファイルに戻る"
   },
   "web": {
+    "social": {
+      "home": "ポートフォリオ",
+      "blog": "ブログ",
+      "post": "記事",
+      "projects": "プロジェクト",
+      "project": "プロジェクト",
+      "resume": "履歴書",
+      "legal": "法的情報"
+    },
     "errors": {
       "notFoundTitle": "ページが見つかりません",
       "notFoundDescription": "ページが移動したか、削除された可能性があります。",
@@ -127,6 +139,13 @@
       "contributionsUnavailable": "GitHubのコントリビューションを一時的に表示できません。",
       "contributionsLabel": "GitHubのコントリビューション"
     },
+    "pagination": {
+      "projects": "プロジェクトのページ",
+      "blog": "記事のページ",
+      "previous": "前へ",
+      "next": "次へ",
+      "page": "{pages} ページ中 {page} ページ"
+    },
     "blog": {
       "meta": {
         "title": "ブログ"
@@ -140,11 +159,8 @@
         "results": "{count} 件の記事",
         "noResults": "一致する記事がありません",
         "noResultsBody": "別のキーワードを試すか、トピックの絞り込みを解除してください。",
-        "pagination": "記事のページ",
-        "previous": "前へ",
-        "next": "次へ",
-        "page": "{pages} ページ中 {page} ページ",
-        "comments": "コメント"
+        "comments": "コメント",
+        "githubDiscussions": "GitHub でディスカッションを見る"
       }
     },
     "projects": {
@@ -204,7 +220,6 @@
       "sections": {
         "professional": "職歴",
         "projects": "主なプロジェクト",
-        "publications": "出版物",
         "education": "学歴",
         "certificates": "資格",
         "skills": "スキル"

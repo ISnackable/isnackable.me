@@ -1,0 +1,18 @@
+---
+import type { BlockProps } from "@portabletext/astro/types";
+type Props = BlockProps;
+const { node } = Astro.props;
+const { id, title } = (
+  node as BlockProps["node"] & { anchor: { id: string; title: string } }
+).anchor;
+const Tag = node.style as "h2" | "h3" | "h4";
+---
+
+<Tag aria-label={title || undefined} class="group scroll-mt-24" id={id}
+  ><slot /><a
+    class="ml-2 rounded-sm text-muted-foreground no-underline opacity-60 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring pointer-fine:opacity-0 pointer-fine:group-hover:opacity-60"
+    href={`#${id}`}
+    ><span aria-hidden="true">#</span><span class="sr-only">{title || "#"}</span
+    ></a
+  ></Tag
+>

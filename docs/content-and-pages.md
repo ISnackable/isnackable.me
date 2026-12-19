@@ -71,8 +71,7 @@ photos use thumbnails, and topic/track/entry previews identify their content.
 
 Site Settings separates identity, accounts, and default sharing metadata. Posts
 and projects separate writing from publishing and SEO. The résumé has focused
-tabs for profile, experience/projects, education/credentials, skills, and PDF
-settings. Tags and skill lists use compact token inputs.
+tabs for profile, experience/projects, education/credentials, skills, and layout. Tags and skill lists use compact token inputs.
 
 Field types reflect what the renderer accepts: short labels are strings,
 paragraphs are plain text, article bodies use Portable Text, images use image
@@ -115,26 +114,26 @@ captions and alternative text do not borrow topic or project titles.
 The GitHub icon and contribution graph use the shared **Site Settings → Links & accounts →
 GitHub profile** directly, with no per-widget override.
 
-Résumé Display name controls the name on the web résumé and PDF, including its
-footer. When empty it shows the localized **Your name** placeholder. First name
-and Last name remain available for metadata and PDF download filenames. A
-certificate's Issuer field is its only issuer source. The old shared portrait
-and certificate Organization fields have been removed from the schema and queries.
+Résumé Display name controls the heading on the web résumé. First name
+and Last name supply metadata. Upload a PDF to **Résumé → Profile → Downloadable
+PDF** in each language and publish the document. Readers can download it
+without JavaScript. An empty field hides the link. Sanity serves the uploaded
+file publicly, including assets referenced by drafts. Upload only files intended
+for public distribution. Replace the attachment when its contents change.
 
-Search and social metadata use published content. Page SEO overrides the public
-title and description, which otherwise come from the document or site defaults.
-For sharing, upload an image in **SEO → Social sharing** to override the card
-for that page. **Site Settings → Sharing → Homepage social image** applies to
-the homepage when its SEO has no image. Each page without an override gets its
-own 1200×630 card in the portfolio's light grid style, generated from published
-page and site text. Article and project covers still appear on the page.
+Search and sharing use published content. Articles and projects generate a
+1200×630 card with the localized SEO title or document title. English, Japanese
+and Chinese links resolve independently. Section and legal pages can override
+their cards under **SEO → Social sharing**. The homepage falls back to
+**Site Settings → Sharing → Homepage social image** before generating a card.
+Covers remain part of the page.
 Missing social accounts are hidden; no contribution request is made without a
 valid CMS GitHub profile. Missing optional personal copy and media stay absent.
 
 SEO visibility applies to page metadata and the sitemap. Hiding Home, Blog, or
 Projects affects only that language's URL; individual articles, projects, and
 legal pages also emit noindex metadata when hidden. The sitemap reads published
-page visibility with the same cache invalidation as other CMS content. It uses
+page visibility on request from the Sanity API CDN. It uses
 actual CMS modification dates where available and retains static routes when the
 CMS is unconfigured or unavailable.
 
@@ -160,17 +159,16 @@ invalid. Studio form components encode native DOM IDs and update their matching
 labels and description references. Document paths, stored values, validation,
 and Sanity's focus callbacks are preserved.
 
-## Cache and preview
+## Publishing and preview
 
-Pages use the strict, preview-aware Sanity cache with explicit perspective and
-stega options. Metadata disables stega. Presentation maps each page to its public
-route, and regular text/image overlays can open the relevant fields. Name path
-data and 3D text are cleaned before rendering; edit those through the Hero block.
+The Worker renders pages on demand. See [edge caching and publishing](development.md#edge-caching-and-publishing)
+for publish events and expiry. Metadata and sitemap entries always use published values.
+Changing the hero badge also requires a build to refresh its static previews.
 
-If you maintain a separate Sanity webhook, add `page` to its filter in addition
-to the existing document types. The route comment in
-`apps/web/app/api/revalidate/route.ts` contains the full filter and projection.
-Use `NEXT_PUBLIC_WEB_URL` for the public site origin and Studio preview origin.
+Set `PUBLIC_WEB_URL` to the site origin and configure `SANITY_API_READ_TOKEN`
+on the Worker to use Presentation. Studio opens the matching localized URL
+and enables draft content and editing overlays in a private session. Use the
+Hero block to edit the animated name paths and 3D badge text.
 
 ## What stays in source
 

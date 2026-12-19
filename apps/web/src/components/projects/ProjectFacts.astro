@@ -1,0 +1,106 @@
+---
+import type { PROJECT_QUERY_RESULT } from "@repo/cms";
+import { cn } from "@repo/design-system/lib/utils";
+import { buttonVariants } from "@repo/design-system/components/ui/button";
+import type { PortfolioDictionary } from "@repo/internationalization";
+import { stegaClean } from "@sanity/client/stega";
+import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
+import Code2Icon from "@lucide/astro/icons/code-xml";
+import ContentTags from "../ContentTags.astro";
+
+interface Props {
+  project: NonNullable<PROJECT_QUERY_RESULT>;
+  copy: PortfolioDictionary["web"]["content"];
+  locale: string;
+}
+const { project, copy, locale } = Astro.props;
+
+const formatDate = (value?: string | null) => {
+  if (!value) {
+    return null;
+  }
+  const date = new Date(`${stegaClean(value)}T00:00:00Z`);
+  return Number.isNaN(date.getTime())
+    ? null
+    : new Intl.DateTimeFormat(locale, {
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(date);
+};
+const start = formatDate(project.startDate);
+const end = formatDate(project.endDate);
+const status = project.status ? stegaClean(project.status) : null;
+const statusLabel =
+  status === "inProgress" || status === "completed" || status === "archived"
+    ? copy[status]
+    : null;
+const period = start
+  ? [start, end ?? (status === "inProgress" ? copy.present : null)]
+      .filter(Boolean)
+      .join(" — ")
+  : end;
+const facts = [
+  { label: copy.role, value: project.role },
+  { label: copy.organization, value: project.organization },
+  { label: copy.timeline, value: period },
+  { label: copy.status, value: statusLabel },
+].filter((fact) => fact.value);
+
+const action = "h-auto min-h-9 max-w-full whitespace-normal text-center";
+const hidden = !(
+  facts.length ||
+  project.technologies?.length ||
+  project.repositoryUrl ||
+  project.liveUrl
+);
+---
+
+{
+  !hidden && (
+    <div class="flex flex-col gap-6 pt-3">
+      {facts.length ? (
+        <dl class="project-facts">
+          {facts.map((fact) => (
+            <div>
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {project.technologies?.length ? (
+        <div class="flex flex-wrap items-center gap-3">
+          <p class="text-muted-foreground text-sm">{copy.technologies}</p>
+          <ContentTags values={project.technologies} />
+        </div>
+      ) : null}
+      {project.repositoryUrl || project.liveUrl ? (
+        <div class="flex flex-wrap gap-3">
+          {project.repositoryUrl ? (
+            <a
+              class={cn(buttonVariants({ variant: "outline" }), action)}
+              href={stegaClean(project.repositoryUrl)}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <Code2Icon data-icon="inline-start" />
+              {copy.source}
+            </a>
+          ) : null}
+          {project.liveUrl ? (
+            <a
+              class={cn(buttonVariants(), action)}
+              href={stegaClean(project.liveUrl)}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              {copy.demo}
+              <ArrowUpRightIcon data-icon="inline-end" />
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}

@@ -2,23 +2,22 @@
 
 The web app owns the capture scripts and their development dependencies. They
 render the actual badge into sixteen transparent lossless WebP images per unique
-front: desktop/mobile, light/dark, entrance/resting poses, and 1×/2× sizes. There
-is no second HTML scene to keep in sync.
+front across desktop and mobile layouts, both themes, entrance and resting poses,
+and 1× and 2× sizes. The build also saves the published portrait as a WebP
+alongside the previews. The interactive canvas loads that file from the site
+origin so it can use the portrait as a WebGL texture.
 
 ## Builds and caching
 
 Use `pnpm build` from the repository root. Its `prebuild` prepares a deterministic
-CMS snapshot **before Turbo computes task hashes**. The web app's Vercel build
-command uses this entry point too. `apps/web/turbo.json` includes that snapshot
+CMS snapshot **before Turbo computes task hashes**. `apps/web/turbo.json` includes that snapshot
 as an explicit input, so web build caching remains enabled. No local `.turbo`
 cache files or root Turbo rules need editing.
 
-The snapshot includes normalized badge content plus a fingerprint of all published
-Sanity document IDs/revisions. Other CMS page edits therefore invalidate the
-cached web build too. It contains no token or timestamp. Unchanged content has
-identical bytes. CMS reads have a 30-second deadline; failures stop the build
-instead of reusing stale content. The snapshot and generated images are ignored
-by Git.
+The snapshot contains the published badge content needed for preview capture.
+Other content is rendered on request. The snapshot contains no token or timestamp.
+Unchanged content has identical bytes. CMS reads have a 30-second deadline.
+Failures stop the build. The snapshot and generated images are ignored by Git.
 
 If invoking Turbo directly, prepare its input first:
 
@@ -32,7 +31,7 @@ Inside a Turbo task, the generator reads the already-prepared snapshot without
 changing it after hashing. Run the input command again before every raw Turbo
 invocation that should see new CMS content.
 
-Capture artifacts are cached separately under `.next/cache/lanyard-previews`.
+Capture artifacts are cached separately under `.cache/lanyard-previews`.
 The key includes the front content, capture sources, fonts, graphics dependencies,
 platform and browser override. A valid complete artifact skips browser startup.
 This cache is rebuildable and can be cleared independently of source files.
@@ -44,10 +43,10 @@ pnpm --filter web lanyard:previews     # Published homepage content
 pnpm --filter web lanyard:smoke        # Synthetic portrait and Latin/CJK text
 ```
 
-The generator reads the same environment files as a production Next build. An
+The generator reads the production Astro environment files. An
 unconfigured CMS or a page without a badge produces an empty manifest. Portrait
 download, font loading and scene preparation have explicit deadlines, with browser,
-server and staging cleanup on failure. Smoke captures go under `.next/cache`,
+server and staging cleanup on failure. Smoke captures go under `.cache`,
 without changing published preview output or contacting the CMS.
 
 Linux builds use `@sparticuz/chromium` 153 with `playwright-core` 1.63.0, whose
@@ -70,21 +69,20 @@ Images are written to `apps/web/public/assets/lanyard/generated`; the server
 manifest is `apps/web/generated/lanyard/previews.json`. Only the visible variant
 loads, at the resolution selected by the browser for its pixel density. Images
 preserve their aspect ratio inside the hero container. Front text and the portrait
-determine its content key. A later Sanity edit
-invalidates the old preview until the next deployment; back-only edits preserve
-the front preview. Restart an existing dev server after generating a new manifest
+determine its content key. Editing either in Sanity invalidates the old preview
+until the next deployment. Edits to the back preserve the front preview. Restart an existing dev server after generating a new manifest
 to reload its cached lookup.
 
 The worker holds its complete first frame until the preview fades, then releases
-the shared entrance pose. Restoring a retained Next.js page resets the preview
-while a replacement worker prepares. Each pending preparation has its own
+the shared entrance pose. Each pending preparation has its own
 ten-second deadline. Worker errors, unsupported OffscreenCanvas or timeouts retain
 the resting preview. Without a matching preview, the existing hero space remains
 reserved. No main-thread 3D fallback is loaded.
 
-Physics uses fixed steps and stops scheduling frames after settling; clicks,
-visibility and configuration changes wake it when needed. Reduced motion starts
-in the resting pose. Dragging stays disabled, and browser pinch zoom is preserved.
+Physics uses fixed steps and stops scheduling frames after settling. The worker
+starts when the badge is visible. Drag the badge to move it, then release to
+let it swing. A tap, Enter or Space flips it. Vertical scrolling and pinch zoom
+stay available. Reduced motion uses resting poses.
 When changing the pose or badge styling, bump `LANYARD_PREVIEW_VERSION` in
 `lanyard-preview.ts`.
 

@@ -1,0 +1,288 @@
+---
+/*
+Adapted from EasyUI Activity Heatmap (https://easyui.site/components/activity-heatmap).
+
+MIT License
+
+Copyright (c) 2026 Suraj Maurya
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+import { fetchContributions } from "@/lib/contributions";
+import {
+  colors,
+  left,
+  size,
+  step,
+  top,
+  viewBox,
+  weeks,
+} from "./contribution-layout";
+import ContributionFrame from "./ContributionFrame.astro";
+
+interface Props {
+  label: string;
+  unavailableLabel: string;
+  username: string;
+}
+
+const { label, username, unavailableLabel } = Astro.props;
+const now = new Date();
+
+const dayMs = 86_400_000;
+const today = Math.floor(now.getTime() / dayMs);
+const first = today - ((now.getUTCDay() + 6) % 7) - (weeks - 1) * 7;
+const byDate = await fetchContributions(
+  username,
+  new Date(first * dayMs),
+  now,
+).catch(() => null);
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const monthFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  timeZone: "UTC",
+});
+const days = Array.from(
+  { length: byDate ? today - first + 1 : 0 },
+  (_, index) => {
+    const date = new Date((first + index) * dayMs);
+    const count = byDate?.get(date.toISOString().slice(0, 10)) ?? 0;
+    return {
+      date,
+      count,
+      week: Math.floor(index / 7),
+      row: index % 7,
+    };
+  },
+);
+const counts = days
+  .map((day) => day.count)
+  .filter(Boolean)
+  .sort((a, b) => a - b);
+const total = counts.reduce((a, b) => a + b, 0);
+const peak = days.find((day) => day.count === counts.at(-1));
+const thresholds = [0.25, 0.5, 0.75].map(
+  (q) => counts[Math.floor(q * counts.length)],
+);
+function level(value: number) {
+  return value === 0
+    ? 0
+    : 1 + thresholds.filter((threshold) => value > threshold).length;
+}
+let lastLabel = -3;
+const months = days.filter(({ row, week, date }, index) => {
+  if (row || week >= weeks - 1 || week - lastLabel < 3) return false;
+  if (index && days[index - 7].date.getUTCMonth() === date.getUTCMonth())
+    return false;
+  lastLabel = week;
+  return true;
+});
+const x = (week: number) => (left + week * step).toFixed(2);
+const y = (row: number) => (top + row * step).toFixed(2);
+---
+
+{
+  byDate ? (
+    <ContributionFrame
+      heading={`${total.toLocaleString("en-US")} contributions in the last ${Math.round(weeks / 4.345)} months`}
+    >
+      <Fragment slot="peak">
+        {peak && (
+          <p class="text-muted-foreground text-xs @max-lg:absolute @max-lg:bottom-0 @max-lg:left-0">
+            Peak {dateFormat.format(peak.date)} ·{" "}
+            <span class="tabular-nums">
+              {peak.count.toLocaleString("en-US")}
+            </span>
+          </p>
+        )}
+      </Fragment>
+      <contribution-calendar class="block w-full">
+        <div class="relative">
+          <svg
+            data-first={first}
+            role="img"
+            aria-label={label}
+            tabindex="0"
+            viewBox={viewBox}
+            class="block w-full touch-pan-y overflow-visible rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {months.map(({ week, date }) => (
+              <text
+                x={x(week)}
+                y="11"
+                class="fill-muted-foreground text-[11px]"
+              >
+                {monthFormat.format(date)}
+              </text>
+            ))}
+            {["Mon", "Wed", "Fri"].map((name, i) => (
+              <text
+                x="0"
+                y={top + i * step * 2 + size / 2}
+                dominant-baseline="middle"
+                class="fill-muted-foreground text-[10.5px]"
+              >
+                {name}
+              </text>
+            ))}
+            {days.map(({ week, row, count }) => {
+              const shade = level(count);
+              return (
+                <rect
+                  data-level={shade}
+                  data-count={count.toLocaleString("en-US")}
+                  x={x(week)}
+                  y={y(row)}
+                  width={size.toFixed(2)}
+                  height={size.toFixed(2)}
+                  rx={size / 4}
+                  fill={colors[shade]}
+                  style={`animation-delay:${week * 12 + row * 20}ms`}
+                />
+              );
+            })}
+            <rect
+              data-cursor
+              width={size + 2}
+              height={size + 2}
+              rx={size / 3}
+              fill="none"
+              stroke-width="1.5"
+              class="pointer-events-none stroke-foreground opacity-0 motion-safe:transition-all motion-safe:duration-120"
+            />
+          </svg>
+          <div
+            hidden
+            data-tip
+            aria-hidden="true"
+            class="pointer-events-none absolute top-0 left-0 z-20 min-w-28 w-max rounded-lg border bg-popover px-3 py-2 text-popover-foreground text-xs shadow-lg motion-safe:transition-transform"
+          >
+            <p class="text-muted-foreground">
+              <span class="font-medium tabular-nums text-foreground" />{" "}
+              contributions
+            </p>
+            <p class="mt-0.5 text-muted-foreground" />
+          </div>
+        </div>
+        <p class="sr-only" role="status" aria-live="polite" />
+      </contribution-calendar>
+    </ContributionFrame>
+  ) : (
+    <ContributionFrame heading={unavailableLabel} />
+  )
+}
+<style is:global>
+  @keyframes activity-heatmap-enter {
+    from {
+      fill: var(--muted);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    contribution-calendar rect[data-level]:not([data-level="0"]) {
+      animation: activity-heatmap-enter 0.55s cubic-bezier(0.23, 1, 0.32, 1)
+        backwards;
+    }
+  }
+</style>
+<script>
+  class ContributionCalendar extends HTMLElement {
+    connectedCallback() {
+      const svg = this.querySelector("svg")!;
+      const days = Array.from(
+        svg.querySelectorAll<SVGRectElement>("rect[data-level]"),
+      );
+      const cursor = svg.querySelector<SVGRectElement>("[data-cursor]")!;
+      const status = this.querySelector<HTMLElement>('[role="status"]')!;
+      const tip = this.querySelector<HTMLElement>("[data-tip]")!;
+      const dateFormat = new Intl.DateTimeFormat("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+      });
+      const first = Number(svg.dataset.first);
+      let active = -1;
+      function select(index: number) {
+        if (index === active) return;
+        active = index;
+        const day = days[index];
+        cursor.style.opacity = day ? "1" : "0";
+        tip.hidden = !day;
+        if (!day) {
+          status.textContent = "";
+          return;
+        }
+        const date = dateFormat.format((first + index) * 86_400_000);
+        const { count } = day.dataset;
+        status.textContent = `${date}: ${count} contributions`;
+        tip.querySelector("span")!.textContent = count ?? "";
+        tip.querySelector("p:last-child")!.textContent = date ?? "";
+        const x = day.x.baseVal.value;
+        const y = day.y.baseVal.value;
+        cursor.style.transform = `translate(${x - 1}px, ${y - 1}px)`;
+        const scale = svg.clientWidth / svg.viewBox.baseVal.width;
+        const left =
+          (x + day.width.baseVal.value / 2) * scale - tip.offsetWidth / 2;
+        const top =
+          day.getBoundingClientRect().top < tip.offsetHeight + 16
+            ? y * scale + 18
+            : y * scale - tip.offsetHeight - 10;
+        tip.style.transform = `translate(${Math.max(0, Math.min(left, svg.clientWidth - tip.offsetWidth))}px,${top}px)`;
+      }
+      const point = ({ target }: PointerEvent) => {
+        if (target instanceof SVGRectElement) select(days.indexOf(target));
+      };
+      svg.onpointerover = point;
+      svg.onpointerdown = point;
+      svg.onpointerleave = (event) => {
+        if (event.pointerType === "mouse") select(-1);
+      };
+      svg.onblur = () => select(-1);
+      svg.onkeydown = (event) => {
+        const current =
+          active < 0 ? Math.floor((days.length - 1) / 7) * 7 : active;
+        const row = current % 7;
+        const offsets: Record<string, number> = {
+          ArrowLeft: -7,
+          ArrowRight: 7,
+          ArrowUp: row === 0 ? 0 : -1,
+          ArrowDown: row === 6 ? 0 : 1,
+        };
+        if (event.key === "Escape") return select(-1);
+        if (event.key === "Home" || event.key === "End") {
+          event.preventDefault();
+          select(event.key === "Home" ? 0 : days.length - 1);
+          return;
+        }
+        const offset = offsets[event.key];
+        if (offset === undefined) return;
+        event.preventDefault();
+        select(days[current + offset] ? current + offset : current);
+      };
+    }
+  }
+  customElements.define("contribution-calendar", ContributionCalendar);
+</script>

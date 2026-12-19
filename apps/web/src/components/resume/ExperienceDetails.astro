@@ -1,0 +1,42 @@
+---
+import type { ResumeData } from "@repo/cms";
+import { badgeVariants } from "@repo/design-system/components/ui/badge";
+interface Props {
+  entry: Pick<
+    NonNullable<ResumeData["experiences"]>[number],
+    "tags" | "description"
+  >;
+  nested?: boolean;
+}
+const { entry, nested } = Astro.props;
+const tags = entry.tags?.filter(Boolean) ?? [];
+const lines = entry.description?.filter(Boolean) ?? [];
+---
+
+{
+  lines.length > 0 && (
+    <ul
+      class:list={[
+        "ml-4 list-outside list-disc text-muted-foreground text-sm leading-relaxed",
+        nested ? "space-y-1.5" : "space-y-2",
+      ]}
+    >
+      {lines.map((line) => (
+        <li>{line}</li>
+      ))}
+    </ul>
+  )
+}
+{
+  tags.length > 0 && (
+    <div class:list={["flex flex-wrap gap-1.5", !nested && "mt-3"]}>
+      {tags.map((tag) => (
+        <span
+          class={badgeVariants({ variant: "outline", class: "text-[10px]" })}
+        >
+          {tag}
+        </span>
+      ))}
+    </div>
+  )
+}

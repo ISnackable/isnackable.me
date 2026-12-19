@@ -1,0 +1,61 @@
+---
+import styles from "./lanyard.module.css";
+import type { LanyardDictionary } from "./lanyard-content";
+import { LANYARD_PREVIEW_SIZES, type LanyardPreview } from "./lanyard-preview";
+interface Props {
+  avatarUrl?: string;
+  dictionary: LanyardDictionary;
+  fov?: number;
+  preview?: LanyardPreview;
+}
+
+const { preview, dictionary, avatarUrl, fov = 20 } = Astro.props;
+const themes = ["light", "dark"] as const;
+const poses = ["entrance", "rest"] as const;
+---
+
+<lanyard-badge
+  class:list={["lanyard-wrapper", styles.wrapper]}
+  data-config={JSON.stringify({ dictionary, avatarUrl, fov })}
+>
+  {
+    preview && (
+      <div aria-hidden="true" class={styles.preview} data-preview="">
+        {themes.map((theme) => {
+          const desktop = preview.desktop[theme];
+          const mobile = preview.mobile[theme];
+          return (
+            <div class={styles[theme]}>
+              {poses.map((pose) => (
+                <picture
+                  class={pose === "entrance" ? styles.entrance : styles.rest}
+                >
+                  <source
+                    height={LANYARD_PREVIEW_SIZES.desktop.height}
+                    media="(min-width: 768px)"
+                    srcset={`${desktop[pose].src} 1x, ${desktop[pose].src2x} 2x`}
+                    width={LANYARD_PREVIEW_SIZES.desktop.width}
+                  />
+                  {/* Defer the hidden theme and pose until CSS makes them visible. */}
+                  <img
+                    alt=""
+                    draggable={false}
+                    fetchpriority="high"
+                    height={Math.round(LANYARD_PREVIEW_SIZES.mobile.height)}
+                    loading="lazy"
+                    src={mobile[pose].src}
+                    srcset={`${mobile[pose].src} 1x, ${mobile[pose].src2x} 2x`}
+                    width={LANYARD_PREVIEW_SIZES.mobile.width}
+                  />
+                </picture>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    )
+  }
+</lanyard-badge>
+<script>
+  import "./lanyard";
+</script>

@@ -131,3 +131,21 @@ for (const collection of ["blog", "projects"]) {
     expect((await page.request.get(expected)).status()).toBe(200);
   });
 }
+
+for (const [languages, locale] of [
+  ["fr, ja-JP;q=0.8, en;q=0.5", "ja"],
+  ["en;q=0.2, zh-TW;q=0.9", "zh"],
+  ["fr-FR", "en"],
+]) {
+  test(`the Worker selects ${locale} for ${languages}`, async ({ request }) => {
+    const response = await request.get("/blog?query=astro", {
+      headers: { "Accept-Language": languages },
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(307);
+    expect(new URL(response.headers().location, response.url()).pathname).toBe(
+      `/${locale}/blog`
+    );
+    expect(response.headers().location).toContain("?query=astro");
+  });
+}

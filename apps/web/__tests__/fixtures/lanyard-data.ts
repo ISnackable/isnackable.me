@@ -1,4 +1,4 @@
-import type { LanyardDictionary } from "../../app/(main)/[locale]/(home)/components/lanyard-content";
+import type { LanyardDictionary } from "../../src/components/home/lanyard-content";
 
 export const fixtureDictionary: LanyardDictionary = {
   badgeProfile: {
@@ -7,7 +7,7 @@ export const fixtureDictionary: LanyardDictionary = {
     pass: "DEVELOPER PASS",
     handle: "@alex-example",
     summary: "Design engineer\nBuilding for the web",
-    details: ["Web", "Developer", "Open source"],
+    details: ["Web", "日本語", "中文"],
   },
   cardBackProfile: {
     title: "Access Profile",

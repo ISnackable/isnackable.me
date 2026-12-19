@@ -1,0 +1,160 @@
+---
+import { contentPath } from "@repo/config/routes";
+import SanityImage from "@/components/SanityImage.astro";
+import type { ProjectsSectionContent } from "@repo/cms/content/pages";
+import { contentText } from "@repo/cms/content/text";
+import type { PROJECTS_META_QUERY_RESULT } from "@repo/cms/sanity.types";
+import type { PortfolioDictionary } from "@repo/internationalization";
+import ContentEmpty from "../ContentEmpty.astro";
+import SectionHeading from "../SectionHeading.astro";
+import ArtifactPlaceholder from "./ArtifactPlaceholder.astro";
+import Explorer from "./Explorer.astro";
+import ContentTags from "../ContentTags.astro";
+import ChevronRight from "@lucide/astro/icons/chevron-right";
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
+import Layers from "@lucide/astro/icons/layers";
+import { buttonVariants } from "@repo/design-system/components/ui/button";
+import { cn } from "@repo/design-system/lib/utils";
+import { stegaClean } from "@sanity/client/stega";
+
+interface Props {
+  section: ProjectsSectionContent;
+  content: PortfolioDictionary["web"]["content"];
+  copy: PortfolioDictionary["web"]["home"]["projects"]["exploration"];
+  items: PROJECTS_META_QUERY_RESULT | null;
+  projectsLabel: string;
+  locale: string;
+}
+const { content, copy, projectsLabel, items, locale, section } = Astro.props;
+
+const previewId = `preview-${section._key}`;
+const projects = items?.map((project) => ({
+  ...project,
+  title: project.title ?? content.untitled,
+  href: contentPath(locale, "projects", stegaClean(project.slug)),
+}));
+---
+
+<section class="flex flex-col gap-9">
+  <SectionHeading
+    action={{ href: `/${locale}/projects`, label: content.allProjects }}
+    description={contentText(section.description)}
+    label={projectsLabel}
+    title={contentText(section.title) || projectsLabel}
+  />
+  {
+    projects?.length ? (
+      <Explorer class="project-explorer">
+        <div class="project-directory">
+          {projects.map((item, index) => (
+            <article
+              class="project-option"
+              data-active={String(index === 0)}
+              style={{ "--project-order": index * 2 }}
+            >
+              <div class="flex min-w-0 flex-col gap-3">
+                <h3 class="text-balance font-medium text-xl leading-snug tracking-tight sm:text-2xl">
+                  <button
+                    aria-controls={previewId}
+                    data-href={item.href}
+                    data-label={`${content.exploreProject}: ${item.title}`}
+                    data-role={item.role ?? copy.caption}
+                    aria-pressed={index === 0}
+                    class={cn(
+                      buttonVariants({ variant: "ghost" }),
+                      "project-option-button h-auto min-h-11 w-full justify-between gap-4 whitespace-normal border-0 p-0 text-left text-xl leading-snug hover:bg-transparent! hover:text-primary sm:text-2xl",
+                    )}
+                  >
+                    <span class="min-w-0 wrap-anywhere">{item.title}</span>
+                    <ChevronRight class="project-option-chevron" />
+                  </button>
+                </h3>
+                {item.summary && (
+                  <p class="line-clamp-2 text-muted-foreground text-sm leading-7">
+                    {item.summary}
+                  </p>
+                )}
+                {item.technologies?.length ? (
+                  <ContentTags limit={3} values={item.technologies} />
+                ) : null}
+              </div>
+            </article>
+          ))}
+        </div>
+        <section
+          aria-label={copy.previewLabel}
+          class="project-preview"
+          id={previewId}
+        >
+          <a
+            aria-label={`${content.exploreProject}: ${projects[0].title}`}
+            class="project-preview-artifact content-link"
+            data-astro-prefetch
+            href={projects[0].href}
+          >
+            <div class="artifact-toolbar">
+              <span class="inline-flex items-center gap-2">
+                <Layers class="size-4" />
+                {copy.canvasLabel}
+              </span>
+              {projects.map((project, i) => (
+                <span class="artifact-caption" data-panel hidden={i !== 0}>
+                  {project.coverImage?.asset ? copy.media : copy.placeholder}
+                </span>
+              ))}
+            </div>
+            <div class="artifact-stage preview-crossfade" data-motion="instant">
+              {projects.map((project, index) => (
+                <div
+                  aria-hidden={index !== 0}
+                  class="preview-layer"
+                  data-active={String(index === 0)}
+                  data-tone={index % 2 === 0 ? "brand" : "teal"}
+                >
+                  {project.coverImage?.asset ? (
+                    <SanityImage
+                      class="object-cover"
+                      fill
+                      image={project.coverImage}
+                      quality={60}
+                      sizes="(min-width: 768px) 560px, 100vw"
+                    />
+                  ) : (
+                    <ArtifactPlaceholder
+                      kind={index % 2 === 0 ? "workspace" : "timeline"}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          </a>
+          <div class="project-preview-caption">
+            <div class="flex min-w-0 flex-col gap-1">
+              <p class="text-muted-foreground text-xs" data-preview-role>
+                {projects[0].role ?? copy.caption}
+              </p>
+              <p class="font-medium text-lg tracking-tight" data-preview-title>
+                {projects[0].title}
+              </p>
+            </div>
+            <a
+              class="preview-open-link"
+              data-astro-prefetch
+              href={projects[0].href}
+            >
+              {content.exploreProject}
+              <ArrowUpRight class="size-4" />
+            </a>
+          </div>
+        </section>
+      </Explorer>
+    ) : (
+      projects && (
+        <ContentEmpty
+          description={content.projectsEmptyBody}
+          title={content.projectsEmpty}
+        />
+      )
+    )
+  }
+</section>
