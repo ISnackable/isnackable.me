@@ -39,7 +39,7 @@ test("the strap extends behind the transparent header until the page scrolls", a
   await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
 
-test("opening mobile navigation keeps the logo and site name clear and in place", async ({
+test("tapping the mobile menu keeps the brand and both controls in place without focusing close", async ({
   page,
   isMobile,
 }) => {
@@ -47,7 +47,11 @@ test("opening mobile navigation keeps the logo and site name clear and in place"
   await openContentPage(page, "/en");
   const brand = page.locator("#portfolio-header nav > a");
   const position = await brand.boundingBox();
-  await page.getByRole("button", { name: "Toggle menu" }).click();
+  const languageButton = page.getByRole("button", { name: "Switch language" });
+  const themeButton = page.getByRole("button", { name: "Toggle theme" });
+  const languagePosition = await languageButton.boundingBox();
+  const themePosition = await themeButton.boundingBox();
+  await page.getByRole("button", { name: "Toggle menu" }).tap();
   const dialog = page.getByRole("dialog", { name: "Main navigation" });
   await expect(dialog).toBeVisible();
   await expect(brand.locator("svg")).toBeVisible();
@@ -58,9 +62,51 @@ test("opening mobile navigation keeps the logo and site name clear and in place"
     return [style.backgroundColor, style.backdropFilter];
   });
   expect(backdrop).toEqual(["rgba(0, 0, 0, 0)", "none"]);
+  const close = dialog.getByRole("button", { name: "Close menu" });
+  await expect(close).not.toBeFocused();
+  expect(await languageButton.boundingBox()).toEqual(languagePosition);
+  expect(await themeButton.boundingBox()).toEqual(themePosition);
+  await themeButton.tap();
+  await expect(page.locator("html")).toContainClass("light");
+  await expect(close).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await languageButton.tap();
+  const languages = dialog.getByRole("menu");
+  await expect(languages).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(languages).toBeHidden();
+  await expect(dialog).toBeVisible();
+  await close.tap();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("banner").getByRole("button", { name: "Toggle theme" })
+  ).toBeVisible();
 });
 
-test("the language highlight follows the page while keyboard focus moves independently", async ({
+test("clicking the mobile menu keeps the close button shaded and allows language changes", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "A mouse is needed to compare the hover shade.");
+  await page.setViewportSize({ width: 567, height: 840 });
+  await openContentPage(page, "/en/blog");
+  await page.getByRole("button", { name: "Toggle menu" }).click();
+  const dialog = page.getByRole("dialog", { name: "Main navigation" });
+  const close = dialog.getByRole("button", { name: "Close menu" });
+  await expect(close).not.toBeFocused();
+  const language = dialog.getByRole("button", { name: "Switch language" });
+  await language.hover();
+  await expect(close).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const shade = await close.evaluate(
+    (node) => getComputedStyle(node).backgroundColor
+  );
+  await expect(language).toHaveCSS("background-color", shade);
+  await language.click();
+  await dialog.locator('[role="menuitem"][lang="ja"]').click();
+  await expect(page).toHaveURL("/ja/blog");
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("the language picker announces the current locale without highlighting a row on click", async ({
   page,
 }) => {
   const picker = page.locator("#languages");
@@ -69,18 +115,22 @@ test("the language highlight follows the page while keyboard focus moves indepen
     await expect(page).toHaveURL(`/${locale}/blog`);
     await page.locator('[aria-controls="languages"]').click();
     await expect(current).toHaveAttribute("lang", locale);
-    await expect(current).toBeFocused();
-    await expect(current).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(picker).toBeFocused();
+    const rows = picker.getByRole("menuitem");
+    await expect(rows).toHaveCount(3);
+    expect(
+      await rows.evaluateAll((items) =>
+        items.map((item) => getComputedStyle(item).backgroundColor)
+      )
+    ).toEqual(new Array<string>(3).fill("rgba(0, 0, 0, 0)"));
   };
 
   await openContentPage(page, "/ja/blog");
   await openPicker("ja");
   const english = picker.locator('[lang="en"]');
-  await expect(english).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await page.keyboard.press("Home");
   await expect(english).toBeFocused();
-  await expect(english).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await expect(current).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(current).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 
   await picker.locator('[lang="zh"]').click();
   await openPicker("zh");

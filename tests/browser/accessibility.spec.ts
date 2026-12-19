@@ -136,7 +136,7 @@ test("mobile navigation manages focus, blocks background input, and closes with 
   await page.goto("/en");
   const trigger = page.getByRole("button", { name: "Toggle menu" });
   const triggerBounds = await trigger.boundingBox();
-  await trigger.click();
+  await trigger.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Main navigation" });
   await expect(dialog).toBeVisible();
   const closeBounds = await dialog
@@ -153,9 +153,6 @@ test("mobile navigation manages focus, blocks background input, and closes with 
   await expect(
     dialog.getByRole("link", { name: "Blog", exact: true })
   ).toHaveAttribute("href", "/en/blog");
-  await expect(page.getByRole("button", { name: "Toggle theme" })).toHaveCount(
-    0
-  );
   const files = dialog.getByRole("link", { name: "Files", exact: true });
   await expect(files).toHaveAttribute("href", filesPath);
   const focusOrder = [
@@ -163,9 +160,11 @@ test("mobile navigation manages focus, blocks background input, and closes with 
     dialog.getByRole("link", { name: "Blog", exact: true }),
     dialog.getByRole("link", { name: "Projects", exact: true }),
     files,
+    dialog.getByRole("button", { name: "Switch language" }),
+    dialog.getByRole("button", { name: "Toggle theme" }),
     dialog.getByRole("button", { name: "Close menu" }),
   ];
-  for (let index = 0; index < 6; index++) {
+  for (let index = 0; index <= focusOrder.length; index++) {
     // biome-ignore lint/performance/noAwaitInLoops: Verify sequential keyboard focus remains inside the modal.
     await page.keyboard.press("Tab");
     await expect(focusOrder[index % focusOrder.length]).toBeFocused();
