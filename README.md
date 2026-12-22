@@ -5,30 +5,35 @@
 </p>
 <h1 align="center">ISnackable Personal Site</h1>
 
-[![Preview of the original ISnackable site](https://raw.githubusercontent.com/ISnackable/isnackable.me/e9fb7dd91dc48a3bb67bd1fdf9bdc838db792953/next-web/public/preview.png)](https://isnackable.me/)
+[ISnackable](https://isnackable.me/) is a multilingual portfolio, blog and résumé.
+One Cloudflare Worker serves the Astro site, Sanity Studio at `/studio` and
+the OneDrive browser at `/files`.
 
-A multilingual portfolio, blog and résumé built with [Astro](https://astro.build/),
-[Sanity](https://www.sanity.io/) and [Cloudflare Workers](https://workers.cloudflare.com/).
+## Run locally
 
-## Introduction
+Use Node.js 24.15 or later in the 24.x line. Run these commands from the repository root.
 
-Astro serves the site from `apps/web`. Open `/studio` to edit site identity,
-homepage sections, projects, posts and résumé content. The OneDrive
-browser at `/files` uses `@repo/files`. A single Worker serves these routes on
-one origin. Published pages use short-lived edge caching and Sanity Presentation
-uses private, uncached sessions.
+```sh
+npm install --global "$(node -p 'require("./package.json").packageManager')"
+pnpm install --frozen-lockfile
+cp apps/web/.env.example apps/web/.env.local
+cp packages/cms/.env.example packages/cms/.env.local
+```
 
-- [Local setup, tests, and deployment](docs/development.md)
-- [Editing content in Studio](docs/content-and-pages.md)
-- [Reusable content modules](docs/content-modules.md)
-- [OneDrive setup](docs/files.md)
+Set `PUBLIC_SANITY_PROJECT_ID` in both copies. The CMS copy is for the Sanity
+CLI. Keep `PUBLIC_SANITY_DATASET=production` and use a public dataset.
+For Studio, allow `http://localhost:3001` with credentials in Sanity's CORS settings.
 
-## Production setup
+Run `pnpm dev` and open [the site](http://localhost:3001) or
+[Studio](http://localhost:3001/studio). **Local Studio edits affect the same
+dataset as production.** Use drafts to try changes.
 
-Connect the production dataset, set a Sanity Viewer token for Presentation,
-configure [Giscus](packages/comments/README.md) and connect the OneDrive owner.
-Upload one PDF per résumé language in Studio. See the [release checklist](docs/development.md#deploy-to-cloudflare-workers)
-for cache invalidation, optional integrations and verification.
+## Verify and deploy
+
+Run `pnpm check`, `pnpm typecheck` and `pnpm test` before opening a pull request.
+
+- [Build, test and deploy the Worker](docs/development.md)
+- [Connect OneDrive and verify public downloads](docs/files.md)
 
 ## Authors
 
