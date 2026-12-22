@@ -94,7 +94,9 @@ export default defineConfig({
     environments: {
       ssr: { build: { rolldownOptions: { output: { minify: true } } } },
     },
-    resolve: { dedupe: ["react", "react-dom"] },
+    // @sanity/astro dedupes these only in dev. Studio and the CMS plugins
+    // must share the same React contexts in production builds too.
+    resolve: { dedupe: ["react", "react-dom", "sanity", "styled-components"] },
     worker: { format: "es" },
   },
 });

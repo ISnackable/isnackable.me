@@ -6,7 +6,11 @@ const chromium = {
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
   },
 };
-const webkitTests = ["**/reader-layout.spec.ts", "**/blog-discovery.spec.ts"];
+const webkitTests = [
+  "**/reader-layout.spec.ts",
+  "**/blog-discovery.spec.ts",
+  "**/studio.spec.ts",
+];
 
 export default defineConfig({
   testDir: "./tests/browser",
