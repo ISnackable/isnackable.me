@@ -65,9 +65,7 @@ test.each([undefined, "#fff", "#ffffff", "#FFFFFF"])(
   "white paper (%s) has matching server and hydrated colors without canvas access",
   async (paperColor) => {
     const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
-    const errors = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
+    const errors = vi.spyOn(console, "error");
     const recoverableError = vi.fn();
     const element = folder(paperColor);
     container.innerHTML = serverMarkup(element);
@@ -106,7 +104,7 @@ test("browser-only CSS colors hydrate consistently even after their resolved val
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
     context as unknown as CanvasRenderingContext2D
   );
-  const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const errors = vi.spyOn(console, "error");
   const recoverableError = vi.fn();
   const element = folder("white");
   const markup = serverMarkup(element);

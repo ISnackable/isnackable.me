@@ -26,8 +26,7 @@ export function resolveAbout(
   const seen = new Set<string>();
   const interests: AboutInterest[] = [];
   for (const item of section?.interests ?? []) {
-    // The stored `area` field stays compatible with imported pages; it selects
-    // presentation independently of the topic's identity.
+    // The illustration style is independent of the topic’s identity.
     const style = stegaClean(item.area);
     if (
       !(

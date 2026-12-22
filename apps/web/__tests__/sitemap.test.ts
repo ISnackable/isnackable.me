@@ -8,7 +8,6 @@ import { GET } from "../src/pages/sitemap.xml";
 
 const { cachedSanity } = vi.hoisted(() => ({ cachedSanity: vi.fn() }));
 vi.mock("@repo/cms/live", () => ({ cachedSanity }));
-vi.mock("@/lib/site-url", () => ({ siteUrl: new URL("https://example.com") }));
 
 async function createSitemap() {
   const response = await GET();

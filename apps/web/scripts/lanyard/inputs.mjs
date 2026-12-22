@@ -15,7 +15,7 @@ import { build } from "tsup";
 const WORKSPACE_PACKAGES = /^@repo\//;
 const appRoot = fileURLToPath(new URL("../../", import.meta.url));
 const directory = path.join(appRoot, "generated/lanyard");
-export const snapshotPath = path.join(directory, "inputs.json");
+const snapshotPath = path.join(directory, "inputs.json");
 
 export async function prepareInputs() {
   for (const file of [

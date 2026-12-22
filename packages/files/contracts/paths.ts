@@ -1,4 +1,4 @@
-import { filesHref } from "@repo/config/url";
+import { filesHref } from "@repo/config/routes";
 import type { Locale } from "@repo/internationalization/locales";
 import { filePathLimit } from "./limits";
 

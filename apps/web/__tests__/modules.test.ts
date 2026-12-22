@@ -6,7 +6,8 @@ import {
   cleanArticleModules,
   cleanModuleControls,
 } from "@repo/cms/modules/presentation";
-import { BLOG_INDEX_QUERY, PAGE_QUERY, POST_QUERY } from "@repo/cms/queries";
+import { BLOG_INDEX_QUERY, POST_QUERY } from "@repo/cms/queries/blog";
+import { PAGE_QUERY } from "@repo/cms/queries/pages";
 import { stegaBrand } from "@sanity/client/stega";
 import { evaluate, parse } from "groq-js";
 import { JSDOM } from "jsdom";
@@ -48,6 +49,15 @@ test("the same four module renderers work in page sections and Portable Text", a
   expect(article).toContain("The complete explanation.");
   expect(article).toContain("<h2");
   expect(article).toContain('<h2 data-module-title="true">A useful note</h2>');
+});
+
+test("unknown code languages render as escaped plain text", async () => {
+  const html = await render(PortableText, {
+    value: [{ ...codeFixture, language: "unsupported-language" }],
+  });
+  const code = new JSDOM(html).window.document.querySelector("pre code");
+  expect(code?.textContent).toBe(codeFixture.code);
+  expect(code?.children).toHaveLength(0);
 });
 
 test("article code supports keyboard scrolling and announces copy feedback", async () => {

@@ -66,9 +66,9 @@ export function DocumentViewer({
   readonly format: DocumentFormat;
   readonly src: string;
 }) {
-  const { resolvedTheme, setTheme } = useTheme();
-  const theme = {
-    isDark: resolvedTheme === "dark",
+  const { theme, setTheme } = useTheme();
+  const themeProps = {
+    isDark: theme === "dark",
     onIsDarkChange: (isDark: boolean) => setTheme(isDark ? "dark" : "light"),
   };
   const document = { fileName, showDownload: false, showUpload: false, src };
@@ -76,7 +76,7 @@ export function DocumentViewer({
   let viewer: ReactNode;
   switch (format) {
     case "docx":
-      viewer = <WordViewer {...document} {...theme} />;
+      viewer = <WordViewer {...document} {...themeProps} />;
       break;
     case "pptx":
       viewer = (
@@ -84,7 +84,7 @@ export function DocumentViewer({
       );
       break;
     case "xlsx":
-      viewer = <ExcelViewer className="h-full" {...document} {...theme} />;
+      viewer = <ExcelViewer className="h-full" {...document} {...themeProps} />;
       break;
     default:
       viewer = (

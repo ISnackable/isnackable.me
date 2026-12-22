@@ -1,4 +1,4 @@
-import type { PROJECT_QUERY_RESULT } from "@repo/cms";
+import type { PROJECT_QUERY_RESULT } from "@repo/cms/sanity.types";
 import messages from "@repo/internationalization/messages/en.json";
 import { expect, test } from "vitest";
 import ProjectFacts from "@/components/projects/ProjectFacts.astro";

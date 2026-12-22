@@ -5,7 +5,6 @@
   "scripts": {
     "prebuild": "pnpm lanyard:previews",
     "build": "astro build",
-    "clean": "git clean -xdf .cache .turbo dist node_modules",
     "deploy:worker": "wrangler deploy",
     "dev": "astro dev",
     "lanyard:inputs": "node scripts/lanyard/inputs.mjs",

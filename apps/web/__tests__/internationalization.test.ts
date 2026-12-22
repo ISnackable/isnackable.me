@@ -1,6 +1,6 @@
 import { getPageInitialValue } from "@repo/cms/content/pages";
 import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
-import { RESUME_LANGUAGES_QUERY } from "@repo/cms/queries";
+import { RESUME_LANGUAGES_QUERY } from "@repo/cms/queries/resume";
 import {
   i18nLocales,
   localizedSchemaTypes,

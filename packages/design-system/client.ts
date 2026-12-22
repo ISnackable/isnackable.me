@@ -24,5 +24,5 @@ function setTheme(theme: Theme) {
 
 export function useTheme() {
   const theme = useSyncExternalStore(subscribe, currentTheme, () => undefined);
-  return { theme, resolvedTheme: theme, setTheme };
+  return { theme, setTheme };
 }

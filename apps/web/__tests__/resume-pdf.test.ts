@@ -1,4 +1,4 @@
-import { RESUME_QUERY } from "@repo/cms/queries";
+import { RESUME_QUERY } from "@repo/cms/queries/resume";
 import en from "@repo/internationalization/messages/en.json";
 import ja from "@repo/internationalization/messages/ja.json";
 import zh from "@repo/internationalization/messages/zh.json";

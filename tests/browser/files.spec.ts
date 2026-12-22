@@ -322,6 +322,8 @@ test("page links and direct bytes support sharing, embeds, and ranges", async ({
   expect(
     await Promise.all([download.boundingBox(), preview.boundingBox()])
   ).toEqual(originalLayout);
+  await page.getByLabel("Close toast").click();
+  await expect(page.getByText("Link copied", { exact: true })).toBeHidden();
   const direct = await page.request.get(directLink);
   expect(await direct.text()).toBe("Public file fixture");
   expect(direct.headers().location).toBeUndefined();

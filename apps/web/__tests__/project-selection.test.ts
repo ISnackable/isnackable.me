@@ -1,5 +1,7 @@
-import { PROJECTS_META_QUERY } from "@repo/cms/queries";
-import { PROJECTS_INDEX_QUERY } from "@repo/cms/queries/projects";
+import {
+  PROJECTS_INDEX_QUERY,
+  PROJECTS_META_QUERY,
+} from "@repo/cms/queries/projects";
 import { evaluate, parse } from "groq-js";
 import { expect, test } from "vitest";
 

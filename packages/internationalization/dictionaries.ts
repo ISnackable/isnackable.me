@@ -14,20 +14,16 @@ const dictionaries: Record<Locale, () => Promise<Messages>> = {
   zh: () => import("./messages/zh.json").then((messages) => messages.default),
 };
 
-async function loadDictionary(locale: Locale): Promise<Messages> {
-  return await dictionaries[locale]();
-}
-
 export async function getPortfolioDictionary(
   locale: string
 ): Promise<PortfolioDictionary> {
-  const { common, web } = await loadDictionary(resolveLocale(locale));
+  const { common, web } = await dictionaries[resolveLocale(locale)]();
   return { common, web };
 }
 
 export async function getFilesDictionary(
   locale: Locale
 ): Promise<FilesDictionary> {
-  const { common, files } = await loadDictionary(locale);
+  const { common, files } = await dictionaries[locale]();
   return { common, files };
 }

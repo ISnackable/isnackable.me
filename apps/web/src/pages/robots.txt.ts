@@ -1,5 +1,5 @@
+import { filesHref } from "@repo/config/routes";
 import { siteConfig } from "@repo/config/site";
-import { filesHref } from "@repo/config/url";
 import { locales } from "@repo/internationalization/locales";
 import { siteUrl } from "@/lib/site-url";
 

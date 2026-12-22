@@ -2,22 +2,22 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "project": ["tests/**/*.{ts,mjs}", "turbo/generators/**/*.ts"],
+      "project": ["tests/**/*.{ts,mjs}"],
       "ignoreDependencies": ["skills"]
     },
     "apps/web": {
       "entry": [
-        "scripts/lanyard/{generate,inputs}.mjs",
-        "scripts/lanyard-capture.ts",
-        "scripts/lanyard-preview-inputs.ts",
+        "scripts/lanyard/{generate,inputs}.mjs!",
+        "scripts/{release-check,lanyard-capture,lanyard-preview-inputs}.ts!",
         "__tests__/fixtures/{folder-browser-client.tsx,lanyard-browser-client.ts}"
       ],
       "project": [
-        "**/*.{ts,tsx,mts,mjs,astro,css}",
+        "**/*.{ts,tsx,mts,mjs,astro,css}!",
         "!public/**",
         "!dist/**",
         "!.astro/**",
-        "!.wrangler/**"
+        "!.wrangler/**",
+        "!__tests__/**!"
       ],
       "ignoreDependencies": [
         "@arcjet/env",
@@ -33,28 +33,30 @@
       ]
     },
     "packages/*": {
-      "project": ["**/*.{ts,tsx,mjs,mts}"]
+      "project": ["**/*.{ts,tsx,mjs,mts}!"]
     },
     "packages/cms": {
-      "project": ["**/*.{ts,tsx}", "!functions/**"]
+      "project": ["**/*.{ts,tsx}!", "!functions/**", "!__tests__/**!"],
+      "entry": ["sanity.{blueprint,config,cli}.ts!"]
     },
     "packages/cms/functions/*": {
-      "project": ["**/*.ts"]
+      "project": ["**/*.ts!", "!__tests__/**!"]
     },
     "packages/design-system": {
-      "project": ["**/*.{ts,tsx,css}"]
+      "project": ["**/*.{ts,tsx,css}!"]
     },
     "packages/files": {
-      "entry": ["scripts/**/*.{ts,mjs}"],
-      "project": ["**/*.{ts,tsx,mts,mjs}"]
+      "entry": ["scripts/**/*.{ts,mjs}!"],
+      "project": ["**/*.{ts,tsx,mts,mjs}!", "!__tests__/**!"]
     },
     "packages/ai": {
-      "entry": ["index.ts", "lib/*", "components/*", "keys.ts"],
-      "project": ["**/*.{ts,tsx}"]
+      "entry": ["index.ts!", "lib/*!", "components/*!", "keys.ts!"],
+      "project": ["**/*.{ts,tsx}!"]
     }
   },
   "ignoreIssues": {
     "packages/design-system/components/ui/**": ["exports", "types"],
-    "packages/design-system/lib/**": ["exports", "types"]
+    "packages/design-system/lib/**": ["exports", "types"],
+    "packages/cms/sanity.types.ts": ["exports", "types"]
   }
 }

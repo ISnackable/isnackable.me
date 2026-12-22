@@ -43,7 +43,7 @@ export function Folder({
   label: string;
 }) {
   const desktop = useSyncExternalStore(subscribe, getDesktop, getServerDesktop);
-  const { resolvedTheme } = useTheme();
+  const { theme } = useTheme();
   const entries = Children.toArray(children).filter(isValidElement).slice(0, 3);
 
   if (!entries.length) {
@@ -61,7 +61,7 @@ export function Folder({
         size={desktop ? 0.9 : 0.4}
         speed={1.6}
         style={folderTheme}
-        theme={resolvedTheme === "dark" ? "dark" : "light"}
+        theme={theme ?? "light"}
         tilt={desktop ? 0.25 : 0}
         variant="solid"
         zoomOnClick={false}

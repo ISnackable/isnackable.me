@@ -3,7 +3,7 @@ import {
   httpsUrl,
   resolveSiteSettings,
 } from "@repo/cms/content/site";
-import { SETTINGS_QUERY } from "@repo/cms/queries";
+import { SETTINGS_QUERY } from "@repo/cms/queries/settings";
 import type { SETTINGS_QUERY_RESULT } from "@repo/cms/sanity.types";
 import { createMetadata } from "@repo/seo/metadata";
 import { evaluate, parse } from "groq-js";

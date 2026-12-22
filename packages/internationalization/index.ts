@@ -2,4 +2,4 @@ export {
   getPortfolioDictionary,
   type PortfolioDictionary,
 } from "./dictionaries";
-export { type Locale, locales } from "./locales";
+export type { Locale } from "./locales";

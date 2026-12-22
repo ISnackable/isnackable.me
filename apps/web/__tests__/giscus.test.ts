@@ -1,4 +1,4 @@
-import { POST_QUERY } from "@repo/cms/queries";
+import { POST_QUERY } from "@repo/cms/queries/blog";
 import { getGiscusConfig, giscusLanguage } from "@repo/comments/config";
 import zh from "@repo/internationalization/messages/zh.json";
 import { evaluate, parse } from "groq-js";

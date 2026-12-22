@@ -4,7 +4,7 @@
   "ui": "tui",
   "tasks": {
     "build": {
-      "dependsOn": ["^build", "test"],
+      "dependsOn": ["^build"],
       "outputs": [
         "dist/**",
         ".wrangler/deploy/config.json",
@@ -33,12 +33,6 @@
         "KV_REST_API_*",
         "ASTRO_KEY"
       ]
-    },
-    "clean": {
-      "cache": false
-    },
-    "//#clean": {
-      "cache": false
     },
     "typecheck": {
       "dependsOn": ["^typecheck"],

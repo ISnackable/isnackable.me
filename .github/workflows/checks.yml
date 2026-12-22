@@ -26,6 +26,12 @@ jobs:
       SANITY_CLI_NO_TELEMETRY: "1"
       WRANGLER_SEND_METRICS: "false"
     steps:
+      - name: Check public Sanity configuration
+        run: |
+          if [ -z "$PUBLIC_SANITY_PROJECT_ID" ]; then
+            echo "::error::Set the PUBLIC_SANITY_PROJECT_ID repository variable."
+            exit 1
+          fi
       # The repository's Actions allowlist requires these exact major tags.
       - uses: actions/checkout@v3
         with:
@@ -33,17 +39,10 @@ jobs:
       - uses: actions/setup-node@v3
         with:
           node-version: 24
-      - run: npm install --global pnpm@12.21.0
+      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
       - run: pnpm security:check
       - run: pnpm check
-      - run: pnpm check:astro
-      - name: Check public project configuration
-        run: |
-          if [ -z "$PUBLIC_SANITY_PROJECT_ID" ]; then
-            echo "::error::Set the PUBLIC_SANITY_PROJECT_ID repository variable for the public production dataset."
-            exit 1
-          fi
       - run: pnpm typecheck
       - run: pnpm test
       - name: Verify generated Sanity types

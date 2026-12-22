@@ -1,4 +1,4 @@
-import { RESUME_QUERY } from "@repo/cms/queries";
+import { RESUME_QUERY } from "@repo/cms/queries/resume";
 import en from "@repo/internationalization/messages/en.json";
 import { evaluate, parse as parseGroq } from "groq-js";
 import { JSDOM } from "jsdom";

@@ -1,6 +1,5 @@
 import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
-import { BLOG_INDEX_QUERY } from "@repo/cms/queries";
-import { blogSearchTerms } from "@repo/cms/queries/blog";
+import { BLOG_INDEX_QUERY, blogSearchTerms } from "@repo/cms/queries/blog";
 import { evaluate, parse } from "groq-js";
 import { expect, test } from "vitest";
 import { parseBlogFilters } from "@/lib/blog-discovery";

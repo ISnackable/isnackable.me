@@ -1,12 +1,9 @@
 import { getBaseUrl } from "@repo/config/base-url";
-import { contentPath } from "@repo/config/routes";
-import { filesHref } from "@repo/config/url";
+import { contentPath, filesHref } from "@repo/config/routes";
 import { locales } from "@repo/internationalization/locales";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { getContentSlug } from "../src/lib/routes";
 import { GET } from "../src/pages/robots.txt";
-
-vi.mock("@/lib/site-url", () => ({ siteUrl: new URL("https://example.com") }));
 
 test.each([
   ["example.workers.dev", "https://example.workers.dev/"],

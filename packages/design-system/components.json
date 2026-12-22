@@ -20,10 +20,6 @@
   },
   "registries": {
     "@extend": "https://www.extend.ai/ui/r/styles/{style}/{name}.json",
-    "@aceternity": "https://ui.aceternity.com/registry/{name}.json",
-    "@kibo-ui": "https://www.kibo-ui.com/r/{name}.json",
-    "@magicui": "https://magicui.design/r/{name}",
-    "@efferd": "https://efferd.com/r/{name}.json",
     "@react-bits": "https://reactbits.dev/r/{name}.json"
   }
 }

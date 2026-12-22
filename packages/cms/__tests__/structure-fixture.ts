@@ -12,7 +12,7 @@ import { schemaTypes } from "../schemas";
 import { structure } from "../studio/structure";
 import { localizedTemplates, pageTemplates } from "../studio/templates";
 
-export type StudioPageFetcher = (
+type StudioPageFetcher = (
   query: string,
   params: Record<string, string>,
   options: {
@@ -59,10 +59,6 @@ export function createStudioStructure(
   }
 
   return { root: root.serialize(), context: builder.context };
-}
-
-export function serializeStudioStructure() {
-  return createStudioStructure().root;
 }
 
 export async function resolveStudioPage(

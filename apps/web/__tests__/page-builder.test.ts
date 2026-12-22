@@ -3,7 +3,7 @@ import {
   getPageInitialValue,
   pageRoutes,
 } from "@repo/cms/content/pages";
-import { PAGE_QUERY } from "@repo/cms/queries";
+import { PAGE_QUERY } from "@repo/cms/queries/pages";
 import { LOCALIZED_IDENTITY_CONFLICT_QUERY } from "@repo/cms/schemas/utils/identity";
 import {
   getNewDocumentOptions,

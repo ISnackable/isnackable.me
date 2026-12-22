@@ -4,7 +4,6 @@ import {
   SafeStudioItem,
 } from "@repo/cms/studio/components/safe-form-components";
 import { studioInputId } from "@repo/cms/studio/input-id";
-import { createElement } from "react";
 import { expect, test, vi } from "vitest";
 
 test("Studio input wrappers keep IDs, labels, descriptions and primitive array items in sync", () => {
@@ -13,9 +12,9 @@ test("Studio input wrappers keep IDs, labels, descriptions and primitive array i
   const onChange = vi.fn();
   const onFocus = vi.fn();
   const ref = { current: null };
-  const renderInput = vi.fn((_props: unknown) => createElement("input"));
-  const renderField = vi.fn(() => createElement("label"));
-  const renderItem = vi.fn(() => createElement("div"));
+  const renderInput = vi.fn();
+  const renderField = vi.fn();
+  const renderItem = vi.fn();
   SafeStudioInput({
     id,
     path,

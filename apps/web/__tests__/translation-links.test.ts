@@ -1,5 +1,6 @@
 import { getTranslationLinks } from "@repo/cms/content/translations";
-import { POST_QUERY, PROJECT_QUERY } from "@repo/cms/queries";
+import { POST_QUERY } from "@repo/cms/queries/blog";
+import { PROJECT_QUERY } from "@repo/cms/queries/projects";
 import { evaluate, parse } from "groq-js";
 import { expect, test } from "vitest";
 import { getPortfolioLanguageSwitchPath } from "../src/lib/switch-path";

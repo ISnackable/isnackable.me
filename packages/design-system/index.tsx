@@ -9,5 +9,3 @@ export function DesignSystemProvider({ children }: { children: ReactNode }) {
     </Toaster>
   );
 }
-
-export { useTheme } from "./client";

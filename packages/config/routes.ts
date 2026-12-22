@@ -1,3 +1,5 @@
+import { siteConfig } from "./site";
+
 export const routes = {
   blog: "/blog",
   projects: "/projects",
@@ -6,6 +8,10 @@ export const routes = {
 
 export function localizedPath(locale: string, path: string) {
   return `/${locale}${path}`;
+}
+
+export function filesHref(locale: string) {
+  return localizedPath(locale, siteConfig.files.path);
 }
 
 export type ContentCollection = "blog" | "projects" | "legal";

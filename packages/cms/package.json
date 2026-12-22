@@ -4,11 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "analyze": "sanity analyze",
-    "clean": "git clean -xdf .cache .turbo dist node_modules",
     "deploy": "sanity schema deploy && sanity blueprints deploy",
     "test": "vitest run __tests__",
-    "typecheck": "tsc --noEmit --emitDeclarationOnly false",
+    "typecheck": "tsc --noEmit",
     "typegen": "sanity schema extract --force && sanity typegen generate"
   },
   "dependencies": {
