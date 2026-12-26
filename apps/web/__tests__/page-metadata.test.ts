@@ -1,157 +1,186 @@
-import en from "@repo/internationalization/messages/en.json";
-import { beforeEach, expect, test, vi } from "vitest";
-import { generateMetadata as blogPostMetadata } from "../app/(main)/[locale]/blog/[slug]/page";
-import { generateMetadata as blogIndexMetadata } from "../app/(main)/[locale]/blog/page";
-import { generateMetadata as legalMetadata } from "../app/(main)/[locale]/legal/[slug]/page";
-import { generateMetadata as projectMetadata } from "../app/(main)/[locale]/projects/[slug]/page";
-import { generateMetadata as projectsIndexMetadata } from "../app/(main)/[locale]/projects/page";
-import { createWebMetadata } from "../lib/metadata";
+import { client } from "@repo/cms/client";
+import { social } from "@repo/cms/data/social";
+import { beforeEach, expect, test } from "vitest";
+import { createWebMetadata } from "@/lib/metadata";
+import { siteUrl } from "@/lib/site-url";
+import { evaluateSanityQuery } from "./fixtures/sanity-query";
 
-const { getPage, getPost, getProject, getLegal, getSettings } = vi.hoisted(
-  () => ({
-    getPage: vi.fn(),
-    getPost: vi.fn(),
-    getProject: vi.fn(),
-    getLegal: vi.fn(),
-    getSettings: vi.fn(),
-  })
-);
-vi.mock("@repo/cms", () => ({
-  pages: { get: getPage },
-  blog: { getPost },
-  projects: { getPost: getProject },
-  legal: { getPost: getLegal },
-  settings: { get: getSettings },
-}));
-vi.mock("@repo/cms/client", () => ({
-  client: { config: () => ({ projectId: "example", dataset: "production" }) },
-}));
-vi.mock("@repo/internationalization/dictionaries", () => ({
-  getPortfolioDictionary: async () => en,
-}));
-vi.mock("@/i18n/locale", () => ({ getPortfolioLocale: async () => "en" }));
-vi.mock("@/env", () => ({
-  env: { NEXT_PUBLIC_WEB_URL: "https://example.com" },
-}));
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  getSettings.mockResolvedValue({
-    title: "Example site",
-    description: "Default site description",
-  });
+// Run real metadata reads and GROQ against a local dataset.
+let dataset: Record<string, unknown>[];
+const reads: URLSearchParams[] = [];
+client.config({
+  resolveFetch: () => (input, init) => {
+    const request = new Request(input, init);
+    reads.push(new URL(request.url).searchParams);
+    return evaluateSanityQuery(request, dataset);
+  },
 });
 
-test.each([
-  ["Blog", blogIndexMetadata],
-  ["Projects", projectsIndexMetadata],
-] as const)(
+function expectPublishedReads(count: number) {
+  expect(reads).toHaveLength(count);
+  for (const params of reads) {
+    expect(params.get("perspective")).toBe("published");
+    expect(params.has("resultSourceMap")).toBe(false);
+    expect(params.get("cacheMode")).toBe("noStale");
+  }
+}
+
+const settings = {
+  _type: "settings",
+  _id: "settings",
+  title: "Example site",
+  description: "Default site description",
+};
+const origin = siteUrl.origin;
+
+beforeEach(() => {
+  reads.length = 0;
+  dataset = [settings];
+});
+
+test.each(["blog", "projects"] as const)(
   "%s descriptions inherit Site Settings when their own fields are empty",
-  async (_name, generate) => {
-    getPage.mockResolvedValue({
+  async (kind) => {
+    const page = {
+      _type: "page",
+      language: "en",
+      route: kind,
       title: "Page heading",
       description: "",
-      seo: { title: "Page heading", description: "", noIndex: false },
-    });
-    const inherited = await generate();
-    expect(inherited.description).toBe("Default site description");
-    expect(inherited.openGraph?.description).toBe("Default site description");
-    getPage.mockResolvedValue({
-      title: "Page heading",
-      description: "Visible introduction",
-      seo: {
-        title: "Page heading",
-        description: "SEO description",
-        noIndex: true,
+    };
+    dataset.push(page);
+    const inherited = await createWebMetadata({ kind }, "en");
+    expect(inherited?.description).toBe("Default site description");
+    expect(inherited?.image).toBe(`${origin}/en/${kind}/opengraph-image`);
+    dataset = [
+      settings,
+      {
+        ...page,
+        description: "Visible introduction",
+        seo: {
+          title: "Page heading",
+          description: "SEO description",
+          noIndex: true,
+        },
       },
-    });
-    const authored = await generate();
-    expect(authored.description).toBe("SEO description");
-    expect(authored.robots).toMatchObject({ index: false, follow: false });
+    ];
+    const authored = await createWebMetadata({ kind }, "en");
+    expect(authored?.description).toBe("SEO description");
+    expect(authored?.noIndex).toBe(true);
   }
 );
 
+test.each(["blog", "projects"] as const)(
+  "%s pages have self-canonicals and share a collection image without guessing alternate pages",
+  async (kind) => {
+    const first = await createWebMetadata({ kind, page: 1 }, "en");
+    expect(first?.canonical).toBe(`${origin}/en/${kind}`);
+    expect(first?.languages).toHaveProperty("ja", `/ja/${kind}`);
+    const next = await createWebMetadata({ kind, page: 2 }, "en");
+    expect(next?.canonical).toBe(`${origin}/en/${kind}?page=2`);
+    expect(next?.image).toBe(`${origin}/en/${kind}/opengraph-image`);
+    expect(next?.languages).toEqual({});
+    expect(next?.alternateLocales).toEqual([]);
+    expect(next?.noIndex).toBeFalsy();
+  }
+);
+
+test("search and topic filters keep normalized URLs and stay out of the index", async () => {
+  const filtered = await createWebMetadata(
+    { kind: "blog", page: 2, q: "a & b", tag: "C++" },
+    "en"
+  );
+  expect(filtered?.canonical).toBe(
+    `${origin}/en/blog?q=a+%26+b&tag=C%2B%2B&page=2`
+  );
+  expect(filtered?.noIndex).toBe(true);
+  expect(filtered?.languages).toEqual({});
+  expect(filtered?.image).toBe(`${origin}/en/blog/opengraph-image`);
+});
+
 test.each([
-  ["Post", blogPostMetadata, getPost],
-  ["Project", projectMetadata, getProject],
-  ["Legal page", legalMetadata, getLegal],
+  ["post", "post"],
+  ["project", "project"],
+  ["legal", "legalPage"],
 ] as const)(
   "%s metadata respects search visibility without changing document availability",
-  async (_name, generate, fetchDocument) => {
-    const params = { locale: "en", slug: "entry" };
+  async (kind, type) => {
+    const route = { kind, slug: "entry" };
     const document = {
+      _type: type,
+      language: "en",
+      slug: { current: route.slug },
       title: "Document title",
       seo: {
         title: "SEO title",
         description: "SEO description",
         noIndex: true,
       },
-      translations: [],
     };
-    const response = (value: typeof document) =>
-      fetchDocument === getLegal ? { ...params, document: value } : value;
-    fetchDocument.mockResolvedValue(response(document));
-    expect(
-      (await generate({ params: Promise.resolve(params) })).robots
-    ).toMatchObject({
-      index: false,
-      follow: false,
-    });
-    fetchDocument.mockResolvedValue(
-      response({ ...document, seo: { ...document.seo, noIndex: false } })
-    );
-    expect(
-      (await generate({ params: Promise.resolve(params) })).robots
-    ).toBeUndefined();
-    fetchDocument.mockResolvedValue(null);
-    expect(await generate({ params: Promise.resolve(params) })).toEqual({});
+    dataset.push(document);
+    expect((await createWebMetadata(route, "en"))?.noIndex).toBe(true);
+    document.seo.noIndex = false;
+    expect((await createWebMetadata(route, "en"))?.noIndex).toBe(false);
+    dataset = [settings];
+    expect(await createWebMetadata(route, "en")).toBeNull();
   }
 );
 
 test("post metadata declares the canonical URL and actual translations using published content", async () => {
-  getPost.mockResolvedValue({
-    title: "Article",
-    date: "2026-11-01T00:00:00Z",
-    translations: [{ _type: "post", language: "ja", slug: "日本語" }],
-  });
-
-  const metadata = await blogPostMetadata({
-    params: Promise.resolve({ locale: "en", slug: "first post" }),
-  });
-  expect(metadata.alternates).toEqual({
-    canonical: new URL("https://example.com/en/blog/first%20post"),
+  dataset.push(
+    {
+      _type: "post",
+      _id: "source",
+      language: "en",
+      slug: { current: "first post" },
+      title: "Article",
+      date: "2026-11-01T00:00:00Z",
+    },
+    {
+      _type: "post",
+      _id: "target",
+      language: "ja",
+      slug: { current: "日本語" },
+    },
+    {
+      _type: "translation.metadata",
+      translations: [
+        { value: { _ref: "source" } },
+        { value: { _ref: "target" } },
+      ],
+    }
+  );
+  const metadata = await createWebMetadata(
+    { kind: "post", slug: "first post" },
+    "en"
+  );
+  expect(metadata).toMatchObject({
+    canonical: `${origin}/en/blog/first%20post`,
     languages: {
       en: "/en/blog/first%20post",
       ja: "/ja/blog/%E6%97%A5%E6%9C%AC%E8%AA%9E",
       "x-default": "/en/blog/first%20post",
     },
-  });
-  expect(metadata.openGraph).toMatchObject({
     type: "article",
-    url: new URL("https://example.com/en/blog/first%20post"),
-    alternateLocale: ["ja_JP"],
+    locale: "en_US",
+    alternateLocales: ["ja_JP"],
     publishedTime: "2026-11-01T00:00:00Z",
+    image: `${origin}/en/blog/first%20post/opengraph-image`,
   });
-  expect(metadata.openGraph).not.toHaveProperty("images");
-  expect(metadata.twitter).not.toHaveProperty("images");
-  expect(getPost).toHaveBeenCalledWith("first post", "en", {
-    perspective: "published",
-    stega: false,
-  });
+  expectPublishedReads(2);
 });
 
-test("legacy legal URLs use the resolved document's canonical URL and alternates", async () => {
-  getLegal.mockResolvedValue({
-    locale: "ja",
-    slug: "oshirase",
-    document: { title: "お知らせ", translations: [] },
+test("legal metadata only resolves published slugs for the requested language", async () => {
+  dataset.push({
+    _type: "legalPage",
+    language: "ja",
+    slug: { current: "oshirase" },
+    title: "お知らせ",
   });
-  const metadata = await createWebMetadata(
-    { kind: "legal", slug: "old-notice" },
-    "ja"
-  );
-  expect(metadata.alternates).toEqual({
-    canonical: "https://example.com/ja/legal/oshirase",
+  const route = { kind: "legal", slug: "oshirase" } as const;
+  expect(await createWebMetadata(route, "en")).toBeNull();
+  expect(await createWebMetadata(route, "ja")).toMatchObject({
+    canonical: `${origin}/ja/legal/oshirase`,
     languages: { ja: "/ja/legal/oshirase" },
   });
 });
@@ -159,34 +188,91 @@ test("legacy legal URLs use the resolved document's canonical URL and alternates
 test("the homepage upload stays on the homepage and page uploads stay on their own cards", async () => {
   const defaultUrl = "https://cdn.sanity.io/images/example/default.png";
   const pageUrl = "https://cdn.sanity.io/images/example/custom.png";
-  getSettings.mockResolvedValue({
-    title: "Example site",
-    ogImage: { asset: { url: defaultUrl }, alt: "Homepage artwork" },
-  });
-  getPage.mockResolvedValue(null);
-  const legal = { locale: "en", slug: "privacy" };
-  getLegal.mockResolvedValue({ ...legal, document: { title: "Privacy" } });
-
-  const props = { params: Promise.resolve({ locale: "en", slug: "privacy" }) };
-  const homepage = await createWebMetadata({ kind: "home" }, "en");
-  expect(homepage.openGraph?.images).toEqual([
-    { url: defaultUrl, alt: "Homepage artwork" },
-  ]);
-  const generated = await legalMetadata(props);
-  expect(generated.openGraph).not.toHaveProperty("images");
-  expect(generated.twitter).not.toHaveProperty("images");
-  getLegal.mockResolvedValue({
-    ...legal,
-    document: {
-      title: "Privacy",
-      seo: { image: { asset: { url: pageUrl }, alt: "Custom artwork" } },
+  const legal = {
+    _type: "legalPage",
+    language: "en",
+    slug: { current: "privacy" },
+    title: "Privacy",
+  };
+  dataset = [
+    {
+      ...settings,
+      ogImage: { asset: { _ref: "default" }, alt: "Homepage artwork" },
     },
+    { _id: "default", url: defaultUrl },
+    { _id: "custom", url: pageUrl },
+    legal,
+  ];
+  const route = { kind: "legal", slug: "privacy" } as const;
+  expect(await createWebMetadata({ kind: "home" }, "en")).toMatchObject({
+    image: defaultUrl,
+    imageAlt: "Homepage artwork",
   });
-  const own = await legalMetadata(props);
-  expect(own.openGraph?.images).toEqual([
-    { url: pageUrl, alt: "Custom artwork" },
-  ]);
-  expect(own.twitter?.images).toEqual([
-    { url: pageUrl, alt: "Custom artwork" },
-  ]);
+  expect(await createWebMetadata(route, "en")).toMatchObject({
+    image: `${origin}/en/legal/privacy/opengraph-image`,
+    imageAlt: "Privacy",
+  });
+  Object.assign(legal, {
+    seo: { image: { asset: { _ref: "custom" }, alt: "Custom artwork" } },
+  });
+  expect(await createWebMetadata(route, "en")).toMatchObject({
+    image: pageUrl,
+    imageAlt: "Custom artwork",
+  });
+});
+
+test.each([
+  ["en", "Article"],
+  ["ja", "開発記録"],
+  ["zh", "开发记录"],
+] as const)(
+  "standalone %s cards select only published copy",
+  async (locale, title) => {
+    const slug = "entry";
+    const article = {
+      _type: "post",
+      language: locale,
+      slug: { current: slug },
+      title,
+      seo: { title: "SEO title", description: "Description" },
+      content: [{ _type: "block", children: [{ text: "long article" }] }],
+      authors: [],
+      tags: [],
+      image: {},
+    };
+    dataset.push(article);
+    const card = await social.entry("post", slug, locale);
+    expect(card).toEqual({ title, seo: { ...article.seo, noIndex: false } });
+    expectPublishedReads(1);
+  }
+);
+
+test("homepage and résumé images omit builder and profile details", async () => {
+  dataset.push(
+    {
+      _type: "page",
+      route: "home",
+      language: "en",
+      sections: [{ _type: "heroSection" }],
+      seo: { description: "Home description" },
+    },
+    {
+      _type: "resume",
+      language: "en",
+      firstName: "John",
+      lastName: "Smith",
+      headerQuote: "Hello",
+      experiences: [{}],
+      pdf: {},
+    }
+  );
+  expect(await social.page("home", "en")).toEqual({
+    title: "",
+    description: "Home description",
+  });
+  expect(await social.resume("en")).toEqual({
+    firstName: "John",
+    lastName: "Smith",
+    headerQuote: "Hello",
+  });
 });

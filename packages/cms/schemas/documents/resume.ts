@@ -11,21 +11,18 @@ import {
   collectionEditorOptions,
   hiddenAllFieldsGroup,
 } from "../shared/editorial";
+import { validateLocalizedIdentity } from "../utils/identity";
 
 /**
  * Resume content type. Uses document-level internationalization — one resume
  * document per locale, linked via `translation.metadata` by the
  * `@sanity/document-internationalization` plugin.
- *
- * The Brilliant CV Typst project is generated at compile time
- * by the resume route's `generateTypstProject` from this content.
  */
 const sectionOptions = [
   { title: "Education", value: "education" },
   { title: "Professional experience", value: "professional" },
   { title: "Projects", value: "projects" },
   { title: "Certificates", value: "certificates" },
-  { title: "Publications", value: "publications" },
   { title: "Skills", value: "skills" },
 ];
 
@@ -42,17 +39,6 @@ const entryFields = [
     title: "Date or date range",
     type: "string",
     description: "For example, 2024–Present or Sep 2021–Jun 2024.",
-  }),
-  defineField({ name: "location", title: "Location", type: "string" }),
-  defineField({ name: "url", title: "URL", type: "url" }),
-  defineField({
-    name: "logo",
-    title: "Logo",
-    type: "image",
-    options: { hotspot: true },
-    fields: [
-      defineField({ name: "alt", title: "Alternative text", type: "string" }),
-    ],
   }),
   defineField({
     name: "description",
@@ -83,7 +69,6 @@ const roleFields = [
     title: "Date or date range",
     type: "string",
   }),
-  defineField({ name: "url", title: "URL", type: "url" }),
   defineField({
     name: "description",
     title: "Description bullets",
@@ -126,40 +111,35 @@ const experienceFields = [
   }),
 ];
 
-const honorFields = [
+const credentialFields = [
   defineField({
     name: "title",
     title: "Title",
     type: "string",
     validation: (rule) => rule.required(),
   }),
-  defineField({ name: "issuer", title: "Issuer", type: "string" }),
   defineField({
     name: "date",
     title: "Date or date range",
     type: "string",
   }),
   defineField({ name: "location", title: "Location", type: "string" }),
-  defineField({ name: "url", title: "URL", type: "url" }),
 ];
 
 const entryPreviewConfig = {
-  select: { title: "title", society: "society", date: "date", media: "logo" },
+  select: { title: "title", society: "society", date: "date" },
   prepare({
     title,
     society,
     date,
-    media,
   }: {
     title?: string;
     society?: string;
     date?: string;
-    media?: string;
   }) {
     return {
       title,
       subtitle: [society, date].filter(Boolean).join(" · "),
-      media,
     };
   },
 };
@@ -191,12 +171,14 @@ export const resume = defineType({
   title: "Resume",
   type: "document",
   icon: DocumentPdfIcon,
+  validation: (rule) =>
+    rule.custom((_value, context) => validateLocalizedIdentity(context)),
   groups: [
     { name: "profile", title: "Profile", icon: UserIcon, default: true },
     { name: "content", title: "Experience & projects", icon: CodeIcon },
     { name: "education", title: "Education & credentials", icon: BookIcon },
     { name: "skills", title: "Skills", icon: TagIcon },
-    { name: "layout", title: "PDF & section order", icon: ControlsIcon },
+    { name: "layout", title: "Layout", icon: ControlsIcon },
     hiddenAllFieldsGroup,
   ],
   fields: [
@@ -218,7 +200,7 @@ export const resume = defineType({
       title: "First name",
       type: "string",
       group: "profile",
-      description: "Used in metadata and the PDF filename.",
+      description: "Used with last name in page metadata.",
       validation: (rule) => rule.required(),
     }),
     defineField({
@@ -232,7 +214,8 @@ export const resume = defineType({
       name: "displayName",
       title: "Display name",
       type: "string",
-      description: "Shown on the page and PDF. Leave empty to show Your name.",
+      description:
+        "Shown on the page. Leave empty to show a localized placeholder.",
       group: "profile",
     }),
     defineField({
@@ -247,12 +230,29 @@ export const resume = defineType({
       title: "Profile photo",
       type: "image",
       group: "profile",
-      description:
-        "PDF & section order controls whether the PDF includes this photo.",
       options: { hotspot: true },
       fields: [
         defineField({ name: "alt", title: "Alternative text", type: "string" }),
       ],
+    }),
+    defineField({
+      name: "pdf",
+      title: "Downloadable PDF",
+      type: "file",
+      group: "profile",
+      description:
+        "Upload a public PDF for this language. Leave empty to hide the download link.",
+      options: {
+        accept: "application/pdf",
+        documentInternationalization: { exclude: true },
+      },
+      validation: (rule) =>
+        rule.custom(
+          (file) =>
+            !file?.asset?._ref ||
+            file.asset._ref.endsWith("-pdf") ||
+            "Choose a PDF file."
+        ),
     }),
     defineField({
       name: "contact",
@@ -260,15 +260,8 @@ export const resume = defineType({
       type: "object",
       group: "profile",
       icon: UserIcon,
-      description: "Public on the page and PDF.",
+      description: "Public on the page.",
       options: { collapsible: false },
-      fieldsets: [
-        {
-          name: "research",
-          title: "Researcher accounts",
-          options: { collapsible: true, collapsed: true },
-        },
-      ],
       fields: [
         defineField({ name: "email", title: "Email", type: "email" }),
         defineField({
@@ -304,29 +297,6 @@ export const resume = defineType({
           description:
             "The identifier after /in/ in your LinkedIn profile URL.",
         }),
-        defineField({
-          name: "gitlab",
-          title: "GitLab username",
-          type: "string",
-          description: "Username only, without the GitLab domain.",
-        }),
-        defineField({
-          name: "orcid",
-          title: "ORCID",
-          type: "string",
-          fieldset: "research",
-          description:
-            "Identifier only, such as 0000-0000-0000-0000; omit https://orcid.org/.",
-        }),
-        defineField({
-          name: "researchgate",
-          title: "ResearchGate username",
-          type: "string",
-          fieldset: "research",
-          description:
-            "The identifier after /profile/ in your ResearchGate URL.",
-        }),
-        defineField({ name: "extraInfo", title: "Extra info", type: "string" }),
       ],
     }),
     defineField({
@@ -340,7 +310,6 @@ export const resume = defineType({
         "professional",
         "projects",
         "certificates",
-        "publications",
         "skills",
       ],
       of: [
@@ -379,7 +348,10 @@ export const resume = defineType({
           type: "object",
           icon: CodeIcon,
           options: { collapsible: false },
-          fields: entryFields,
+          fields: [
+            ...entryFields,
+            defineField({ name: "url", title: "URL", type: "url" }),
+          ],
           preview: entryPreviewConfig,
         }),
       ],
@@ -395,7 +367,14 @@ export const resume = defineType({
           type: "object",
           icon: BookIcon,
           options: { collapsible: false },
-          fields: entryFields,
+          fields: [
+            ...credentialFields,
+            defineField({
+              name: "society",
+              title: "Organization",
+              type: "string",
+            }),
+          ],
           preview: entryPreviewConfig,
         }),
       ],
@@ -411,69 +390,11 @@ export const resume = defineType({
           type: "object",
           icon: DocumentTextIcon,
           options: { collapsible: false },
-          fields: honorFields,
+          fields: [
+            ...credentialFields,
+            defineField({ name: "issuer", title: "Issuer", type: "string" }),
+          ],
           preview: honorPreviewConfig,
-        }),
-      ],
-    }),
-    defineField({
-      name: "publications",
-      title: "Publications",
-      type: "array",
-      group: "education",
-      description: "Used when no BibTeX file is supplied.",
-      options: collectionEditorOptions,
-      of: [
-        defineArrayMember({
-          type: "object",
-          icon: DocumentTextIcon,
-          options: { collapsible: false },
-          fields: entryFields,
-          preview: entryPreviewConfig,
-        }),
-      ],
-    }),
-    defineField({
-      name: "publicationBibliography",
-      title: "Publication bibliography",
-      description: "Replaces manual publication entries.",
-      type: "object",
-      group: "education",
-      icon: BookIcon,
-      options: { collapsible: true, collapsed: true },
-      fields: [
-        defineField({
-          name: "bibFile",
-          title: "BibTeX file",
-          type: "file",
-          options: { accept: ".bib" },
-        }),
-        defineField({
-          name: "keys",
-          title: "Citation keys",
-          description: "Leave empty to render every entry in the BibTeX file.",
-          type: "array",
-          options: { layout: "tags" },
-          of: [defineArrayMember({ type: "string" })],
-        }),
-        defineField({
-          name: "style",
-          title: "Reference style",
-          type: "string",
-          initialValue: "apa",
-          options: {
-            list: [
-              { title: "APA", value: "apa" },
-              { title: "IEEE", value: "ieee" },
-              { title: "Chicago author-date", value: "chicago-author-date" },
-            ],
-          },
-        }),
-        defineField({
-          name: "showAll",
-          title: "Show all references",
-          type: "boolean",
-          initialValue: false,
         }),
       ],
     }),
@@ -502,27 +423,6 @@ export const resume = defineType({
               options: { layout: "tags" },
               of: [defineArrayMember({ type: "string" })],
             }),
-            defineField({
-              name: "level",
-              title: "Level",
-              type: "number",
-              description:
-                "Optional rating for the PDF, from 1 to 5. Leave empty to omit the rating.",
-              validation: (rule) => rule.integer().min(1).max(5),
-            }),
-            defineField({
-              name: "display",
-              title: "Display",
-              type: "string",
-              initialValue: "inline",
-              options: {
-                list: [
-                  { title: "Inline", value: "inline" },
-                  { title: "Tags", value: "tags" },
-                ],
-                layout: "radio",
-              },
-            }),
           ],
           preview: {
             select: { title: "type", items: "items" },
@@ -537,74 +437,15 @@ export const resume = defineType({
       ],
     }),
     defineField({
-      name: "atsKeywords",
-      title: "ATS keywords",
-      type: "array",
-      group: "skills",
-      options: { layout: "tags" },
-      description: "Additional keywords for applicant tracking systems.",
-      of: [defineArrayMember({ type: "string" })],
-    }),
-    defineField({
       name: "layout",
-      title: "Layout",
+      title: "Profile photo",
       type: "object",
       group: "layout",
-      icon: DocumentPdfIcon,
       options: { collapsible: false },
-      description: "Applies to the PDF only.",
       fields: [
-        defineField({
-          name: "accentColor",
-          title: "Accent color",
-          type: "string",
-          initialValue: "skyblue",
-          options: {
-            list: [
-              { title: "Sky blue", value: "skyblue" },
-              { title: "Red", value: "red" },
-              { title: "Nephritis", value: "nephritis" },
-              { title: "Concrete", value: "concrete" },
-              { title: "Dark night", value: "darknight" },
-            ],
-          },
-        }),
-        defineField({
-          name: "paperSize",
-          title: "Paper size",
-          type: "string",
-          initialValue: "a4",
-          options: {
-            list: [
-              { title: "A4", value: "a4" },
-              { title: "US Letter", value: "us-letter" },
-            ],
-            layout: "radio",
-          },
-        }),
-        defineField({
-          name: "density",
-          title: "Density",
-          type: "string",
-          initialValue: "standard",
-          options: {
-            list: [
-              { title: "Compact", value: "compact" },
-              { title: "Standard", value: "standard" },
-              { title: "Relaxed", value: "relaxed" },
-            ],
-            layout: "radio",
-          },
-        }),
         defineField({
           name: "showProfilePhoto",
           title: "Show profile photo",
-          type: "boolean",
-          initialValue: true,
-        }),
-        defineField({
-          name: "showEntryLogos",
-          title: "Show entry logos",
           type: "boolean",
           initialValue: true,
         }),

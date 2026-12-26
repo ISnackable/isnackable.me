@@ -1,10 +1,6 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "extends": [
-    "ultracite/biome/core",
-    "ultracite/biome/react",
-    "ultracite/biome/next"
-  ],
+  "extends": ["ultracite/biome/core", "ultracite/biome/react"],
   "css": {
     "parser": {
       "cssModules": true
@@ -17,8 +13,6 @@
   },
   "linter": {
     "rules": {
-      // Preserve the existing lint policy across the Ultracite 8 upgrade.
-      // Adopt new style rules separately from dependency compatibility changes.
       "complexity": {
         "noRedundantDefaultExport": "off"
       },
@@ -57,17 +51,46 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["packages/files/{ui,contracts}/**/*.{ts,tsx}"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/server/**",
+                      "@repo/storage/**",
+                      "@repo/files/scripts/**"
+                    ],
+                    "message": "Files UI and contracts must remain browser-safe. Access server data through the Files API."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "files": {
     "includes": [
       "**/*",
+      "!**/*.astro",
+      "!**/.astro",
+      "!**/dist",
+      "!**/public",
+      "!**/.wrangler",
       // Upstream skills contain example code, not project source.
       "!.agents",
       "!packages/design-system/components/ui",
       "!packages/design-system/lib",
-      "!packages/design-system/hooks",
       // Keep the downloaded upstream Typeset stylesheet unchanged.
       "!packages/design-system/styles/typeset.css",
-      "!apps/studio/static/favicon.svg",
       "!packages/cms/sanity.types.ts",
       "!packages/design-system/components/*",
       // Check the adaptations maintained alongside the files app.

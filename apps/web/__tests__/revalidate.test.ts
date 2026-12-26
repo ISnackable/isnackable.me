@@ -1,59 +1,113 @@
-import { NextRequest } from "next/server";
+import { encodeSignatureHeader, SIGNATURE_HEADER_NAME } from "@sanity/webhook";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { POST } from "../app/api/revalidate/route";
+import { revalidate } from "@/server/revalidate";
 
-const { parseBody, revalidateTag } = vi.hoisted(() => ({
-  parseBody: vi.fn(),
-  revalidateTag: vi.fn(),
-}));
+const secret = "test-publish-signing-secret";
+const body = JSON.stringify({ syncTags: ["s1:abc+/", "s1:post", "s1:post"] });
 
-vi.mock("next-sanity/webhook", () => ({ parseBody }));
-vi.mock("next/cache", () => ({ revalidateTag }));
+async function publish(payload = body, signature?: string) {
+  return new Request("https://example.com/api/sanity/revalidate", {
+    body: payload,
+    headers: {
+      [SIGNATURE_HEADER_NAME]:
+        signature ?? (await encodeSignatureHeader(payload, Date.now(), secret)),
+    },
+    method: "POST",
+  });
+}
 
-const request = () =>
-  new NextRequest("https://example.com/api/revalidate", { method: "POST" });
+const purges: unknown[] = [];
+const cache = {
+  purge(options: unknown) {
+    purges.push(options);
+    return Promise.resolve({ success: true, errors: [] });
+  },
+};
 
 beforeEach(() => {
-  parseBody.mockReset();
-  revalidateTag.mockReset();
-  vi.stubEnv("SANITY_REVALIDATE_SECRET", "test-webhook-secret");
+  purges.length = 0;
+  vi.stubEnv("SANITY_REVALIDATE_SECRET", secret);
+});
+afterEach(() => vi.unstubAllEnvs());
+
+test("only signed, deduplicated dependencies reach the Worker purge API", async () => {
+  const response = await revalidate(await publish(), cache);
+  expect(response.status).toBe(204);
+  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(purges).toEqual([{ tags: ["s1:abc+/", "s1:post"] }]);
 });
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
-
-test("disables the webhook when the signing secret is missing", async () => {
+test("missing provider or secret disables purging", async () => {
+  expect((await revalidate(await publish())).status).toBe(503);
   vi.stubEnv("SANITY_REVALIDATE_SECRET", "");
-  expect((await POST(request())).status).toBe(503);
-  expect(parseBody).not.toHaveBeenCalled();
-  expect(revalidateTag).not.toHaveBeenCalled();
+  expect((await revalidate(await publish(), cache)).status).toBe(503);
+  expect(purges).toEqual([]);
 });
 
-test("rejects invalid signatures without invalidating content", async () => {
-  parseBody.mockResolvedValue({
-    isValidSignature: false,
-    body: { tags: ["post"] },
+test("Cloudflare rejection and exceptions both signal a retryable failure", async () => {
+  const rejected = await revalidate(await publish(), {
+    purge: () =>
+      Promise.resolve({
+        success: false,
+        errors: [{ code: 1, message: "rejected" }],
+      }),
   });
-  expect((await POST(request())).status).toBe(401);
-  expect(revalidateTag).not.toHaveBeenCalled();
-});
-
-test("rejects a signed payload with no tags", async () => {
-  parseBody.mockResolvedValue({ isValidSignature: true, body: {} });
-  expect((await POST(request())).status).toBe(400);
-});
-
-test("revalidates only valid signed tags with the current Next.js cache API", async () => {
-  parseBody.mockResolvedValue({
-    isValidSignature: true,
-    body: { tags: ["post", "", null, "post:test"] },
+  expect(rejected.status).toBe(503);
+  const failed = await revalidate(await publish(), {
+    purge: () => Promise.reject(new Error("unavailable")),
   });
-  const response = await POST(request());
-  expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ revalidated: ["post", "post:test"] });
-  expect(revalidateTag.mock.calls).toEqual([
-    ["post", "max"],
-    ["post:test", "max"],
+  expect(failed.status).toBe(503);
+});
+
+test("checks the exact signed payload and bounds bytes without content-length", async () => {
+  const signature = await encodeSignatureHeader(body, Date.now(), secret);
+  const wrong = await encodeSignatureHeader(body, Date.now(), "wrong");
+  const requests = await Promise.all([
+    publish(body, wrong),
+    publish(body, ""),
+    publish(body, "forged"),
+    publish(`${body} `, signature),
+    publish("あ".repeat(5500)),
   ]);
+  const responses = await Promise.all(
+    requests.map((request) => revalidate(request, cache))
+  );
+  expect(responses.map(({ status }) => status)).toEqual([
+    401, 401, 401, 401, 401,
+  ]);
+  expect(purges).toEqual([]);
+});
+
+test.each([-360_000, 360_000])(
+  "rejects signatures outside the time window (%i)",
+  async (offset) => {
+    const signature = await encodeSignatureHeader(
+      body,
+      Date.now() + offset,
+      secret
+    );
+    expect(
+      (await revalidate(await publish(body, signature), cache)).status
+    ).toBe(401);
+    expect(purges).toEqual([]);
+  }
+);
+
+test.each([
+  "{",
+  '{"_id":"post-1"}',
+  '{"syncTags":[]}',
+  '{"syncTags":["s1:ok"],"purgeEverything":true}',
+  '{"syncTags":["s1:ok"],"pathPrefixes":["/"]}',
+  '{"syncTags":["s1:ok","astro-path:/en"]}',
+  '{"syncTags":["s1:one,s1:two"]}',
+  '{"syncTags":["s1:"]}',
+  '{"syncTags":["s1:bad tag"]}',
+  '{"syncTags":[123]}',
+  JSON.stringify({
+    syncTags: Array.from({ length: 101 }, (_, index) => `s1:${index}`),
+  }),
+])("rejects malformed or out-of-scope signed batch %#", async (payload) => {
+  expect((await revalidate(await publish(payload), cache)).status).toBe(400);
+  expect(purges).toEqual([]);
 });

@@ -48,6 +48,9 @@
     "selectAll": "选择所有已加载的项目",
     "selectItem": "选择 {name}",
     "selectionLimit": "每个 ZIP 最多可选择 {limit} 个项目。",
+    "archivePreparing": "正在创建 ZIP 文件…",
+    "archiveCancel": "取消创建 ZIP",
+    "archiveError": "无法创建 ZIP 文件。请刷新文件夹或减少所选项目。",
     "archiveLimits": "最多 {limit} 项，总大小不超过 {size}",
     "readme": "文件夹说明",
     "unsupported": "无法预览",
@@ -65,6 +68,15 @@
     "home": "返回所有文件"
   },
   "web": {
+    "social": {
+      "home": "个人作品集",
+      "blog": "博客",
+      "post": "文章",
+      "projects": "作品集",
+      "project": "项目",
+      "resume": "简历",
+      "legal": "法律信息"
+    },
     "errors": {
       "notFoundTitle": "找不到页面",
       "notFoundDescription": "此页面可能已移动或被删除。",
@@ -127,6 +139,13 @@
       "contributionsUnavailable": "GitHub 贡献记录暂时不可用。",
       "contributionsLabel": "GitHub 贡献记录"
     },
+    "pagination": {
+      "projects": "项目分页",
+      "blog": "文章分页",
+      "previous": "上一页",
+      "next": "下一页",
+      "page": "第 {page} 页，共 {pages} 页"
+    },
     "blog": {
       "meta": {
         "title": "博客"
@@ -140,11 +159,8 @@
         "results": "{count} 篇文章",
         "noResults": "没有匹配的文章",
         "noResultsBody": "请尝试其他关键词或清除主题筛选。",
-        "pagination": "文章分页",
-        "previous": "上一页",
-        "next": "下一页",
-        "page": "第 {page} 页，共 {pages} 页",
-        "comments": "评论"
+        "comments": "评论",
+        "githubDiscussions": "在 GitHub 上查看讨论"
       }
     },
     "projects": {
@@ -189,7 +205,6 @@
     "footer": {
       "navigation": "页脚导航",
       "legal": "法律信息",
-      "copyrightHolder": "版权持有人",
       "builtBy": "制作",
       "githubProfile": "{name}的GitHub主页"
     },
@@ -204,7 +219,6 @@
       "sections": {
         "professional": "工作经历",
         "projects": "精选项目",
-        "publications": "出版物",
         "education": "教育经历",
         "certificates": "证书",
         "skills": "技能"

@@ -1,0 +1,65 @@
+---
+import {
+  colors,
+  gridHeight,
+  gridWidth,
+  left,
+  size,
+  step,
+  top,
+  viewBox,
+} from "./contribution-layout";
+
+interface Props {
+  heading: string;
+  loading?: boolean;
+}
+const { heading, loading } = Astro.props;
+---
+
+<div aria-busy={loading} class="@container relative">
+  <div class="mb-3 flex items-baseline justify-between gap-4">
+    <p class="text-[13px] font-medium tabular-nums text-foreground">
+      {heading}
+    </p>
+    <slot name="peak" />
+  </div>
+  <slot>
+    <svg aria-hidden="true" class="block w-full fill-muted" viewBox={viewBox}>
+      <defs>
+        <pattern
+          id="contribution-grid"
+          patternUnits="userSpaceOnUse"
+          x={left}
+          y={top}
+          width={step}
+          height={step}
+        >
+          <rect width={size} height={size} rx={size / 4}></rect>
+        </pattern>
+      </defs>
+      <rect
+        x={left}
+        y={top}
+        width={gridWidth}
+        height={gridHeight}
+        fill="url(#contribution-grid)"></rect>
+    </svg>
+  </slot>
+  <div
+    class="mt-3 flex items-center justify-end gap-2 text-[11.5px] text-muted-foreground"
+  >
+    Less{" "}
+    <span class="flex gap-[3px]" aria-hidden="true">
+      {
+        colors.map((color) => (
+          <span
+            class="size-[11px] rounded-[3px]"
+            style={{ background: color }}
+          />
+        ))
+      }
+    </span>{" "}
+    More
+  </div>
+</div>

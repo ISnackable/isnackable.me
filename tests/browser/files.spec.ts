@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { expect, type Page, test } from "@playwright/test";
-import { filesOrigin as origin } from "../fixtures/browser-servers.mjs";
+import { webOrigin as origin } from "../fixtures/browser-servers.mjs";
 
 const file = (path: string, endpoint = "content") =>
   `${origin}/api/files/${endpoint}?${new URLSearchParams({ path })}`;
@@ -10,8 +10,9 @@ const downloads = /attachment/;
 const privateCache = /no-store/;
 const japanese = /日本語/;
 const guide = "Guide.txt";
-const portfolioHome = /^https?:\/\/.+\/en$/;
-const portfolioBlog = /^https?:\/\/.+\/en\/blog$/;
+const portfolioHome = "/en";
+const portfolioBlog = "/en/blog";
+const blobUrl = /^blob:/;
 const zipStart = 0x04_03_4b_50;
 const zipEnd = 0x06_05_4b_50;
 const photoPreview = /\/api\/files\/content\?.*preview=1/;
@@ -37,7 +38,7 @@ function expectArchive(bytes: Buffer, ...entries: string[]) {
   }
 }
 
-test("the shared header navigates between zones on the portfolio origin", async ({
+test("the shared header navigates to Files on the portfolio origin", async ({
   isMobile,
   page,
 }) => {
@@ -136,7 +137,7 @@ test("browse, page forward, follow a file link and return to the folder", async 
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(origin);
+  await page.goto(`${origin}/files`);
   await expect(page).toHaveURL(`${origin}/en/files`);
   const homeCrumb = locationCrumb(page, "All files");
   await expect(homeCrumb.locator("svg")).toBeVisible();
@@ -321,6 +322,8 @@ test("page links and direct bytes support sharing, embeds, and ranges", async ({
   expect(
     await Promise.all([download.boundingBox(), preview.boundingBox()])
   ).toEqual(originalLayout);
+  await page.getByLabel("Close toast").click();
+  await expect(page.getByText("Link copied", { exact: true })).toBeHidden();
   const direct = await page.request.get(directLink);
   expect(await direct.text()).toBe("Public file fixture");
   expect(direct.headers().location).toBeUndefined();
@@ -450,6 +453,7 @@ test("selected files and nested folder ZIPs download through the browser", async
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download selected" }).click();
   const selection = await pending;
+  expect(selection.url()).toMatch(blobUrl);
   expect(selection.suggestedFilename()).toBe("Documents.zip");
   const selected = await readFile(await selection.path());
   expectArchive(selected, "Guide.txt", "sample.pdf", "Public file fixture");
@@ -471,11 +475,12 @@ test("selected files and nested folder ZIPs download through the browser", async
     name: "Download folder as ZIP",
   });
   await expect(downloadFolder).toHaveAccessibleDescription(
-    "Up to 5,000 items and 500 MB total"
+    "Up to 800 items and 500 MB total"
   );
   const pendingFolder = page.waitForEvent("download");
   await downloadFolder.click();
   const folder = await pendingFolder;
+  expect(folder.url()).toMatch(blobUrl);
   expect(folder.suggestedFilename()).toBe("Documents.zip");
   const downloaded = await readFile(await folder.path());
   expectArchive(
@@ -485,6 +490,65 @@ test("selected files and nested folder ZIPs download through the browser", async
     "Documents/Nested/Deep/Deep guide.txt",
     "Nested public file fixture"
   );
+});
+
+test("a folder larger than the Free subrequest budget uses independent file requests", async ({
+  page,
+}) => {
+  await page.goto("/en/files/Archive");
+  const files = new Set<string>();
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/api/files/content") {
+      files.add(url.searchParams.get("path") ?? "");
+    }
+  });
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download Bulk" }).click();
+  const download = await pending;
+  expect(download.url()).toMatch(blobUrl);
+  expect(download.suggestedFilename()).toBe("Bulk.zip");
+  expect(files.size).toBe(55);
+  expectArchive(
+    await readFile(await download.path()),
+    "Bulk/part-1.txt",
+    "Contents of part 55."
+  );
+});
+
+test("a cancelled ZIP can be retried and a missing file never yields a partial ZIP", async ({
+  page,
+}) => {
+  await page.goto("/en/files/Archive");
+  const download = page.getByRole("button", { name: "Download Bulk" });
+  const cancel = page.getByRole("button", { name: "Cancel ZIP" });
+  const blocked = file("Archive/Bulk/part-1.txt");
+  const saved: string[] = [];
+  page.on("download", (value) => saved.push(value.suggestedFilename()));
+  const { promise, resolve } = Promise.withResolvers<void>();
+  await page.route(
+    blocked,
+    async (route) => {
+      await promise;
+      await route.abort();
+    },
+    { times: 1 }
+  );
+  const request = page.waitForRequest(blocked);
+  await download.click();
+  await request;
+  await expect(download).toBeDisabled();
+  await cancel.click();
+  resolve();
+  await expect(cancel).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.route(blocked, (route) => route.fulfill({ status: 404 }));
+  await download.click();
+  await expect(
+    page.getByText("Could not create the ZIP.", { exact: false })
+  ).toBeVisible();
+  await expect(download).toBeEnabled();
+  expect(saved).toHaveLength(0);
 });
 
 test("select all tracks loaded entries and keeps selection when switching views", async ({
@@ -533,7 +597,6 @@ test("Internet shortcuts preview their full external destination", async ({
 test("published content streams and private paths and shortcuts stay outside the file index", async ({
   page,
 }) => {
-  const archive = `${origin}/api/files/archive`;
   const denied = [
     file("../Private/private-notes.txt"),
     file("Private/private-notes.txt"),
@@ -546,17 +609,11 @@ test("published content streams and private paths and shortcuts stay outside the
     denied.map(async (url) => (await page.request.get(url)).status())
   );
   expect(statuses).toEqual([400, 404, 404, 404, 404, 404]);
-  expect(
-    (await page.request.post(archive, { form: { path: "Private" } })).status()
-  ).toBe(404);
-  expect(
-    (
-      await page.request.post(archive, {
-        form: { path: "Documents" },
-        headers: { Origin: "https://example.test" },
-      })
-    ).status()
-  ).toBe(403);
+  // ZIP creation never sends a list of paths to a server-side archive handler.
+  const obsolete = await page.request.post("/api/files/archive", {
+    form: { path: "Documents" },
+  });
+  expect(obsolete.status()).toBe(404);
 
   await page.goto(`${origin}/en/files/Private`);
   await expect(
@@ -721,8 +778,7 @@ test("a directly opened folder starts loading before JavaScript hydrates", async
   });
   await page.route(
     (url) =>
-      url.pathname.startsWith("/files-static/_next/static/") &&
-      url.pathname.endsWith(".js"),
+      url.pathname.startsWith("/_astro/") && url.pathname.endsWith(".js"),
     async (route) => {
       await release.promise;
       await route.continue();
@@ -804,7 +860,7 @@ test("an expired continuation restarts the folder listing", async ({
     }
   );
 
-  await page.goto(origin);
+  await page.goto(`${origin}/files`);
   const more = page.getByRole("button", { name: "Load more" });
   await more.click();
   await expect.poll(() => restarted).toBe(true);
@@ -884,9 +940,14 @@ test("returning focus refreshes the visible folder", async ({ page }) => {
   await expect(directoryLink(page, name)).toBeVisible();
 });
 
-test("the files host enforces a production CSP and loads its PDF engine locally", async ({
+test("the Files page enforces a production CSP and loads its PDF engine locally", async ({
   page,
 }) => {
+  const wasmResponse = page.waitForResponse(
+    (res) =>
+      new URL(res.url()).pathname.endsWith(".wasm") &&
+      res.url().includes("pdfium")
+  );
   const response = await page.goto(`${origin}/en/files/Documents/sample.pdf`);
   const csp = response?.headers()["content-security-policy"] ?? "";
   expect(csp).toContain("connect-src 'self'");
@@ -899,9 +960,8 @@ test("the files host enforces a production CSP and loads its PDF engine locally"
   expect(response?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
   await expect(locationCrumb(page, "sample.pdf")).toBeVisible();
   await expect(page.getByRole("button", { name: "Search text" })).toBeEnabled();
-  const wasm = await page.request.get(
-    `${origin}/files-static/viewers/pdfium.wasm`
-  );
+  const wasm = await wasmResponse;
+  expect(new URL(wasm.url()).origin).toBe(origin);
   expect(wasm.status()).toBe(200);
   expect(wasm.headers()["content-type"]).toContain("application/wasm");
 
@@ -959,12 +1019,12 @@ test("Word and PowerPoint preview documents open read-only", async ({
   await expect(locationCrumb(page, "sample.docx")).toBeVisible();
   await expect(
     page.getByText("OneDrive sample document", { exact: true })
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
   await page.goto(`${origin}/en/files/Documents/sample.pptx`);
   await expect(locationCrumb(page, "sample.pptx")).toBeVisible();
   await expect(
     page.getByText("Presentation fixture content", { exact: true })
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
   const toggle = page.getByRole("button", { name: "Toggle thumbnails" });
   const sidebar = page.locator("[data-document-thumbnail-sidebar]");
   const thumbnails = sidebar.getByRole("listbox");

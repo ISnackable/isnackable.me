@@ -1,0 +1,19 @@
+---
+import { resume } from "@repo/cms";
+import StandardResume from "@/components/resume/StandardResume.astro";
+import Layout from "@/layouts/Layout.astro";
+import { getReaderPage } from "@/server/reader-layout";
+
+const { locale, dictionary } = Astro.locals;
+const [profile, layout] = await Promise.all([
+  resume.get(locale),
+  getReaderPage(locale, { kind: "resume" }),
+]);
+if (!(profile?.firstName && profile.lastName)) {
+  return Astro.rewrite("/404");
+}
+---
+
+<Layout {...layout}>
+  <StandardResume copy={dictionary.web.resume} {locale} {profile} />
+</Layout>

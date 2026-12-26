@@ -1,11 +1,5 @@
-import "server-only";
 import { stegaClean } from "@sanity/client/stega";
-import { unstable_rethrow } from "next/navigation";
-import {
-  cachedSanity,
-  type FetchOptions,
-  getDynamicFetchOptions,
-} from "../live";
+import { cachedSanity, type FetchOptions } from "../live";
 import { cleanArticleModules } from "../modules/presentation";
 
 import {
@@ -13,16 +7,12 @@ import {
   blogSearchTerms,
   LATEST_POSTS_QUERY,
   POST_QUERY,
-  POST_SLUGS_QUERY,
 } from "../queries/blog";
 import type {
   BLOG_INDEX_QUERY_RESULT,
   LATEST_POSTS_QUERY_RESULT,
   POST_QUERY_RESULT,
-  POST_SLUGS_QUERY_RESULT,
 } from "../sanity.types";
-
-import { enabled } from "./enabled";
 
 export const postsPerPage = 6;
 
@@ -37,45 +27,30 @@ export const blog = {
     locale: string,
     filters: BlogFilters
   ): Promise<BLOG_INDEX_QUERY_RESULT> => {
-    const empty = { posts: [], tags: [], total: 0 };
-    if (!enabled) {
-      return empty;
-    }
-    try {
-      const start = (filters.page - 1) * postsPerPage;
-      const { data } = await cachedSanity({
-        ...(await getDynamicFetchOptions()),
-        query: BLOG_INDEX_QUERY,
-        params: {
-          locale,
-          topic: filters.tag,
-          search: blogSearchTerms(filters.q),
-          start,
-          end: start + postsPerPage,
-        },
-        tags: ["post", "author"],
-      });
-      return data ? { ...data, tags: stegaClean(data.tags) } : empty;
-    } catch (error) {
-      unstable_rethrow(error);
-      return empty;
-    }
+    const start = (filters.page - 1) * postsPerPage;
+    const { data } = await cachedSanity({
+      operation: "sanity.blog.index",
+      query: BLOG_INDEX_QUERY,
+      params: {
+        locale,
+        topic: filters.tag,
+        search: blogSearchTerms(filters.q),
+        start,
+        end: start + postsPerPage,
+      },
+    });
+    return { ...data, tags: stegaClean(data.tags) };
   },
   getPost: async (
     slug: string,
     locale: string,
     options?: FetchOptions
   ): Promise<POST_QUERY_RESULT | null> => {
-    if (!enabled) {
-      return null;
-    }
-
     const { data } = await cachedSanity({
-      ...(await getDynamicFetchOptions(options)),
+      ...options,
+      operation: "sanity.post",
       query: POST_QUERY,
       params: { slug, locale },
-      // Author and translation edits can also invalidate this post.
-      tags: [`post:${slug}`, "post", "author", "translation.metadata"],
     });
     return data
       ? {
@@ -91,46 +66,11 @@ export const blog = {
     locale: string,
     limit: number
   ): Promise<LATEST_POSTS_QUERY_RESULT> => {
-    if (!enabled) {
-      return [];
-    }
-
-    try {
-      const { data } = await cachedSanity({
-        ...(await getDynamicFetchOptions()),
-        query: LATEST_POSTS_QUERY,
-        params: { locale, limit },
-        tags: ["post", "author"],
-      });
-      return data ?? [];
-    } catch (error) {
-      unstable_rethrow(error);
-      return [];
-    }
-  },
-
-  /**
-   * Published post slugs and languages for translated metadata alternates.
-   *
-   * Published-only, tagged cache shared with metadata and sitemap reads.
-   * The Live API and signed webhook invalidate it when content changes.
-   */
-  getSlugs: async (): Promise<POST_SLUGS_QUERY_RESULT> => {
-    if (!enabled) {
-      return [];
-    }
-
-    try {
-      const { data } = await cachedSanity({
-        query: POST_SLUGS_QUERY,
-        perspective: "published",
-        stega: false,
-        tags: ["post"],
-      });
-      return data;
-    } catch (error) {
-      unstable_rethrow(error);
-      return [];
-    }
+    const { data } = await cachedSanity({
+      operation: "sanity.latest.posts",
+      query: LATEST_POSTS_QUERY,
+      params: { locale, limit },
+    });
+    return data;
   },
 };

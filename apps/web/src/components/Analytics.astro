@@ -1,0 +1,30 @@
+---
+interface Props {
+  analytics: string;
+}
+const { analytics } = Astro.props;
+---
+
+<script
+  is:inline
+  type="text/partytown"
+  async
+  src={`https://www.googletagmanager.com/gtag/js?id=${analytics}`}></script>
+<script type="text/partytown" define:vars={{ analytics }}>
+  window.dataLayer = window.dataLayer || [];
+  function gtag() {
+    window.dataLayer.push(arguments);
+  }
+  // Send cookieless measurements without adding per-reader cache variants.
+  gtag("consent", "default", {
+    analytics_storage: "denied",
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+  });
+  gtag("js", new Date());
+  gtag("config", analytics, {
+    page_location: location.origin + location.pathname,
+    page_referrer: "",
+  });
+</script>

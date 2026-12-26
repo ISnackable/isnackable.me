@@ -16,16 +16,17 @@ export async function restoreCapture(directory, captureKey, output) {
     if (manifest.captureKey !== captureKey) {
       return;
     }
-    const urls = Object.values(manifest.previews).flatMap((preview) =>
-      [preview.desktop, preview.mobile].flatMap((layout) =>
+    const urls = Object.values(manifest.previews).flatMap((preview) => [
+      ...(preview.portrait ? [preview.portrait] : []),
+      ...[preview.desktop, preview.mobile].flatMap((layout) =>
         [layout.light, layout.dark].flatMap((theme) =>
           [theme.entrance, theme.rest].flatMap((image) => [
             image.src,
             image.src2x,
           ])
         )
-      )
-    );
+      ),
+    ]);
     if (
       !urls.every(
         (url) =>

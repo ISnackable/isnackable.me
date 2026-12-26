@@ -1,9 +1,9 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { build } from "tsup";
+import { portfolioStyles } from "../fixtures/portfolio-styles";
 
 let clientBundle: string;
 let stylesheet: string;
@@ -12,16 +12,7 @@ const browserDependencies = /.*/;
 const projectUrl = /\/en\/projects\/one$/;
 
 test.beforeAll(async () => {
-  const requireWeb = createRequire(path.resolve("apps/web/package.json"));
-  const tailwindPath = requireWeb.resolve("@tailwindcss/postcss");
-  const postcss = createRequire(tailwindPath)("postcss");
-  const tailwind = requireWeb("@tailwindcss/postcss");
-  const stylePath = path.resolve("apps/web/app/(main)/[locale]/styles.css");
-  stylesheet = (
-    await postcss([tailwind()]).process(await readFile(stylePath, "utf8"), {
-      from: stylePath,
-    })
-  ).css;
+  stylesheet = await portfolioStyles();
   fixtureDirectory = await mkdtemp(
     path.join(tmpdir(), "portfolio-folder-browser-")
   );

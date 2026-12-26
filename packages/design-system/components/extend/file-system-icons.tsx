@@ -5,7 +5,6 @@ const FOLDER_GLYPH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6
 const FOLDER_GLYPH_DATA_URL = `data:image/svg+xml,${encodeURIComponent(FOLDER_GLYPH_SVG)}`
 export function FileSystemFolderGlyph({ className }: { className?: string }) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- The folder glyph is an inline SVG data URL shared with the tree sprite.
     <img
       src={FOLDER_GLYPH_DATA_URL}
       alt=""

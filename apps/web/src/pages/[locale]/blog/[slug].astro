@@ -1,0 +1,111 @@
+---
+import { contentPath } from "@repo/config/routes";
+import ArrowLeftIcon from "@lucide/astro/icons/arrow-left";
+import { blog } from "@repo/cms";
+import { getTableOfContents } from "@repo/cms/content/rich-text/headings";
+import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
+import Comments from "@/components/Comments.astro";
+import { getGiscusConfig } from "@repo/comments/config";
+import JsonLd from "@/components/JsonLd.astro";
+import { articleDiscussionTerm } from "@/lib/comments";
+import { getContentSlug } from "@/lib/routes";
+import { siteUrl } from "@/lib/site-url";
+import ArticleBody from "@/components/ArticleBody.astro";
+import ArticleMeta from "@/components/ArticleMeta.astro";
+import Sidebar from "@/components/blog/Sidebar.astro";
+import Layout from "@/layouts/Layout.astro";
+import { getReaderPage } from "@/server/reader-layout";
+
+const { locale, dictionary, draft } = Astro.locals;
+const slug = getContentSlug(Astro.request);
+if (!slug) return Astro.rewrite("/404");
+const [post, layout] = await Promise.all([
+  blog.getPost(slug, locale),
+  getReaderPage(locale, { kind: "post", slug }),
+]);
+if (!post) {
+  return Astro.rewrite("/404");
+}
+
+const { content } = dictionary.web;
+const comments = post.commentsEnabled && !draft && getGiscusConfig(process.env);
+const title = post.title ?? content.untitled;
+const author = post.authors?.at(0)?.name;
+const body = post.content ?? [];
+const readingTime = content.readTime.replace(
+  "{minutes}",
+  String(getReadingTime(body)),
+);
+const permalink = new URL(
+  contentPath(locale, "blog", post.slug ?? slug),
+  siteUrl,
+);
+---
+
+<Layout {...layout}>
+  <JsonLd
+    code={{
+      "@type": "BlogPosting",
+      "@context": "https://schema.org",
+      datePublished: post.date || undefined,
+      description: post.description ?? undefined,
+      mainEntityOfPage: { "@type": "WebPage", "@id": permalink.href },
+      headline: title,
+      image: post.image?.asset?.url ?? undefined,
+      dateModified: post.date || undefined,
+      author: author ?? undefined,
+      isAccessibleForFree: true,
+    }}
+  />
+  <main
+    class="portfolio-content mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14"
+  >
+    <div
+      class="grid min-w-0 grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_14rem]"
+    >
+      <div class="flex min-w-0 flex-col gap-8">
+        <div class="article-measure text-lg">
+          <a
+            class="inline-flex min-h-6 items-center gap-2 rounded-sm text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
+            href={`/${locale}/blog`}
+          >
+            <ArrowLeftIcon aria-hidden="true" class="size-4" />
+            {content.backToBlog}
+          </a>
+        </div>
+        <ArticleBody
+          content={body}
+          description={post.description}
+          image={post.image}
+          title={title}
+        >
+          <ArticleMeta
+            author={author}
+            date={post.date}
+            locale={locale}
+            readingTime={readingTime}
+          />
+        </ArticleBody>
+        {
+          comments && (
+            <Comments
+              config={comments}
+              copy={dictionary.web.blog.discovery}
+              locale={locale}
+              term={articleDiscussionTerm(post._id)}
+            />
+          )
+        }
+      </div>
+      <aside
+        class="sticky top-24 hidden max-h-[calc(100dvh-8rem)] self-start overflow-y-auto lg:block"
+      >
+        <Sidebar
+          copy={content}
+          tags={post.tags ?? []}
+          toc={getTableOfContents(body)}
+        />
+      </aside>
+    </div>
+  </main>
+</Layout>

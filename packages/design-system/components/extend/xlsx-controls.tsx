@@ -1,5 +1,3 @@
-"use client"
-
 import * as React from "react"
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu"
 import { Select as WorkbookSelectPrimitive } from "@base-ui/react/select"

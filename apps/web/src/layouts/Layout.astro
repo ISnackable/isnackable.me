@@ -1,0 +1,55 @@
+---
+import "../styles.css";
+import Analytics from "../components/Analytics.astro";
+import type { getReaderLayout } from "@/server/reader-layout";
+import { fonts } from "@repo/design-system/lib/fonts";
+import { getMeasurementId, getSentryDsn } from "@repo/observability/analytics";
+import type { createWebMetadata } from "@/lib/metadata";
+import Head from "../components/Head.astro";
+import SiteHead from "../components/SiteHead.astro";
+import PortfolioHeader from "../components/PortfolioHeader.astro";
+import Footer from "../components/Footer.astro";
+import DraftTools from "../components/DraftTools.astro";
+
+interface Props extends Awaited<ReturnType<typeof getReaderLayout>> {
+  meta?: Awaited<ReturnType<typeof createWebMetadata>>;
+}
+const { site, legal, meta } = Astro.props;
+const { dictionary, draft, locale } = Astro.locals;
+const telemetry = !draft && !Astro.url.searchParams.has("giscus");
+const analytics =
+  telemetry && getMeasurementId(import.meta.env.PUBLIC_GA_MEASUREMENT_ID);
+const dsn = telemetry && getSentryDsn(import.meta.env.PUBLIC_SENTRY_DSN);
+---
+
+<!doctype html>
+<html class:list={[fonts, "motion-safe:scroll-smooth"]} lang={locale}>
+  <head>
+    <SiteHead />
+    {
+      meta !== undefined ? (
+        <Head meta={meta} />
+      ) : (
+        <>
+          <title>{dictionary.web.errors.notFoundTitle}</title>
+          <meta name="robots" content="noindex" />
+        </>
+      )
+    }
+    {analytics && <Analytics analytics={analytics} />}
+    {dsn && <meta name="sentry-dsn" content={dsn} />}
+    <script>
+      import { initializeSentry } from "@repo/observability/client";
+      const meta = document.head.querySelector<HTMLMetaElement>(
+        'meta[name="sentry-dsn"]',
+      );
+      if (meta) initializeSentry(meta.content);
+    </script>
+  </head>
+  <body class="portfolio-theme">
+    <PortfolioHeader siteName={site.name} />
+    <slot />
+    <Footer locale={locale} dictionary={dictionary} site={site} legal={legal} />
+    {draft && <DraftTools />}
+  </body>
+</html>

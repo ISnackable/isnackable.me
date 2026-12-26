@@ -1,0 +1,176 @@
+---
+import type { PortfolioDictionary } from "@repo/internationalization";
+import type { Track } from "./music-player";
+import styles from "./music-player-widget.module.css";
+interface Props {
+  tracks: Track[];
+  labels: PortfolioDictionary["web"]["home"]["music"];
+}
+const { tracks, labels } = Astro.props;
+const [track] = tracks;
+const maskId = "equalizer-" + crypto.randomUUID();
+const range = Array.from({ length: 10 }, (_, index) => index);
+---
+
+<music-player
+  class:list={[styles.root, "music-player-widget", "card"]}
+  data-tracks={JSON.stringify(tracks)}
+>
+  <audio crossorigin="anonymous" preload="metadata" src={track.src}></audio>
+  <button
+    aria-label={labels.toggleZoom}
+    aria-pressed="false"
+    class="mask"
+    type="button"
+  >
+    <div class="spin">
+      <img
+        alt={`${track.title} — ${track.artist}`}
+        class="cover"
+        draggable={false}
+        height={240}
+        loading="lazy"
+        sizes="(min-width: 768px) 240px, 145px"
+        src={track.cover}
+        srcset={track.coverSrcSet}
+        width={240}
+      />
+    </div>
+    <div class="hole"><div class="hole-inner"></div></div>
+  </button>
+  <div class="info">
+    <svg aria-hidden="true" class="scales" viewBox="0 0 98 108">
+      <mask id={maskId}><rect fill="#fff" height="10" width="10"></rect></mask>
+      {
+        range.map((c) => (
+          <g data-column style={`transform:translateX(${c * 10}px)`}>
+            {range.map((r) => (
+              <g mask={`url(#${maskId})`} transform={`translate(0 ${r * 10})`}>
+                <circle cx="5" cy="5" r="5" />
+              </g>
+            ))}
+          </g>
+        ))
+      }
+    </svg>
+    <div class="track-info" aria-live="polite">
+      <div class="ti-layer">
+        <p class="artist">{track.artist}</p><h2 class="track">{track.title}</h2>
+      </div>
+    </div>
+    <div
+      aria-label={labels.seek}
+      aria-valuemax="100"
+      aria-valuemin="0"
+      aria-valuenow="0"
+      class="bar"
+      role="slider"
+      tabindex="0"
+    >
+      <div class="bar-fill" style="width:0"></div>
+    </div>
+    <div class="time">
+      <span class="current">0:00</span><span class="sep">/</span><span
+        class="total">0:00</span
+      >
+    </div>
+    <div class="controls">
+      <button
+        aria-label={labels.shuffle}
+        aria-pressed="false"
+        class="ctrl ctrl-toggle"
+        data-action="shuffle"
+        type="button"
+      >
+        <svg
+          fill="none"
+          height="14"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="14"
+        >
+          <title>{labels.shuffle}</title>
+          <path d="M16 3h5v5"></path>
+          <path d="M21 3l-7 7"></path>
+          <path d="M3 21l7-7"></path>
+          <path d="M16 21h5v-5"></path>
+          <path d="M21 21l-7-7"></path>
+          <path d="M3 3l7 7"></path>
+        </svg>
+      </button>
+      <button
+        aria-label={labels.previous}
+        class="ctrl"
+        data-action="prev"
+        type="button"
+      >
+        <svg fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <title>{labels.previous}</title>
+          <path d="M19 5L8 12l11 7zM5 5h2v14H5z"></path>
+        </svg>
+      </button>
+      <button
+        aria-label={labels.play}
+        data-play={labels.play}
+        data-pause={labels.pause}
+        class="ctrl ctrl-play"
+        data-action="toggle"
+        type="button"
+      >
+        <span class="contents" data-pause-icon hidden>
+          <svg fill="currentColor" height="14" viewBox="0 0 24 24" width="14">
+            <title>{labels.pause}</title>
+            <path d="M6 5h3v14H6zM15 5h3v14H15z"></path>
+          </svg>
+        </span><span class="contents" data-play-icon>
+          <svg fill="currentColor" height="14" viewBox="0 0 24 24" width="14">
+            <title>{labels.play}</title>
+            <path d="M7 5v14l11-7z"></path>
+          </svg>
+        </span>
+      </button>
+      <button
+        aria-label={labels.next}
+        class="ctrl"
+        data-action="next"
+        type="button"
+      >
+        <svg fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <title>{labels.next}</title>
+          <path d="M5 5l11 7L5 19zM17 5h2v14h-2z"></path>
+        </svg>
+      </button>
+      <button
+        aria-label={labels.loop}
+        aria-pressed="false"
+        class="ctrl ctrl-toggle ctrl-loop"
+        data-action="loop"
+        type="button"
+      >
+        <svg
+          fill="none"
+          height="14"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="14"
+        >
+          <title>{labels.loop}</title>
+          <path d="M4 12V8a2 2 0 0 1 2-2h12"></path>
+          <path d="M16 3l4 3l-4 3"></path>
+          <path d="M20 12v4a2 2 0 0 1-2 2H6"></path>
+          <path d="M8 21l-4-3l4-3"></path>
+        </svg>
+        <span class="loop-one">1</span>
+      </button>
+    </div>
+  </div>
+</music-player>
+<script>
+  import "./music-player";
+</script>

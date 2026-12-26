@@ -1,3 +1,4 @@
+import { contentPath } from "@repo/config/routes";
 import {
   defineDocuments,
   defineLocations,
@@ -42,7 +43,7 @@ export const resolve: PresentationPluginOptions["resolve"] = {
           locations: [
             {
               title: doc.title || "Untitled",
-              href: `/${locale}/blog/${doc.slug}`,
+              href: contentPath(locale, "blog", doc.slug),
             },
             { title: "Blog index", href: `/${locale}/blog` },
           ],
@@ -63,7 +64,11 @@ export const resolve: PresentationPluginOptions["resolve"] = {
           locations: [
             {
               title: doc.title || "Untitled",
-              href: `/${doc.language || defaultLocaleId}/legal/${doc.slug}`,
+              href: contentPath(
+                doc.language || defaultLocaleId,
+                "legal",
+                doc.slug
+              ),
             },
           ],
         };
@@ -84,7 +89,7 @@ export const resolve: PresentationPluginOptions["resolve"] = {
           locations: [
             {
               title: doc.title || "Untitled",
-              href: `/${locale}/projects/${doc.slug}`,
+              href: contentPath(locale, "projects", doc.slug),
             },
             { title: "Projects index", href: `/${locale}/projects` },
           ],

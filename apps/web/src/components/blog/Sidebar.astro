@@ -1,0 +1,45 @@
+---
+import type { TocItem } from "@repo/cms/content/rich-text/headings";
+import { capitalize } from "@repo/design-system/utils/capitalize";
+import type { PortfolioDictionary } from "@repo/internationalization";
+
+interface Props {
+  readonly copy: PortfolioDictionary["web"]["content"];
+  readonly tags?: string[];
+  readonly toc: TocItem[];
+}
+
+const { tags, toc, copy } = Astro.props;
+---
+
+<div class="flex flex-col gap-8 border-border border-l pl-6">
+  {
+    toc.length ? (
+      <div class="flex flex-col gap-3">
+        <p class="font-medium text-foreground text-sm">{copy.onThisPage}</p>
+
+        <nav aria-label={copy.onThisPage} class="flex flex-col gap-1">
+          {toc.map((item) => (
+            <a
+              class="rounded-sm py-1 text-muted-foreground text-sm leading-6 underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+              href={`#${item.url}`}
+              style={{ "padding-left": `${(item.depth - 1) * 12}px` }}
+            >
+              {item.title}
+            </a>
+          ))}
+        </nav>
+      </div>
+    ) : null
+  }
+  {
+    tags && tags.length > 0 ? (
+      <div class="grid gap-2">
+        <p class="text-muted-foreground text-sm">{copy.tags}</p>
+        <p class="rounded-sm text-foreground text-sm">
+          {tags.map(capitalize).join(", ")}
+        </p>
+      </div>
+    ) : null
+  }
+</div>

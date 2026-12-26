@@ -1,6 +1,0 @@
-{
-  "type": "commonjs",
-  "devDependencies": {
-    "@turbo/gen": "^2.11.13"
-  }
-}

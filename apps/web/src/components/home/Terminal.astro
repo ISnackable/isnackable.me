@@ -1,0 +1,70 @@
+---
+import layout from "./hero-layout.module.css";
+import { cn } from "@repo/design-system/lib/utils";
+interface Props {
+  interests: string;
+  user: string;
+}
+const { interests, user } = Astro.props;
+---
+
+<div
+  data-terminal
+  class={cn(
+    "border-border bg-background z-0 h-full max-h-100 w-full max-w-lg rounded-xl border backdrop-blur",
+    layout.terminalPanel,
+  )}
+>
+  <div class="border-border flex gap-x-2 border-b p-4">
+    <span class="size-2 rounded-full bg-red-500"></span><span
+      class="size-2 rounded-full bg-yellow-500"></span><span
+      class="size-2 rounded-full bg-green-500"></span>
+  </div>
+  <pre
+    class="p-4"><code class="grid gap-y-1 overflow-auto text-sm font-normal tracking-tight"><span>$ whoami</span><span class="text-primary">{user}</span><span>$ ls interests</span><span class="text-muted-foreground">{interests}</span></code></pre>
+</div>
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .running code span {
+      animation: show 0.2s both 0.8s;
+    }
+    .running code span:nth-child(odd) {
+      width: max-content;
+      animation: typing 0.7s steps(8) both;
+    }
+    .running code span:nth-child(3) {
+      animation-delay: 1.6s;
+      animation-timing-function: steps(14);
+    }
+    .running code span:last-child {
+      animation-delay: 2.4s;
+    }
+  }
+  @keyframes typing {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes show {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+</style>
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries)
+      if (entry.isIntersecting) {
+        entry.target.classList.add("running");
+        observer.unobserve(entry.target);
+      }
+  });
+  for (const panel of document.querySelectorAll("[data-terminal]"))
+    observer.observe(panel);
+</script>

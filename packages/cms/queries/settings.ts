@@ -1,4 +1,4 @@
-import { defineQuery } from "next-sanity";
+import { defineQuery } from "groq";
 import { imageFragment } from "./fragments";
 
 export const SETTINGS_QUERY = defineQuery(`

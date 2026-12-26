@@ -1,0 +1,139 @@
+---
+/*
+Adapted from EasyUI Not Found (https://easyui.site/components/not-found).
+
+MIT License
+
+Copyright (c) 2026 Suraj Maurya
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+import { buttonVariants } from "@repo/design-system/components/ui/button";
+
+interface Props {
+  errorCode?: "404" | "500";
+  title: string;
+  description: string;
+  actionLabel: string;
+  homeHref: string;
+  secondaryActionLabel?: string;
+  secondaryHref?: string;
+  fullscreen?: boolean;
+}
+const {
+  errorCode = "404",
+  title,
+  description,
+  actionLabel,
+  homeHref,
+  secondaryActionLabel,
+  secondaryHref,
+  fullscreen,
+} = Astro.props;
+const folder =
+  "M12 0H64Q72 0 78 6L90 20Q94 26 102 26H276Q288 26 288 38V130Q288 142 276 142H12Q0 142 0 130V12Q0 0 12 0Z";
+---
+
+<main
+  class:list={[
+    "mx-auto flex w-full max-w-xl flex-col items-center justify-center gap-4 px-6 py-12 text-center text-foreground",
+    fullscreen ? "min-h-svh" : "min-h-[65svh]",
+  ]}
+>
+  <div
+    aria-hidden="true"
+    class="relative isolate mx-auto grid aspect-[18/11] w-full max-w-88 place-items-center"
+    data-slot="error-illustration"
+  >
+    <svg
+      class="pointer-events-none absolute inset-0 -z-10 size-full"
+      viewBox="0 0 360 220"
+      stroke-width="1.5"
+    >
+      <path
+        class="fill-card stroke-border"
+        d={folder}
+        transform="translate(36 41) rotate(-8 144 71)"></path>
+      <path
+        class="fill-secondary stroke-border"
+        d={folder}
+        transform="translate(36 48) rotate(6 144 71)"></path>
+    </svg>
+    <div
+      class="flex w-max font-mono font-semibold text-[clamp(4rem,17vw,8rem)] text-primary leading-none tracking-[-0.08em]"
+      data-digits
+    >
+      {
+        Array.from(errorCode, (glyph) => (
+          <span class="motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-[cubic-bezier(.2,1.35,.4,1)] motion-reduce:translate-none!">
+            {glyph}
+          </span>
+        ))
+      }
+    </div>
+  </div>
+  <p class="sr-only">{errorCode}</p>
+  <h1
+    class="font-semibold text-3xl tracking-tight outline-none sm:text-4xl"
+    id="error-title"
+    tabindex="-1"
+  >
+    {title}
+  </h1>
+  <p class="max-w-sm text-pretty text-muted-foreground leading-relaxed">
+    {description}
+  </p>
+  <div class="mt-2 flex flex-wrap justify-center gap-3">
+    <a class={buttonVariants({ size: "lg" })} href={homeHref}>{actionLabel}</a>
+    {
+      secondaryActionLabel && secondaryHref && (
+        <a
+          class={buttonVariants({ size: "lg", variant: "outline" })}
+          href={secondaryHref}
+        >
+          {secondaryActionLabel}
+        </a>
+      )
+    }
+  </div>
+</main>
+<script>
+  document.getElementById("error-title")?.focus({ preventScroll: true });
+  const digits = document.querySelector<HTMLElement>("[data-digits]")!;
+  const illustration = digits.parentElement!;
+  const glyphs = digits.querySelectorAll("span");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  illustration.onpointermove = (event) => {
+    if (reduced.matches || event.pointerType !== "mouse") return;
+    const box = digits.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    const y = (event.clientY - box.top) / box.height;
+    glyphs.forEach((glyph, i) => {
+      const distance = i + 0.5 - x * glyphs.length;
+      const lift = Math.max(
+        0,
+        1 - Math.hypot(distance, (y - 0.5) * 1.5) / 1.25,
+      );
+      glyph.style.translate = `${distance * lift * 16}px ${-lift * 14}px`;
+    });
+  };
+  illustration.onpointerleave = () => {
+    for (const glyph of glyphs) glyph.style.translate = "";
+  };
+</script>

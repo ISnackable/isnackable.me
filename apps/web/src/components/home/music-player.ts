@@ -1,0 +1,361 @@
+import { createVisualizer } from "./music-visualizer";
+export interface Track {
+  artist: string;
+  cover: string;
+  coverSrcSet?: string;
+  src: string;
+  title: string;
+}
+type LoopMode = "off" | "all" | "one";
+
+const noop = () => undefined;
+function shuffleOrder(pinFirst: number, count: number): number[] {
+  const rest = Array.from({ length: count }, (_, i) => i).filter(
+    (x) => x !== pinFirst
+  );
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return [pinFirst, ...rest];
+}
+
+function fmt(s: number): string {
+  if (!Number.isFinite(s)) {
+    return "0:00";
+  }
+  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+}
+
+function transitionSound(ctx: AudioContext, bassEnergy: number) {
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const startFreq = 440 + bassEnergy * 440;
+  const endFreq = startFreq * (2 / 3);
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(startFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.09);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.06, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.18);
+}
+
+function playerElement<T extends HTMLElement = HTMLElement>(
+  root: HTMLElement,
+  selector: string
+): T {
+  const child = root.querySelector<T>(selector);
+  if (!child) {
+    throw new Error(`Missing music player element ${selector}`);
+  }
+  return child;
+}
+
+function mountPlayer(container: HTMLElement, tracks: Track[]) {
+  const audio = playerElement<HTMLAudioElement>(container, "audio");
+  const get = (selector: string) => playerElement(container, selector);
+  const artwork = get(".mask");
+  const toggle = get('[data-action="toggle"]');
+  const shuffle = get('[data-action="shuffle"]');
+  const loop = get('[data-action="loop"]');
+  const bar = get(".bar");
+  const fill = get(".bar-fill");
+  const current = get(".current");
+  const total = get(".total");
+  const visual = createVisualizer(container);
+  let context: AudioContext | undefined;
+  let analyser: AnalyserNode | undefined;
+  let index = 0;
+  let mode: LoopMode = "off";
+  let shuffled = false;
+  let order = tracks.map((_, i) => i);
+
+  function setPlayback(playing: boolean) {
+    if (playing) {
+      try {
+        if (!context) {
+          context = new AudioContext();
+          analyser = context.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.8;
+          context.createMediaElementSource(audio).connect(analyser);
+          analyser.connect(context.destination);
+        }
+        context.resume().catch(noop);
+      } catch {
+        // Audio playback still works when analysis is unavailable.
+        analyser = undefined;
+      }
+    }
+    visual.play(playing, analyser);
+    container.classList.toggle("is-playing", playing);
+    toggle.ariaLabel =
+      (playing ? toggle.dataset.pause : toggle.dataset.play) ?? null;
+    get("[data-pause-icon]").hidden = !playing;
+    get("[data-play-icon]").hidden = playing;
+  }
+  function progress() {
+    const percent = audio.duration
+      ? Math.min(100, (audio.currentTime / audio.duration) * 100)
+      : 0;
+    const elapsed = fmt(audio.currentTime);
+    const duration = fmt(audio.duration);
+    bar.ariaValueNow = String(Math.round(percent));
+    fill.style.width = `${percent}%`;
+    if (current.textContent !== elapsed || total.textContent !== duration) {
+      current.textContent = elapsed;
+      total.textContent = duration;
+      bar.ariaValueText = `${elapsed} / ${duration}`;
+    }
+  }
+  function seek(time: number) {
+    if (!Number.isFinite(time)) {
+      return;
+    }
+    audio.currentTime = Math.max(0, Math.min(audio.duration || 0, time));
+    progress();
+  }
+  function showTrack(track: Track, direction: number) {
+    const image = playerElement<HTMLImageElement>(
+      container,
+      ".cover:last-child"
+    );
+    const old = get(".ti-layer:last-child");
+    const incoming = image.cloneNode() as HTMLImageElement;
+    incoming.className = "cover cover-enter";
+    incoming.alt = `${track.title} — ${track.artist}`;
+    if (track.coverSrcSet) {
+      incoming.srcset = track.coverSrcSet;
+    } else {
+      incoming.removeAttribute("srcset");
+    }
+    incoming.src = track.cover;
+    image.className = "cover cover-exit";
+    image.alt = "";
+    image.after(incoming);
+    const layer = old.cloneNode(true) as HTMLElement;
+    playerElement(layer, ".artist").textContent = track.artist;
+    playerElement(layer, ".track").textContent = track.title;
+    layer.style.setProperty("--dx", `${direction * 14}px`);
+    old.style.setProperty("--dx", `${direction * -14}px`);
+    old.classList.add("ti-abs");
+    old.ariaHidden = "true";
+    for (const element of old.children) {
+      element.classList.remove("ti-enter");
+      element.classList.add("ti-exit");
+    }
+    for (const element of layer.children) {
+      element.classList.add("ti-enter");
+    }
+    old.after(layer);
+    setTimeout(() => {
+      image.remove();
+      old.remove();
+    }, 760);
+    visual.spin(direction);
+  }
+  function change(direction: number, autoplay = !audio.paused) {
+    if (direction < 0 && audio.currentTime > 3) {
+      seek(0);
+      return;
+    }
+    const next = order.indexOf(index) + direction;
+    if ((next >= order.length || next < 0) && mode !== "all") {
+      if (direction > 0) {
+        audio.pause();
+      }
+      seek(0);
+      return;
+    }
+    index = order[(next + order.length) % order.length];
+    const track = tracks[index];
+    if (context && analyser && typeof context.createOscillator === "function") {
+      const bins = new Uint8Array(4);
+      analyser.getByteFrequencyData(bins);
+      transitionSound(context, bins.reduce((a, b) => a + b, 0) / (4 * 255));
+    }
+    showTrack(track, direction);
+    audio.src = track.src;
+    progress();
+    if (autoplay) {
+      audio.play().catch(noop);
+    }
+  }
+  audio.onplay = () => setPlayback(true);
+  audio.onpause = () => setPlayback(false);
+  audio.onerror = () => setPlayback(false);
+  audio.onloadedmetadata = progress;
+  audio.ontimeupdate = progress;
+  // A preloaded track can have metadata before the custom element upgrades.
+  progress();
+  audio.onended = () => {
+    if (mode === "one") {
+      seek(0);
+      audio.play().catch(noop);
+    } else {
+      change(1, true);
+    }
+  };
+  get('[data-action="next"]').onclick = () => change(1);
+  get('[data-action="prev"]').onclick = () => change(-1);
+  toggle.onclick = () =>
+    audio.paused ? audio.play().catch(noop) : audio.pause();
+  shuffle.onclick = () => {
+    shuffled = !shuffled;
+    shuffle.classList.toggle("is-active", shuffled);
+    shuffle.ariaPressed = String(shuffled);
+    order = shuffled
+      ? shuffleOrder(index, tracks.length)
+      : tracks.map((_, i) => i);
+  };
+  loop.onclick = () => {
+    mode = mode === "off" ? "all" : mode === "all" ? "one" : "off";
+    loop.classList.toggle("is-active", mode !== "off");
+    loop.classList.toggle("mode-one", mode === "one");
+    loop.ariaPressed = String(mode !== "off");
+  };
+  function zoom(active: boolean) {
+    artwork.ariaPressed = String(active);
+    artwork.classList.toggle("is-zoomed", active);
+    container.classList.toggle("is-zoomed", active);
+    visual.zoom(active);
+  }
+  function collapse(event: Event) {
+    if (
+      artwork.ariaPressed === "true" &&
+      !artwork.contains(event.target as Node)
+    ) {
+      zoom(false);
+    }
+  }
+  artwork.onclick = () => zoom(artwork.ariaPressed !== "true");
+  document.addEventListener("click", collapse);
+  artwork.onkeydown = (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+    switch (event.key.toLowerCase()) {
+      case "escape":
+        zoom(false);
+        break;
+      case "s":
+        shuffle.click();
+        break;
+      case "l":
+        loop.click();
+        break;
+      case "arrowright":
+        seek(audio.currentTime + 5);
+        break;
+      case "arrowleft":
+        seek(audio.currentTime - 5);
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+  };
+  bar.onclick = (event) => {
+    const rect = bar.getBoundingClientRect();
+    if (rect.width) {
+      seek(((event.clientX - rect.left) / rect.width) * (audio.duration || 0));
+    }
+  };
+  bar.onkeydown = (event) => {
+    const step = (audio.duration || 0) / 20;
+    switch (event.key) {
+      case "ArrowUp":
+      case "ArrowRight":
+        seek(audio.currentTime + step);
+        break;
+      case "ArrowDown":
+      case "ArrowLeft":
+        seek(audio.currentTime - step);
+        break;
+      case "Home":
+        seek(0);
+        break;
+      case "End":
+        seek(audio.duration || 0);
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+  };
+  const visibility = () => {
+    visual.visibility();
+    if (document.hidden || container.hidden) {
+      context?.suspend().catch(noop);
+    } else if (!audio.paused) {
+      context?.resume().catch(noop);
+    }
+  };
+  document.addEventListener("visibilitychange", visibility);
+  return {
+    visibility,
+    dispose() {
+      document.removeEventListener("click", collapse);
+      document.removeEventListener("visibilitychange", visibility);
+      audio.pause();
+      context?.close().catch(noop);
+      visual.dispose();
+    },
+  };
+}
+
+class MusicPlayer extends HTMLElement {
+  static observedAttributes = ["hidden", "data-tracks"];
+  private player?: ReturnType<typeof mountPlayer>;
+  connectedCallback() {
+    if (this.dataset.tracks) {
+      this.player = mountPlayer(this, JSON.parse(this.dataset.tracks));
+    }
+  }
+  disconnectedCallback() {
+    this.player?.dispose();
+    this.player = undefined;
+  }
+  attributeChangedCallback(
+    name: string,
+    previous: string | null,
+    value: string | null
+  ) {
+    if (!this.player || previous === value) {
+      return;
+    }
+    if (name === "hidden") {
+      this.player.visibility();
+      return;
+    }
+    const tracks: Track[] = JSON.parse(value ?? "[]");
+    if (!tracks.length) {
+      this.remove();
+      return;
+    }
+    this.disconnectedCallback();
+    const [first] = tracks;
+    // A media element can only be connected to one Web Audio source.
+    const oldAudio = playerElement<HTMLAudioElement>(this, "audio");
+    const audio = oldAudio.cloneNode() as HTMLAudioElement;
+    audio.src = first.src;
+    oldAudio.replaceWith(audio);
+    const image = playerElement<HTMLImageElement>(this, ".cover:last-child");
+    image.src = first.cover;
+    image.alt = `${first.title} — ${first.artist}`;
+    if (first.coverSrcSet) {
+      image.srcset = first.coverSrcSet;
+    } else {
+      image.removeAttribute("srcset");
+    }
+    const layer = playerElement(this, ".ti-layer:last-child");
+    playerElement(layer, ".track").textContent = first.title;
+    playerElement(layer, ".artist").textContent = first.artist;
+    this.connectedCallback();
+  }
+}
+customElements.define("music-player", MusicPlayer);

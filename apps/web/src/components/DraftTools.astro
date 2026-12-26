@@ -1,0 +1,17 @@
+---
+import { VisualEditing } from "@sanity/astro/visual-editing";
+---
+
+<VisualEditing enabled />
+<a
+  id="exit-preview"
+  class="fixed right-4 bottom-4 z-50 rounded-full bg-red-500 px-4 py-2 font-semibold text-sm text-white shadow-lg hover:bg-red-600"
+  href="/api/draft-mode/disable"
+>
+  Disable Draft Mode
+</a>
+<script is:inline>
+  if (window.self !== window.top) {
+    document.getElementById("exit-preview").hidden = true;
+  }
+</script>

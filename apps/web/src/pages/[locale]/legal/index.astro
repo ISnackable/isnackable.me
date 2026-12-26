@@ -1,0 +1,12 @@
+---
+import { getLegalLinks } from "@repo/cms/data/navigation";
+import { contentPath } from "@repo/config/routes";
+
+const { language, pages } = await getLegalLinks(Astro.locals.locale);
+const [page] = pages;
+if (page) {
+  return Astro.redirect(contentPath(language, "legal", page.slug));
+}
+
+return Astro.rewrite("/404");
+---

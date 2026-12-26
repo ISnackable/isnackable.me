@@ -4,17 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "clean": "git clean -xdf .cache .turbo dist node_modules",
-    "typecheck": "tsc --noEmit --emitDeclarationOnly false"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@arcjet/next": "1.16.0",
-    "@nosecone/next": "1.16.0",
-    "@t3-oss/env-nextjs": "^0.13.11",
-    "zod": "^4.6.7"
+    "arcjet": "1.16.0",
+    "nosecone": "1.16.0"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
+    "@types/node": "^26.6.6",
     "typescript": "^7.0.2"
   }
 }

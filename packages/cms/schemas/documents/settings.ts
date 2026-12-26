@@ -67,14 +67,6 @@ export const settings = defineType({
       validation: (rule) => rule.uri({ scheme: ["https"] }),
     }),
     defineField({
-      name: "publisher",
-      title: "Copyright holder",
-      type: "string",
-      group: "identity",
-      description:
-        "Shown in the footer. Search metadata uses Site title when empty.",
-    }),
-    defineField({
       name: "twitterHandle",
       title: "X / Twitter handle",
       type: "string",

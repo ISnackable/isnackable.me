@@ -1,0 +1,63 @@
+name: Portfolio checks
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+  schedule:
+    - cron: "37 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PUBLIC_SANITY_DATASET: production
+      PUBLIC_SANITY_PROJECT_ID: ${{ vars.PUBLIC_SANITY_PROJECT_ID }}
+      ASTRO_TELEMETRY_DISABLED: "1"
+      SANITY_CLI_NO_TELEMETRY: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - name: Check public Sanity configuration
+        run: |
+          if [ -z "$PUBLIC_SANITY_PROJECT_ID" ]; then
+            echo "::error::Set the PUBLIC_SANITY_PROJECT_ID repository variable."
+            exit 1
+          fi
+      # The repository's Actions allowlist requires these exact major tags.
+      - uses: actions/checkout@v3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v3
+        with:
+          node-version: 24
+      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm security:check
+      - run: pnpm check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Verify generated Sanity types
+        run: |
+          pnpm --filter @repo/cms typegen
+          git diff --exit-code -- packages/cms/sanity.types.ts
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm build:browser
+      - run: pnpm --filter web exec wrangler deploy --dry-run
+      - name: Exercise the built Worker
+        run: pnpm test:browser
+      - name: Exercise configured Giscus without contacting GitHub
+        env:
+          GISCUS_REPO: owner/public.site
+          GISCUS_REPO_ID: repo-id
+          GISCUS_CATEGORY: Comments
+          GISCUS_CATEGORY_ID: category-id
+        run: pnpm test:browser tests/browser/comments.spec.ts

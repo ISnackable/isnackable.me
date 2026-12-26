@@ -1,0 +1,114 @@
+---
+import { contentPath } from "@repo/config/routes";
+import type { ProjectMeta } from "@repo/cms";
+import { badgeVariants } from "@repo/design-system/components/ui/badge";
+
+import { cn } from "@repo/design-system/lib/utils";
+import type { PortfolioDictionary } from "@repo/internationalization";
+import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
+import ContentImage from "../ContentImage.astro";
+import ContentTags from "../ContentTags.astro";
+
+interface Props {
+  copy: PortfolioDictionary["web"]["content"];
+  featured?: boolean;
+  headingLevel?: 2 | 3;
+  locale: string;
+  project: ProjectMeta;
+}
+
+const {
+  copy,
+  featured = false,
+  headingLevel = 3,
+  locale,
+  project,
+} = Astro.props;
+
+const Heading = headingLevel === 2 ? "h2" : "h3";
+---
+
+<a
+  class="content-link project-link group"
+  data-astro-prefetch="hover"
+  href={contentPath(locale, "projects", project.slug)}
+>
+  <article
+    data-slot="card"
+    class={cn(
+      "flex flex-col overflow-hidden rounded-xl bg-card text-sm text-card-foreground shadow-xs ring-1 ring-foreground/10 h-full gap-0 p-0",
+      featured && "project-showcase md:grid",
+    )}
+  >
+    <div
+      class={cn("project-media", featured && "md:col-start-2 md:row-start-1")}
+    >
+      <ContentImage
+        image={project.coverImage}
+        sizes="(min-width: 1152px) 530px, (min-width: 768px) 50vw, 100vw"
+      />
+    </div>
+    <div class="project-copy">
+      <div class="grid auto-rows-min items-start gap-4">
+        {
+          project.featured || project.organization ? (
+            <div class="flex flex-wrap items-center gap-2">
+              {project.featured ? (
+                <span class={badgeVariants({ variant: "secondary" })}>
+                  {copy.featured}
+                </span>
+              ) : null}
+              {project.organization ? (
+                <span class="text-muted-foreground text-sm">
+                  {project.organization}
+                </span>
+              ) : null}
+            </div>
+          ) : null
+        }
+        <div class="text-base leading-normal font-medium">
+          <Heading
+            class={cn(
+              "text-balance font-medium text-2xl leading-tight tracking-tight",
+              featured && "lg:text-3xl",
+            )}
+          >
+            {project.title ?? copy.untitled}
+          </Heading>
+        </div>
+        {
+          project.summary ? (
+            <div class="text-muted-foreground text-sm">
+              <p class="max-w-lg text-base leading-7">{project.summary}</p>
+            </div>
+          ) : null
+        }
+      </div>
+      {
+        project.technologies?.length ? (
+          <div class="p-0">
+            <ContentTags
+              limit={5}
+              values={project.technologies}
+              variant="outline"
+            />
+          </div>
+        ) : null
+      }
+      <div
+        class="mt-auto flex items-center justify-between gap-3 border-t pt-5"
+      >
+        <span class="text-muted-foreground">
+          {project.role ?? copy.projectDetails}
+        </span>
+        <span class="inline-flex items-center gap-2 font-medium text-primary">
+          {copy.exploreProject}
+          <ArrowUpRightIcon
+            aria-hidden="true"
+            class="project-link-arrow size-4"
+          />
+        </span>
+      </div>
+    </div>
+  </article>
+</a>

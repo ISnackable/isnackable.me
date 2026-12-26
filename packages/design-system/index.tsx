@@ -1,19 +1,11 @@
-import type { DefaultTheme, ThemeProviderProps } from "@wrksz/themes/next";
+import type { ReactNode } from "react";
 import { Toaster } from "./components/ui/toast";
 import { TooltipProvider } from "./components/ui/tooltip";
-import { ThemeProvider } from "./providers/theme";
 
-export function DesignSystemProvider<Themes extends string = DefaultTheme>({
-  children,
-  ...properties
-}: ThemeProviderProps<Themes>) {
+export function DesignSystemProvider({ children }: { children: ReactNode }) {
   return (
-    <ThemeProvider<Themes> {...properties}>
-      <Toaster>
-        <TooltipProvider>{children}</TooltipProvider>
-      </Toaster>
-    </ThemeProvider>
+    <Toaster>
+      <TooltipProvider>{children}</TooltipProvider>
+    </Toaster>
   );
 }
-
-export { useTheme } from "./client";

@@ -1,6 +1,6 @@
 import { getPageInitialValue } from "@repo/cms/content/pages";
 import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
-import { RESUME_LANGUAGES_QUERY } from "@repo/cms/queries";
+import { RESUME_LANGUAGES_QUERY } from "@repo/cms/queries/resume";
 import {
   i18nLocales,
   localizedSchemaTypes,
@@ -9,7 +9,6 @@ import {
   getNewDocumentOptions,
   localizedTemplates,
 } from "@repo/cms/studio/templates";
-import languine from "@repo/internationalization/languine.json";
 import {
   defaultLocale,
   locales,
@@ -65,12 +64,9 @@ for (const locale of locales) {
   });
 }
 
-test("routing, Studio, and the dictionary translation tool share the same languages", () => {
+test("routing, Studio and the UI dictionaries share the same languages", () => {
   expect(i18nLocales.map((locale) => locale.id)).toEqual(locales);
-  expect(languine.locale.source).toBe(defaultLocale);
-  expect(languine.locale.targets).toEqual(
-    locales.filter((locale) => locale !== defaultLocale)
-  );
+  expect(Object.keys(dictionaries)).toEqual(locales);
 });
 
 test("Studio exposes English content templates and includes pages in the translation plugin", () => {

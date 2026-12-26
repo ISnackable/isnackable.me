@@ -17,11 +17,10 @@ export const urlFor = (
   source: Parameters<ReturnType<typeof createImageUrlBuilder>["image"]>[0]
 ) => {
   if (!builder) {
-    const { NEXT_PUBLIC_SANITY_PROJECT_ID, NEXT_PUBLIC_SANITY_DATASET } =
-      keys();
+    const { PUBLIC_SANITY_PROJECT_ID, PUBLIC_SANITY_DATASET } = keys();
     builder = createImageUrlBuilder({
-      projectId: NEXT_PUBLIC_SANITY_PROJECT_ID,
-      dataset: NEXT_PUBLIC_SANITY_DATASET,
+      projectId: PUBLIC_SANITY_PROJECT_ID,
+      dataset: PUBLIC_SANITY_DATASET,
     });
   }
   return builder.image(source);

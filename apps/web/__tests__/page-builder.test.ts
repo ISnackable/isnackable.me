@@ -3,8 +3,8 @@ import {
   getPageInitialValue,
   pageRoutes,
 } from "@repo/cms/content/pages";
-import { PAGE_QUERY } from "@repo/cms/queries";
-import { PAGE_IDENTITY_CONFLICT_QUERY } from "@repo/cms/schemas/utils/page";
+import { PAGE_QUERY } from "@repo/cms/queries/pages";
+import { LOCALIZED_IDENTITY_CONFLICT_QUERY } from "@repo/cms/schemas/utils/identity";
 import {
   getNewDocumentOptions,
   pageTemplates,
@@ -310,6 +310,7 @@ test("page queries accept imported and plugin-generated IDs without crossing rou
 
 test("page identity validation excludes its own draft and published copy while detecting duplicate translations", async () => {
   const params = {
+    type: "page",
     published: "page-home-en",
     draft: "drafts.page-home-en",
     route: "home",
@@ -326,7 +327,7 @@ test("page identity validation excludes its own draft and published copy while d
     },
     { _id: "translated", _type: "page", route: "home", language: "ja" },
   ];
-  const query = parse(PAGE_IDENTITY_CONFLICT_QUERY, { params });
+  const query = parse(LOCALIZED_IDENTITY_CONFLICT_QUERY, { params });
   expect(await (await evaluate(query, { dataset, params })).get()).toBe(0);
   dataset.push({
     _id: "accidental-copy",

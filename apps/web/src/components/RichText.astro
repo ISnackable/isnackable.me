@@ -1,0 +1,44 @@
+---
+import { PortableText } from "@portabletext/astro";
+import type {
+  SomePortableTextComponents,
+  TypedObject,
+} from "@portabletext/astro/types";
+import { mergeComponents } from "@portabletext/astro";
+import { getHeadingAnchors } from "@repo/cms/content/rich-text/headings";
+import { visualModuleTypes } from "@repo/cms/modules/types";
+import VisualModule from "./content/VisualModule.astro";
+import Heading from "./content/Heading.astro";
+import Link from "./content/Link.astro";
+import ImageBlock from "./content/ImageBlock.astro";
+import CodeBlock from "./content/CodeBlock.astro";
+interface Props {
+  value: TypedObject[];
+  idPrefix?: string;
+  components?: SomePortableTextComponents;
+}
+const { value, idPrefix, components } = Astro.props;
+const anchors = new Map(
+  getHeadingAnchors(value, idPrefix).map((anchor) => [anchor.key, anchor]),
+);
+// Portable Text annotates and nests the input blocks. Keep the request cache immutable.
+const blocks = structuredClone(value).map((node) =>
+  anchors.has(node._key) ? { ...node, anchor: anchors.get(node._key) } : node,
+);
+const renderers = mergeComponents(
+  {
+    block: { h2: Heading, h3: Heading, h4: Heading },
+    mark: { link: Link },
+    type: {
+      image: ImageBlock,
+      code: CodeBlock,
+      ...Object.fromEntries(
+        visualModuleTypes.map((type) => [type, VisualModule]),
+      ),
+    },
+  },
+  components ?? {},
+);
+---
+
+<PortableText value={blocks} components={renderers} />

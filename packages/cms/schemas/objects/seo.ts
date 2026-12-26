@@ -41,6 +41,8 @@ export const seo = defineType({
       name: "image",
       title: "Image",
       fieldset: "sharing",
+      hidden: ({ document }) =>
+        document?._type === "post" || document?._type === "project",
       description:
         "1200×630 recommended. Leave empty to generate a card for this page. The homepage can also use the image from Site Settings.",
       type: "image",

@@ -1,97 +1,127 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { getMeasurementId, getSentryDsn } from "@repo/observability/analytics";
+import { browserError } from "@repo/observability/options";
+import { beforeEach, expect, test, vi } from "vitest";
+import Analytics from "@/components/Analytics.astro";
+import { render } from "./render";
 
 const mocks = vi.hoisted(() => ({
-  sentry: { NEXT_PUBLIC_SENTRY_DSN: undefined as string | undefined },
   sentryInit: vi.fn(),
-  validateSentry: vi.fn(),
-  navigation: vi.fn(),
-  exception: vi.fn(),
-  session: vi.fn(() => "session"),
-  replay: vi.fn(() => "replay"),
-  logging: vi.fn(() => "logging"),
 }));
 
-vi.mock("@repo/observability/keys", () => ({
-  keys: () => {
-    mocks.validateSentry();
-    return mocks.sentry;
-  },
-}));
-vi.mock("@sentry/nextjs", () => ({
+vi.mock("@sentry/browser", () => ({
   init: mocks.sentryInit,
-  captureRouterTransitionStart: mocks.navigation,
-  captureException: mocks.exception,
-  browserSessionIntegration: mocks.session,
-  replayIntegration: mocks.replay,
-  consoleLoggingIntegration: mocks.logging,
+  globalHandlersIntegration: () => ({ name: "GlobalHandlers" }),
 }));
 
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
-  mocks.sentry.NEXT_PUBLIC_SENTRY_DSN = undefined;
-  vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", undefined);
+});
+const dsn = "https://public@example.com/1";
+
+test("analytics accepts only measurement identifiers and public DSNs", () => {
+  expect(getMeasurementId(" G-ABC1234567 ")).toBe("G-ABC1234567");
+  expect(getMeasurementId("G-ABC1234567&key=private")).toBeUndefined();
+  expect(getMeasurementId("   ")).toBeUndefined();
+  expect(getSentryDsn(" https://public@example.com/sentry/1 ")).toBe(
+    "https://public@example.com/sentry/1"
+  );
+  expect(getSentryDsn("https://public:private@example.com/1")).toBeUndefined();
+  expect(
+    getSentryDsn("https://public@example.com/1?token=secret")
+  ).toBeUndefined();
+  expect(getSentryDsn("https://example.com/1")).toBeUndefined();
+  expect(getSentryDsn("https://public@example.com/no-project")).toBeUndefined();
 });
 
-afterEach(() => vi.unstubAllEnvs());
-
-function configureMonitoring() {
-  mocks.sentry.NEXT_PUBLIC_SENTRY_DSN = "https://public@example.com/1";
-  vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", mocks.sentry.NEXT_PUBLIC_SENTRY_DSN);
-}
+test("GA uses Partytown and excludes query strings, fragments and referrers", async () => {
+  const html = await render(Analytics, { analytics: "G-ABC1234567" });
+  expect(html).toContain('type="text/partytown"');
+  expect(html).toContain("gtag/js?id=G-ABC1234567");
+  expect(html).toContain('const analytics = "G-ABC1234567"');
+  expect(html).toContain("page_location: location.origin + location.pathname");
+  expect(html).toContain('page_referrer: ""');
+  expect(html).toContain('analytics_storage: "denied"');
+  expect(html.indexOf('gtag("consent"')).toBeLessThan(
+    html.indexOf('gtag("config"')
+  );
+});
 
 test("unconfigured monitoring does not initialize Sentry", async () => {
-  const { initializeSentry, onRouterTransitionStart, captureClientException } =
-    await import("@repo/observability/client");
+  const { initializeSentry } = await import("@repo/observability/client");
   expect(initializeSentry()).toBeUndefined();
-  onRouterTransitionStart("/en/blog", "push");
+  expect(initializeSentry("invalid")).toBeUndefined();
+  expect(initializeSentry("   ")).toBeUndefined();
   expect(mocks.sentryInit).not.toHaveBeenCalled();
-  expect(mocks.navigation).not.toHaveBeenCalled();
-  expect(mocks.validateSentry).not.toHaveBeenCalled();
-  await captureClientException(new Error("Unconfigured error"));
-  expect(mocks.exception).not.toHaveBeenCalled();
 });
 
-test("Sentry initializes once and preserves collection settings and router tracking", async () => {
-  vi.stubEnv("NODE_ENV", "production");
-  configureMonitoring();
-  const { initializeSentry, onRouterTransitionStart, captureClientException } =
-    await import("@repo/observability/client");
-  const sentryInitialization = initializeSentry();
-  onRouterTransitionStart("/en/projects", "push");
-  await Promise.all([sentryInitialization, initializeSentry()]);
+test("Sentry initializes once with only global error handlers", async () => {
+  const { initializeSentry } = await import("@repo/observability/client");
+  await Promise.all([initializeSentry(dsn), initializeSentry(dsn)]);
   expect(mocks.sentryInit).toHaveBeenCalledTimes(1);
-  expect(mocks.validateSentry).toHaveBeenCalledTimes(1);
-  expect(mocks.navigation).toHaveBeenCalledWith("/en/projects", "push");
   expect(mocks.sentryInit).toHaveBeenCalledWith(
     expect.objectContaining({
       dsn: "https://public@example.com/1",
-      tracesSampleRate: 0.1,
-      traceLifecycle: "static",
+      defaultIntegrations: false,
+      integrations: [{ name: "GlobalHandlers" }],
+      beforeSend: expect.any(Function),
       dataCollection: expect.objectContaining({
         userInfo: false,
         cookies: false,
+        httpHeaders: false,
+        urlQueryParams: false,
       }),
     })
   );
-  expect(mocks.replay).toHaveBeenCalledWith({
-    maskAllText: true,
-    blockAllMedia: true,
+});
+
+test("reports retain build locations without URLs, credentials or console data", () => {
+  const url = "https://private.example/api/draft-mode/enable?secret=private";
+  const report = browserError({
+    type: undefined,
+    message: url,
+    request: { url, headers: { Authorization: "private" } },
+    breadcrumbs: [{ message: "private" }],
+    exception: {
+      values: [
+        {
+          type: "TypeError",
+          value: url,
+          stacktrace: {
+            frames: [
+              { filename: url },
+              {
+                filename:
+                  "https://private.example/_astro/widget.hash.js?private",
+                lineno: 12,
+                colno: 34,
+                vars: { token: "private" },
+              },
+            ],
+          },
+        },
+      ],
+    },
   });
-  onRouterTransitionStart("/en/blog", "push");
-  expect(mocks.navigation).toHaveBeenCalledWith("/en/blog", "push");
-  const error = new Error("Application error");
-  await captureClientException(error);
-  expect(mocks.exception).toHaveBeenCalledWith(error);
+  expect(JSON.stringify(report)).not.toContain("private");
+  expect(report?.exception?.values?.[0]).toMatchObject({
+    type: "TypeError",
+    stacktrace: {
+      frames: [
+        {},
+        { filename: "/_astro/widget.hash.js", lineno: 12, colno: 34 },
+      ],
+    },
+  });
+  expect(browserError({ type: undefined, message: url })).toBeNull();
 });
 
 test("failed Sentry initialization leaves startup usable and can retry", async () => {
-  configureMonitoring();
   mocks.sentryInit.mockImplementationOnce(() => {
     throw new Error("Monitoring unavailable");
   });
   const { initializeSentry } = await import("@repo/observability/client");
-  await expect(initializeSentry()).resolves.toBeUndefined();
-  await initializeSentry();
+  await expect(initializeSentry(dsn)).resolves.toBeUndefined();
+  await initializeSentry(dsn);
   expect(mocks.sentryInit).toHaveBeenCalledTimes(2);
 });

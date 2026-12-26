@@ -1,0 +1,29 @@
+---
+import { Font } from "astro:assets";
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="icon" href="/favicon.ico" />
+<link rel="icon" type="image/png" href="/icon.png" />
+<link rel="apple-touch-icon" href="/apple-icon.png" />
+<Font cssVariable="--font-geist-sans" preload={[{ subset: "latin" }]} />
+<Font cssVariable="--font-geist-mono" />
+<script is:inline>
+  (() => {
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    function applyTheme() {
+      let theme;
+      try {
+        theme = localStorage.getItem("theme");
+      } catch {}
+      const dark = theme === "dark" || (theme !== "light" && system.matches);
+      const root = document.documentElement;
+      root.classList.toggle("dark", dark);
+      root.classList.toggle("light", !dark);
+    }
+    applyTheme();
+    system.addEventListener("change", applyTheme);
+    window.addEventListener("storage", applyTheme);
+  })();
+</script>

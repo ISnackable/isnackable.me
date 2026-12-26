@@ -6,7 +6,7 @@ import { defineArrayMember, defineField, defineType } from "sanity";
 import { defaultLocaleId, i18nLocales } from "../../studio/localization";
 import { blockContentField } from "../objects/block-content";
 import { hiddenAllFieldsGroup, imageAltField } from "../shared/editorial";
-import { isUniqueSlug } from "../utils/slug";
+import { isUniqueSlug, validateContentSlug } from "../utils/slug";
 
 export const post = defineType({
   name: "post",
@@ -51,14 +51,8 @@ export const post = defineType({
       type: "slug",
       group: "publishing",
       description: "Keep unchanged after publishing to preserve links.",
-      options: {
-        source: "title",
-        // Per-language uniqueness. Excludes both the draft and
-        // published ids of the current document so an in-progress
-        // draft never self-collides (the "slug always taken" bug).
-        isUnique: isUniqueSlug,
-      },
-      validation: (rule) => rule.required(),
+      options: { source: "title", isUnique: isUniqueSlug },
+      validation: validateContentSlug("blog"),
     }),
     defineField({
       name: "description",

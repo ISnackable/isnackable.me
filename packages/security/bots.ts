@@ -1,6 +1,6 @@
-import type { ArcjetBotCategory, ArcjetWellKnownBot } from "@arcjet/next";
+import type { ArcjetBotCategory, ArcjetWellKnownBot } from "arcjet";
 
-type BotAllowlist = (ArcjetBotCategory | ArcjetWellKnownBot)[];
+export type BotAllowlist = (ArcjetBotCategory | ArcjetWellKnownBot)[];
 
 export const linkPreviewBots = [
   "CATEGORY:PREVIEW",
@@ -19,3 +19,5 @@ export const publicContentBots = [
   "ANTHROPIC_CRAWLER_SEARCH",
   "PERPLEXITY_CRAWLER",
 ] satisfies BotAllowlist;
+
+export const filesApiBots = ["CATEGORY:PREVIEW"] satisfies BotAllowlist;

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "project": ["tests/**/*.{ts,mjs}"],
+      "ignoreDependencies": ["skills"]
+    },
+    "apps/web": {
+      "entry": [
+        "scripts/lanyard/{generate,inputs}.mjs!",
+        "scripts/{release-check,lanyard-capture,lanyard-preview-inputs}.ts!",
+        "__tests__/fixtures/{folder-browser-client.tsx,lanyard-browser-client.ts}"
+      ],
+      "project": [
+        "**/*.{ts,tsx,mts,mjs,astro,css}!",
+        "!public/**",
+        "!dist/**",
+        "!.astro/**",
+        "!.wrangler/**",
+        "!__tests__/**!"
+      ],
+      "ignoreDependencies": [
+        "@arcjet/env",
+        "@arcjet/headers",
+        "@arcjet/ip",
+        "@arcjet/logger",
+        "@arcjet/protocol",
+        "@arcjet/transport",
+        "@fontsource-variable/geist",
+        "@fontsource-variable/geist-mono",
+        "prettier",
+        "prettier-plugin-astro"
+      ]
+    },
+    "packages/*": {
+      "project": ["**/*.{ts,tsx,mjs,mts}!"]
+    },
+    "packages/cms": {
+      "project": ["**/*.{ts,tsx}!", "!**/__tests__/**!"],
+      "entry": ["sanity.{blueprint,config,cli}.ts!", "functions/*/index.ts!"]
+    },
+    "packages/design-system": {
+      "project": ["**/*.{ts,tsx,css}!"]
+    },
+    "packages/files": {
+      "entry": ["scripts/**/*.{ts,mjs}!"],
+      "project": ["**/*.{ts,tsx,mts,mjs}!", "!__tests__/**!"]
+    },
+    "packages/ai": {
+      "entry": ["index.ts!", "lib/*!", "components/*!", "keys.ts!"],
+      "project": ["**/*.{ts,tsx}!"]
+    }
+  },
+  "ignoreIssues": {
+    "packages/design-system/components/ui/**": ["exports", "types"],
+    "packages/design-system/lib/**": ["exports", "types"],
+    "packages/cms/sanity.types.ts": ["exports", "types"]
+  }
+}

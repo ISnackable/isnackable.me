@@ -1,60 +1,51 @@
-import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { draftTitle, enterPreview } from "../fixtures/preview.mjs";
 import { openContentPage } from "./content-page";
 
 const STEGA_CHARACTERS = /[\u200b-\u200f\ufeff]/;
+const path = "/en/blog/test-module-fixture";
 
-test("draft sessions render independently of the published cache", async ({
+test("Visual Editing is private, keeps published SEO and exits to the public site", async ({
   page,
   baseURL,
 }) => {
-  // Use this local build's preview ID instead of changing the Sanity dataset
-  // or bypassing the authenticated enable endpoint in deployed environments.
-  const preview = JSON.parse(
-    await readFile(
-      new URL(
-        "../../apps/web/.next/server/preview-props.json",
-        import.meta.url
-      ),
-      "utf8"
-    )
-  );
-  await openContentPage(page, "/en/projects");
-  await expect(
-    page.getByRole("link", { name: "Disable Draft Mode" })
-  ).toBeHidden();
+  await openContentPage(page, path);
+  const editor = page.locator("sanity-astro-visual-editing");
+  const exit = page.getByRole("link", { name: "Disable Draft Mode" });
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(editor).toHaveCount(0);
+  await expect(exit).toBeHidden();
+  await expect(heading).toHaveText("Module tests");
+  const publishedTitle = await page.title();
+  expect(publishedTitle).not.toMatch(STEGA_CHARACTERS);
 
-  await page.context().addCookies([
-    {
-      name: "__prerender_bypass",
-      value: preview.previewModeId,
-      url: baseURL,
-      httpOnly: true,
-      sameSite: "Lax",
-    },
-  ]);
+  await enterPreview(page, baseURL);
   const response = await page.reload();
   expect(response?.status()).toBe(200);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Disable Draft Mode" })
-  ).toBeVisible();
-  expect(await page.title()).not.toMatch(STEGA_CHARACTERS);
+  expect(response?.headers()["cache-control"]).toBe("private, no-store");
+  expect(response?.headers()["x-robots-tag"]).toContain("noindex");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "noindex, nofollow"
+  );
+  await expect(editor).toHaveCount(1);
+  await expect(exit).toBeVisible();
+  await expect(heading).toHaveText(
+    process.env.SANITY_API_READ_TOKEN ? "Module tests" : draftTitle
+  );
+  await expect(page).toHaveTitle(publishedTitle);
 
-  const article = page.locator('main a[href^="/en/projects/"]').first();
-  await expect(page.locator('main [data-slot="skeleton"]')).toHaveCount(0);
-  if (await article.count()) {
-    await article.click();
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    expect(await page.title()).not.toMatch(STEGA_CHARACTERS);
-  }
+  await enterPreview(page, baseURL, "published");
+  await page.reload();
+  await expect(editor).toHaveCount(1);
+  await expect(heading).toHaveText("Module tests");
+  await expect(page).toHaveTitle(publishedTitle);
 
-  await page.getByRole("link", { name: "Disable Draft Mode" }).click();
+  await exit.click();
   await expect(page).toHaveURL((url) => url.pathname === "/en");
-  await page.goto("/en/projects");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Disable Draft Mode" })
-  ).toBeHidden();
-  expect(await page.title()).not.toMatch(STEGA_CHARACTERS);
+  await openContentPage(page, path);
+  await expect(heading).toHaveText("Module tests");
+  await expect(editor).toHaveCount(0);
+  await expect(exit).toBeHidden();
+  await expect(page).toHaveTitle(publishedTitle);
 });

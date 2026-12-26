@@ -1,0 +1,55 @@
+---
+import "@repo/files/styles.css";
+import FilesBrowser from "@repo/files/ui/browser";
+import { filesApiHref, filesPathname } from "@repo/files/contracts/paths";
+import { settings } from "@repo/cms";
+import { resolveSiteSettings } from "@repo/cms/content/site";
+import { siteConfig } from "@repo/config/site";
+import { fonts } from "@repo/design-system/lib/fonts";
+import { getFilesDictionary } from "@repo/internationalization/dictionaries";
+import PortfolioHeader from "@/components/PortfolioHeader.astro";
+import SiteHead from "@/components/SiteHead.astro";
+
+const { locale } = Astro.locals;
+const [dictionary, document] = await Promise.all([
+  getFilesDictionary(locale),
+  settings.get({ perspective: "published", stega: false }),
+]);
+const siteName = resolveSiteSettings(document).name;
+// Astro.url normalizes percent escapes before Files decodes each segment.
+const { pathname } = new URL(Astro.request.url);
+const path = filesPathname(pathname);
+const image = new URL(
+  `${siteConfig.files.assetPrefix}/opengraph-image`,
+  Astro.url,
+);
+---
+
+<!doctype html>
+<html lang={locale} class={fonts}>
+  <head>
+    <SiteHead />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta property="og:image" content={image.href} />
+    <title>{dictionary.files.title}</title>
+    {
+      path && (
+        <link
+          rel="preload"
+          as="fetch"
+          href={filesApiHref("browse", path)}
+          crossorigin="anonymous"
+        />
+      )
+    }
+  </head>
+  <body class="portfolio-theme">
+    <PortfolioHeader siteName={siteName} />
+    <FilesBrowser
+      client:load
+      dictionary={dictionary}
+      locale={locale}
+      pathname={pathname}
+    />
+  </body>
+</html>

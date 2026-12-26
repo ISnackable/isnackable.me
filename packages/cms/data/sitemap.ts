@@ -1,96 +1,73 @@
-import "server-only";
-import { defaultLocale } from "@repo/internationalization/locales";
-import { unstable_rethrow } from "next/navigation";
+import {
+  contentPath,
+  isContentSlug,
+  localizedPath,
+  routes,
+} from "@repo/config/routes";
+import {
+  defaultLocale,
+  isLocale,
+  locales,
+} from "@repo/internationalization/locales";
+import { pageRoutes } from "../content/pages";
 import { cachedSanity } from "../live";
-
 import { SITEMAP_QUERY } from "../queries/sitemap";
+import type { SITEMAP_QUERY_RESULT } from "../sanity.types";
 import type { SitemapEntry } from "../types";
-import { enabled } from "./enabled";
+
+function sectionPaths(data: SITEMAP_QUERY_RESULT) {
+  const entries: SitemapEntry[] = [];
+  for (const locale of locales) {
+    // Use the same first document as the page and résumé detail queries.
+    for (const route of pageRoutes) {
+      const page = data.pages.find(
+        (item) => item.language === locale && item.route === route
+      );
+      // These routes render a neutral shell even for an empty dataset.
+      if (!page?.noIndex) {
+        entries.push({
+          href: localizedPath(locale, route === "home" ? "" : routes[route]),
+          _updatedAt: page?._updatedAt,
+        });
+      }
+    }
+    const profile = data.resumes.find((item) => item.language === locale);
+    if (profile) {
+      entries.push({
+        href: localizedPath(locale, routes.resume),
+        _updatedAt: profile._updatedAt,
+      });
+    }
+  }
+  return entries;
+}
 
 export const sitemap = {
-  /**
-   * Combines filesystem routes with CMS content and page visibility.
-   * Unconfigured or unavailable datasets retain only the supplied static routes.
-   */
-  getPaths: async (
-    locales: readonly string[],
-    staticRoutes: readonly string[]
-  ): Promise<SitemapEntry[]> => {
-    const staticPaths = locales.flatMap((locale) =>
-      staticRoutes.map((route) => ({
-        href: `/${locale}${route ? `/${route}` : ""}`,
-      }))
-    );
-    if (!enabled) {
-      return staticPaths;
-    }
-
-    try {
-      const { data } = await cachedSanity({
-        query: SITEMAP_QUERY,
-        perspective: "published",
-        stega: false,
-        tags: ["page", "post", "project", "legalPage"],
-      });
-
-      const result = data;
-
-      if (!result) {
-        return staticPaths;
+  async getPaths(): Promise<SitemapEntry[]> {
+    const { data } = await cachedSanity({
+      operation: "sanity.sitemap",
+      query: SITEMAP_QUERY,
+      perspective: "published",
+      stega: false,
+    });
+    const entries = sectionPaths(data);
+    const collections = [
+      ["blog", data.posts],
+      ["projects", data.projects],
+      ["legal", data.legalPages],
+    ] as const;
+    for (const [collection, documents] of collections) {
+      for (const { language, slug, _updatedAt } of documents) {
+        const locale =
+          collection === "legal" ? (language ?? defaultLocale) : language;
+        if (isLocale(locale) && isContentSlug(collection, slug)) {
+          entries.push({
+            href: contentPath(locale, collection, slug),
+            _updatedAt,
+          });
+        }
       }
-
-      const pagePaths: SitemapEntry[] = staticPaths.flatMap((entry) => {
-        // The query orders duplicates like PAGE_QUERY, so the first match is
-        // the same canonical document used by the page's metadata.
-        const page = result.pages.find(
-          ({ route, language }) =>
-            route &&
-            language &&
-            entry.href === `/${language}${route === "home" ? "" : `/${route}`}`
-        );
-        return page?.noIndex
-          ? []
-          : [{ ...entry, _updatedAt: page?._updatedAt }];
-      });
-
-      const postPaths: SitemapEntry[] = result.posts
-        .filter((post) => post.language && locales.includes(post.language))
-        .filter((post): post is typeof post & { slug: string } =>
-          Boolean(post.slug)
-        )
-        .map((post) => ({
-          href: `/${post.language}/blog/${post.slug}`,
-          _updatedAt: post._updatedAt,
-        }));
-
-      const projectPaths: SitemapEntry[] = result.projects
-        .filter(
-          (project) => project.language && locales.includes(project.language)
-        )
-        .filter((project): project is typeof project & { slug: string } =>
-          Boolean(project.slug)
-        )
-        .map((project) => ({
-          href: `/${project.language}/projects/${project.slug}`,
-          _updatedAt: project._updatedAt,
-        }));
-
-      const legalPaths: SitemapEntry[] = result.legalPages.flatMap((page) => {
-        const locale = page.language ?? defaultLocale;
-        return page.slug && locales.includes(locale)
-          ? [
-              {
-                href: `/${locale}/legal/${encodeURIComponent(page.slug)}`,
-                _updatedAt: page._updatedAt,
-              },
-            ]
-          : [];
-      });
-
-      return [...pagePaths, ...postPaths, ...projectPaths, ...legalPaths];
-    } catch (error) {
-      unstable_rethrow(error);
-      return staticPaths;
     }
+    return entries;
   },
 };

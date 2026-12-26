@@ -4,7 +4,7 @@ import {
   type LanyardEvent,
   type LanyardRenderer,
   type LanyardSize,
-} from "../app/(main)/[locale]/(home)/components/lanyard-renderer";
+} from "../src/components/home/lanyard-renderer";
 
 let runtime: LanyardRenderer | undefined;
 let revision = 0;

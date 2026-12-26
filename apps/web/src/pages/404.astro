@@ -1,0 +1,40 @@
+---
+import ErrorState from "../components/ErrorState.astro";
+import { fonts } from "@repo/design-system/lib/fonts";
+import Layout from "../layouts/Layout.astro";
+import SiteHead from "../components/SiteHead.astro";
+import "../styles.css";
+import { getReaderLayout } from "@/server/reader-layout";
+
+Astro.response.status = 404;
+const { dictionary, locale } = Astro.locals;
+const layout =
+  Astro.url.pathname === "/404" && Astro.originPathname !== "/404"
+    ? await getReaderLayout(locale)
+    : null;
+const { errors } = dictionary.web;
+const content = {
+  title: errors.notFoundTitle,
+  description: errors.notFoundDescription,
+  actionLabel: errors.home,
+  homeHref: `/${locale}`,
+};
+---
+
+{
+  layout ? (
+    <Layout {...layout}>
+      <ErrorState {...content} />
+    </Layout>
+  ) : (
+    <html lang={locale} class={fonts}>
+      <head>
+        <SiteHead />
+        <title>{content.title}</title>
+      </head>
+      <body class="portfolio-theme">
+        <ErrorState {...content} fullscreen />
+      </body>
+    </html>
+  )
+}

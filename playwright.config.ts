@@ -1,15 +1,19 @@
 import { defineConfig, devices } from "@playwright/test";
-import {
-  filesOrigin,
-  filesPort,
-  hostname,
-  webOrigin,
-  webPort,
-} from "./tests/fixtures/browser-servers.mjs";
+import { webOrigin } from "./tests/fixtures/browser-servers.mjs";
+
+const chromium = {
+  launchOptions: {
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+  },
+};
+const webkitTests = [
+  "**/reader-layout.spec.ts",
+  "**/blog-discovery.spec.ts",
+  "**/studio.spec.ts",
+];
 
 export default defineConfig({
   testDir: "./tests/browser",
-  testIgnore: "**/instant.spec.ts",
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
@@ -18,45 +22,28 @@ export default defineConfig({
   use: {
     baseURL: webOrigin,
     trace: "retain-on-failure",
-    launchOptions: {
-      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-    },
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], ...chromium } },
     {
       name: "mobile",
-      testIgnore: ["**/pdf.spec.ts", "**/instant.spec.ts"],
-      use: { ...devices["Pixel 7"] },
+      testIgnore: ["**/pdf.spec.ts"],
+      use: { ...devices["Pixel 7"], ...chromium },
+    },
+    {
+      name: "webkit-desktop",
+      testMatch: webkitTests,
+      use: devices["Desktop Safari"],
+    },
+    {
+      name: "webkit-mobile",
+      testMatch: webkitTests,
+      use: devices["iPhone 13"],
     },
   ],
-  webServer: [
-    {
-      command: "pnpm --filter studio preview --host 127.0.0.1",
-      url: "http://127.0.0.1:3333/studio",
-      reuseExistingServer: false,
-    },
-    {
-      command: `pnpm --filter app exec node --import ../../tests/fixtures/files-services.mjs ./node_modules/next/dist/bin/next start -H ${hostname} -p ${filesPort}`,
-      url: filesOrigin,
-      reuseExistingServer: false,
-      env: {
-        SKIP_ENV_VALIDATION: "false",
-        NEXT_PUBLIC_WEB_URL: webOrigin,
-        ARCJET_KEY: "",
-        ARCJET_ENV: "development",
-      },
-    },
-    {
-      command: `pnpm --filter web exec next start -H ${hostname} -p ${webPort}`,
-      url: `${webOrigin}/en`,
-      reuseExistingServer: false,
-      env: {
-        SKIP_ENV_VALIDATION: "true",
-        NEXT_PUBLIC_WEB_URL: webOrigin,
-        ARCJET_KEY: "",
-        ARCJET_ENV: "development",
-      },
-    },
-  ],
+  webServer: {
+    command: "node --use-env-proxy tests/fixtures/worker.mjs",
+    url: `${webOrigin}/en`,
+    reuseExistingServer: false,
+  },
 });

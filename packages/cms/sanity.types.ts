@@ -46,15 +46,6 @@ export type SanityImageAssetReference = {
   [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
 };
 
-export type Logo = {
-  asset?: SanityImageAssetReference;
-  media?: unknown;
-  hotspot?: SanityImageHotspot;
-  crop?: SanityImageCrop;
-  alt?: string;
-  _type: "image";
-};
-
 export type Portrait = {
   asset?: SanityImageAssetReference;
   media?: unknown; // Unable to locate the referenced type "portrait.media" in schema
@@ -370,6 +361,44 @@ export type Author = {
   xUrl?: string;
 };
 
+export type SanityReleaseMetadata = {
+  _type: "sanity.releaseMetadata";
+  title?: string;
+  description?: string;
+  releaseType?: "asap" | "scheduled" | "undecided";
+  intendedPublishAt?: string;
+  cardinality?: "many" | "one";
+};
+
+export type SystemRelease = {
+  _id: string;
+  _type: "system.release";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  name?: string;
+  state?:
+    | "active"
+    | "archiving"
+    | "unarchiving"
+    | "archived"
+    | "published"
+    | "publishing"
+    | "scheduled"
+    | "scheduling";
+  error?: {
+    message?: string;
+  };
+  publishAt?: string;
+  publishedAt?: string;
+  metadata?: SanityReleaseMetadata;
+  finalDocumentStates?: Array<{
+    id?: string;
+    _key: string;
+  }>;
+  userId?: string;
+};
+
 export type MediaFolderReference = {
   _ref: string;
   _type: "reference";
@@ -616,6 +645,11 @@ export type Resume = {
     alt?: string;
     _type: "image";
   };
+  pdf?: {
+    asset?: SanityFileAssetReference;
+    media?: unknown;
+    _type: "file";
+  };
   contact?: {
     email?: string;
     phone?: string;
@@ -623,32 +657,19 @@ export type Resume = {
     homepage?: string;
     github?: string;
     linkedin?: string;
-    gitlab?: string;
-    orcid?: string;
-    researchgate?: string;
-    extraInfo?: string;
   };
   sectionOrder?: Array<
-    | "education"
-    | "professional"
-    | "projects"
-    | "certificates"
-    | "publications"
-    | "skills"
+    "education" | "professional" | "projects" | "certificates" | "skills"
   >;
   experiences?: Array<{
     title?: string;
     society?: string;
     date?: string;
-    location?: string;
-    url?: string;
-    logo?: Logo;
     description?: Array<string>;
     tags?: Array<string>;
     roles?: Array<{
       title?: string;
       date?: string;
-      url?: string;
       description?: Array<string>;
       tags?: Array<string>;
       _key: string;
@@ -659,67 +680,32 @@ export type Resume = {
     title?: string;
     society?: string;
     date?: string;
-    location?: string;
-    url?: string;
-    logo?: Logo;
     description?: Array<string>;
     tags?: Array<string>;
+    url?: string;
     _key: string;
   }>;
   education?: Array<{
     title?: string;
-    society?: string;
     date?: string;
     location?: string;
-    url?: string;
-    logo?: Logo;
-    description?: Array<string>;
-    tags?: Array<string>;
+    society?: string;
     _key: string;
   }>;
   certificates?: Array<{
     title?: string;
+    date?: string;
+    location?: string;
     issuer?: string;
-    date?: string;
-    location?: string;
-    url?: string;
     _key: string;
   }>;
-  publications?: Array<{
-    title?: string;
-    society?: string;
-    date?: string;
-    location?: string;
-    url?: string;
-    logo?: Logo;
-    description?: Array<string>;
-    tags?: Array<string>;
-    _key: string;
-  }>;
-  publicationBibliography?: {
-    bibFile?: {
-      asset?: SanityFileAssetReference;
-      media?: unknown;
-      _type: "file";
-    };
-    keys?: Array<string>;
-    style?: "apa" | "ieee" | "chicago-author-date";
-    showAll?: boolean;
-  };
   skills?: Array<{
     type?: string;
     items?: Array<string>;
-    level?: number;
-    display?: "inline" | "tags";
     _key: string;
   }>;
-  atsKeywords?: Array<string>;
   layout?: {
-    accentColor?: "skyblue" | "red" | "nephritis" | "concrete" | "darknight";
-    paperSize?: "a4" | "us-letter";
-    density?: "compact" | "standard" | "relaxed";
     showProfilePhoto?: boolean;
-    showEntryLogos?: boolean;
   };
 };
 
@@ -985,7 +971,6 @@ export type AllSanitySchemaTypes =
   | NameGraphic
   | Badge
   | SanityImageAssetReference
-  | Logo
   | Portrait
   | Cover
   | ProfileInterestImage
@@ -1007,6 +992,8 @@ export type AllSanitySchemaTypes =
   | SanityImageCrop
   | SanityImageHotspot
   | Author
+  | SanityReleaseMetadata
+  | SystemRelease
   | MediaFolderReference
   | MediaFolder
   | MediaTag
@@ -1040,7 +1027,7 @@ export type AllSanitySchemaTypes =
 
 // Source: queries/blog.ts
 // Variable: BLOG_INDEX_QUERY
-// Query: {  "total": count(*[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true  && ($topic == "" || $topic in tags)  && (count($search) == 0 || [title, description, array::join(tags, " "), array::join([  coalesce(pt::text(content[attributes.hidden != true]), ""),  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")], " ")] match $search)]),  "tags": array::unique(*[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true].tags[]) | order(@ asc),  "posts": *[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true  && ($topic == "" || $topic in tags)  && (count($search) == 0 || [title, description, array::join(tags, " "), array::join([  coalesce(pt::text(content[attributes.hidden != true]), ""),  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")], " ")] match $search)] | order(date desc, _id asc)[$start...$end]{      _id, "slug": slug.current, title, description, date,  image {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt },  authors[]->{   _id,  name,  "slug": slug.current,  avatar {      asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt  },  xUrl },  tags,  "estimatedReadingTime": round(length(array::join([  coalesce(pt::text(content[attributes.hidden != true]), ""),  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")], " ")) / 5 / 180)  }}
+// Query: {  "total": count(*[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true  && ($topic == "" || $topic in tags)  && (count($search) == 0 || [title, description, array::join(tags, " "), array::join([  coalesce(pt::text(content[attributes.hidden != true]), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "image" && defined(asset) && defined(caption)].caption, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")], " ")] match $search)]),  "tags": array::unique(*[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true].tags[]) | order(@ asc),  "posts": *[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true  && ($topic == "" || $topic in tags)  && (count($search) == 0 || [title, description, array::join(tags, " "), array::join([  coalesce(pt::text(content[attributes.hidden != true]), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "image" && defined(asset) && defined(caption)].caption, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")], " ")] match $search)] | order(date desc, _id asc)[$start...$end]{      _id, "slug": slug.current, title, description, date,  image {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt },  authors[]->{   _id,  name,  "slug": slug.current,  avatar {      asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt  },  xUrl },  tags,  "readingText": array::join([  coalesce(pt::text(content[attributes.hidden != true]), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "image" && defined(asset) && defined(caption)].caption, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")], " ")  }}
 export type BLOG_INDEX_QUERY_RESULT = {
   total: number;
   tags: Array<string | null>;
@@ -1085,13 +1072,13 @@ export type BLOG_INDEX_QUERY_RESULT = {
       xUrl: string | null;
     }> | null;
     tags: Array<string> | null;
-    estimatedReadingTime: number;
+    readingText: string;
   }>;
 };
 
 // Source: queries/blog.ts
 // Variable: POST_QUERY
-// Query: *[_type == "post" && language == $locale && slug.current == $slug][0]{    _id,    _type,    title,    "slug": slug.current,    description,    date,    image {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt    },    authors[]->{        _id,  name,  "slug": slug.current,  avatar {      asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt  },  xUrl    },    tags,    "commentsEnabled": commentsEnabled != false,      content[attributes.hidden != true]{    _key, _type,    _type == "block" => { style, listItem, level, children, markDefs },    _type == "code" => { code, language, filename },    _type == "image" => {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption    },      _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },  _type == "galleryModule" => { title, columns, images[]{ _key,   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption }, attributes{ uid, hidden } },  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } }  },      "translations": *[_type == "translation.metadata" && references(^._id)].translations[].value->{    _type,    language,    "slug": slug.current,    "noIndex": seo.noIndex == true  },      "seo": {    "title": coalesce(seo.title, title, ""),    "description": coalesce(seo.description, description, summary, ""),    "image": seo.image {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt    },    "noIndex": seo.noIndex == true  }  }
+// Query: *[_type == "post" && language == $locale && slug.current == $slug][0]{    _id,    _type,    title,    "slug": slug.current,    description,    date,    image {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt    },    authors[]->{        _id,  name,  "slug": slug.current,  avatar {      asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt  },  xUrl    },    tags,    "commentsEnabled": commentsEnabled != false,      content[attributes.hidden != true]{    _key, _type,    _type == "block" => { style, listItem, level, children, markDefs },    _type == "code" => { code, language, filename },    _type == "image" => {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption    },      _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },  _type == "galleryModule" => { title, columns, images[]{ _key,   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption }, attributes{ uid, hidden } },  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } }  },      "translations": *[_type == "translation.metadata" && references(^._id)].translations[].value->{    _type,    language,    "slug": slug.current,    "noIndex": seo.noIndex == true  },    "seo": {     "title": coalesce(seo.title, title, ""),    "description": coalesce(seo.description, description, summary, ""),    "noIndex": seo.noIndex == true }  }
 export type POST_QUERY_RESULT = {
   _id: string;
   _type: "post";
@@ -1327,27 +1314,13 @@ export type POST_QUERY_RESULT = {
   seo: {
     title: string | "";
     description: string | "";
-    image: {
-      asset: {
-        _id: string;
-        url: string | null;
-        metadata: {
-          lqip: string | null;
-          dimensions: {
-            width: number | null;
-            height: number | null;
-          } | null;
-        } | null;
-      } | null;
-      alt: string | null;
-    } | null;
     noIndex: boolean | false;
   };
 } | null;
 
 // Source: queries/blog.ts
 // Variable: LATEST_POSTS_QUERY
-// Query: *[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true] | order(date desc)[0...$limit]{      _id, "slug": slug.current, title, description, date,  image {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt },  authors[]->{   _id,  name,  "slug": slug.current,  avatar {      asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt  },  xUrl },  tags,  "estimatedReadingTime": round(length(array::join([  coalesce(pt::text(content[attributes.hidden != true]), ""),  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")], " ")) / 5 / 180)  }
+// Query: *[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true] | order(date desc, _id asc)[0...$limit]{      _id, "slug": slug.current, title, description, date,  image {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt },  authors[]->{   _id,  name,  "slug": slug.current,  avatar {      asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt  },  xUrl },  tags,  "readingText": array::join([  coalesce(pt::text(content[attributes.hidden != true]), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "image" && defined(asset) && defined(caption)].caption, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")], " ")  }
 export type LATEST_POSTS_QUERY_RESULT = Array<{
   _id: string;
   slug: string;
@@ -1389,30 +1362,12 @@ export type LATEST_POSTS_QUERY_RESULT = Array<{
     xUrl: string | null;
   }> | null;
   tags: Array<string> | null;
-  estimatedReadingTime: number;
-}>;
-
-// Source: queries/blog.ts
-// Variable: POST_SLUGS_QUERY
-// Query: *[_type == "post" && defined(slug.current)]{    "slug": slug.current,    language  }
-export type POST_SLUGS_QUERY_RESULT = Array<{
-  slug: string;
-  language: "en" | "ja" | "zh" | null;
-}>;
-
-// Source: queries/legal.ts
-// Variable: LEGAL_PAGES_META_QUERY
-// Query: *[_type == "legalPage" && coalesce(language, $defaultLocale) == $locale && defined(slug.current)] | order(_createdAt asc, _id asc){    _id,    "slug": slug.current,    title,    description  }
-export type LEGAL_PAGES_META_QUERY_RESULT = Array<{
-  _id: string;
-  slug: string;
-  title: string | null;
-  description: string | null;
+  readingText: string;
 }>;
 
 // Source: queries/legal.ts
 // Variable: LEGAL_PAGE_QUERY
-// Query: *[_type == "legalPage" && coalesce(language, $defaultLocale) == $locale && slug.current == $slug] | order(_createdAt asc, _id asc)[0]{    _id,    _type,    title,    "slug": slug.current,    description,      content[attributes.hidden != true]{    _key, _type,    _type == "block" => { style, listItem, level, children, markDefs },    _type == "code" => { code, language, filename },    _type == "image" => {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption    },      _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },  _type == "galleryModule" => { title, columns, images[]{ _key,   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption }, attributes{ uid, hidden } },  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } }  },      "translations": *[_type == "translation.metadata" && references(^._id)].translations[].value->{    _type,    language,    "slug": slug.current,    "noIndex": seo.noIndex == true  },      "seo": {    "title": coalesce(seo.title, title, ""),    "description": coalesce(seo.description, description, summary, ""),    "image": seo.image {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt    },    "noIndex": seo.noIndex == true  }  }
+// Query: *[_type == "legalPage" && coalesce(language, $defaultLocale) == $locale && slug.current == $slug] | order(_createdAt asc, _id asc)[0]{    _id,    _type,    title,    "slug": slug.current,    description,      content[attributes.hidden != true]{    _key, _type,    _type == "block" => { style, listItem, level, children, markDefs },    _type == "code" => { code, language, filename },    _type == "image" => {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption    },      _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },  _type == "galleryModule" => { title, columns, images[]{ _key,   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption }, attributes{ uid, hidden } },  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } }  },      "translations": *[_type == "translation.metadata" && references(^._id)].translations[].value->{    _type,    language,    "slug": slug.current,    "noIndex": seo.noIndex == true  },      "seo": {        "title": coalesce(seo.title, title, ""),    "description": coalesce(seo.description, description, summary, ""),    "noIndex": seo.noIndex == true,    "image": seo.image {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt    }  }  }
 export type LEGAL_PAGE_QUERY_RESULT = {
   _id: string;
   _type: "legalPage";
@@ -1611,6 +1566,7 @@ export type LEGAL_PAGE_QUERY_RESULT = {
   seo: {
     title: string | "";
     description: string | "";
+    noIndex: boolean | false;
     image: {
       asset: {
         _id: string;
@@ -1625,21 +1581,21 @@ export type LEGAL_PAGE_QUERY_RESULT = {
       } | null;
       alt: string | null;
     } | null;
-    noIndex: boolean | false;
   };
 } | null;
 
-// Source: queries/legal.ts
-// Variable: LEGAL_PAGE_SLUGS_QUERY
-// Query: *[_type == "legalPage" && defined(slug.current)]{    "slug": slug.current,    language  }
-export type LEGAL_PAGE_SLUGS_QUERY_RESULT = Array<{
+// Source: queries/navigation.ts
+// Variable: LEGAL_LINKS_QUERY
+// Query: *[_type == "legalPage" && defined(slug.current) &&    coalesce(language, $defaultLocale) in [$locale, $defaultLocale]]  | order(_createdAt asc, _id asc){    "language": coalesce(language, $defaultLocale), "slug": slug.current, title  }
+export type LEGAL_LINKS_QUERY_RESULT = Array<{
+  language: "en" | "ja" | "zh" | unknown | null;
   slug: string;
-  language: "en" | "ja" | "zh" | null;
+  title: string | null;
 }>;
 
 // Source: queries/pages.ts
 // Variable: PAGE_QUERY
-// Query: *[_type == "page" && route == $route && language == $locale] | order(_createdAt asc, _id asc)[0]{    _id, _type, route, language,     "title": select(route != "home" => title),    "description": select(route != "home" => description),    "seo": {      "title": coalesce(seo.title, select(route != "home" => title), ""),      "description": coalesce(seo.description, select(route != "home" => description), ""),      "image": seo.image {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt },      "noIndex": seo.noIndex == true    },    sections[attributes.hidden != true]{      _key, _type, attributes{ uid, hidden },        _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },  _type == "galleryModule" => { title, columns, images[]{ _key,   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption }, attributes{ uid, hidden } },  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } },      _type == "heroSection" => {        displayName, tagline,        nameGraphic { viewBox, paths },        terminalUser, terminalInterests,        featureImage {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt },        sticker {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt },        badge {          displayName,          portrait {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot },          status, pass, handle, summary, details, backTitle, backSubtitle, backDescription        },        gallery[]{ _key,   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption },        galleryCaption,        folderLabel,        "folderItems": folderItems[]{          "_key": coalesce(_key, _ref),          "document": @->{            _type, language, title, "slug": slug.current,            "summary": select(_type == "project" => summary, description)          }        }[document._type in ["project", "post"] && document.language == $locale && defined(document.slug)][0...3]{          _key, document{ _type, title, slug, summary }        },        tracks[]{ _key, title, artist, url, cover {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt } }      },      _type == "aboutSection" => {        headline, biography,        interests[]{ _key, area, title, description,          image {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption }        }      },      _type == "projectsSection" => { title, description, limit },      _type == "writingSection" => { title, description, limit }    }  }
+// Query: *[_type == "page" && route == $route && language == $locale] | order(_createdAt asc, _id asc)[0]{    _id, _type, route, language,    "title": select(route != "home" => title),    "description": select(route != "home" => description),    "seo": {        "title": coalesce(seo.title, select(route != "home" => title), ""),  "description": coalesce(seo.description, select(route != "home" => description), ""),      "image": seo.image {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt },      "noIndex": seo.noIndex == true    },    sections[attributes.hidden != true]{      _key, _type, attributes{ uid, hidden },        _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },  _type == "galleryModule" => { title, columns, images[]{ _key,   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption }, attributes{ uid, hidden } },  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } },      _type == "heroSection" => {        displayName, tagline,        nameGraphic { viewBox, paths },        terminalUser, terminalInterests,        featureImage {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt },        sticker {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt },        badge {          displayName,          portrait {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot },          status, pass, handle, summary, details, backTitle, backSubtitle, backDescription        },        gallery[]{ _key,   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption },        galleryCaption,        folderLabel,        "folderItems": folderItems[]{          "_key": coalesce(_key, _ref),          "document": @->{            _type, language, title, "slug": slug.current,            "summary": select(_type == "project" => summary, description)          }        }[document._type in ["project", "post"] && document.language == $locale && defined(document.slug)][0...3]{          _key, document{ _type, title, slug, summary }        },        tracks[]{ _key, title, artist, url, cover {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt } }      },      _type == "aboutSection" => {        headline, biography,        interests[]{ _key, area, title, description,          image {   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption }        }      },      _type == "projectsSection" => { title, description, limit },      _type == "writingSection" => { title, description, limit }    }  }
 export type PAGE_QUERY_RESULT = {
   _id: string;
   _type: "page";
@@ -1958,7 +1914,7 @@ export type PAGE_QUERY_RESULT = {
 
 // Source: queries/projects.ts
 // Variable: PROJECTS_META_QUERY
-// Query: *[_type == "project" && language == $locale && defined(slug.current) && seo.noIndex != true] | order(coalesce(featured, false) desc, date desc, _id asc)[0...$limit]{    _id,    "slug": slug.current,    title,    summary,    role,    organization,    technologies,    date,    "featured": coalesce(featured, false),    coverImage {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt    }  }
+// Query: *[_type == "project" && language == $locale && defined(slug.current) && seo.noIndex != true] | order(coalesce(featured, false) desc, date desc, _id asc)[0...$limit]{     _id,    "slug": slug.current,    title,    summary,    role,    organization,    technologies,    date,    "featured": coalesce(featured, false),    coverImage {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt    } }
 export type PROJECTS_META_QUERY_RESULT = Array<{
   _id: string;
   slug: string;
@@ -1986,8 +1942,40 @@ export type PROJECTS_META_QUERY_RESULT = Array<{
 }>;
 
 // Source: queries/projects.ts
+// Variable: PROJECTS_INDEX_QUERY
+// Query: {  "total": count(*[_type == "project" && language == $locale && defined(slug.current) && seo.noIndex != true]),  "items": *[_type == "project" && language == $locale && defined(slug.current) && seo.noIndex != true] | order(coalesce(featured, false) desc, date desc, _id asc)[$start...$end]{     _id,    "slug": slug.current,    title,    summary,    role,    organization,    technologies,    date,    "featured": coalesce(featured, false),    coverImage {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt    } }}
+export type PROJECTS_INDEX_QUERY_RESULT = {
+  total: number;
+  items: Array<{
+    _id: string;
+    slug: string;
+    title: string | null;
+    summary: string | null;
+    role: string | null;
+    organization: string | null;
+    technologies: Array<string> | null;
+    date: string | null;
+    featured: boolean | false;
+    coverImage: {
+      asset: {
+        _id: string;
+        url: string | null;
+        metadata: {
+          lqip: string | null;
+          dimensions: {
+            width: number | null;
+            height: number | null;
+          } | null;
+        } | null;
+      } | null;
+      alt: string | null;
+    } | null;
+  }>;
+};
+
+// Source: queries/projects.ts
 // Variable: PROJECT_QUERY
-// Query: *[_type == "project" && language == $locale && slug.current == $slug][0]{    _id,    _type,    title,    "slug": slug.current,    summary,    role,    organization,    technologies,    status,    startDate,    endDate,    repositoryUrl,    liveUrl,    date,    coverImage {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt    },      content[attributes.hidden != true]{    _key, _type,    _type == "block" => { style, listItem, level, children, markDefs },    _type == "code" => { code, language, filename },    _type == "image" => {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption    },      _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },  _type == "galleryModule" => { title, columns, images[]{ _key,   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption }, attributes{ uid, hidden } },  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } }  },      "translations": *[_type == "translation.metadata" && references(^._id)].translations[].value->{    _type,    language,    "slug": slug.current,    "noIndex": seo.noIndex == true  },      "seo": {    "title": coalesce(seo.title, title, ""),    "description": coalesce(seo.description, description, summary, ""),    "image": seo.image {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt    },    "noIndex": seo.noIndex == true  }  }
+// Query: *[_type == "project" && language == $locale && slug.current == $slug][0]{    _id,    _type,    title,    "slug": slug.current,    summary,    role,    organization,    technologies,    status,    startDate,    endDate,    repositoryUrl,    liveUrl,    date,    coverImage {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt    },      content[attributes.hidden != true]{    _key, _type,    _type == "block" => { style, listItem, level, children, markDefs },    _type == "code" => { code, language, filename },    _type == "image" => {        asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption    },      _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },  _type == "galleryModule" => { title, columns, images[]{ _key,   asset->{    _id,    url,    metadata {      lqip,      dimensions { width, height }    }  },  alt, crop, hotspot, caption }, attributes{ uid, hidden } },  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } }  },      "translations": *[_type == "translation.metadata" && references(^._id)].translations[].value->{    _type,    language,    "slug": slug.current,    "noIndex": seo.noIndex == true  },    "seo": {     "title": coalesce(seo.title, title, ""),    "description": coalesce(seo.description, description, summary, ""),    "noIndex": seo.noIndex == true }  }
 export type PROJECT_QUERY_RESULT = {
   _id: string;
   _type: "project";
@@ -2209,49 +2197,30 @@ export type PROJECT_QUERY_RESULT = {
   seo: {
     title: string | "";
     description: string | "";
-    image: {
-      asset: {
-        _id: string;
-        url: string | null;
-        metadata: {
-          lqip: string | null;
-          dimensions: {
-            width: number | null;
-            height: number | null;
-          } | null;
-        } | null;
-      } | null;
-      alt: string | null;
-    } | null;
     noIndex: boolean | false;
   };
 } | null;
 
-// Source: queries/projects.ts
-// Variable: PROJECT_SLUGS_QUERY
-// Query: *[_type == "project" && defined(slug.current)]{    "slug": slug.current,    language  }
-export type PROJECT_SLUGS_QUERY_RESULT = Array<{
-  slug: string;
-  language: "en" | "ja" | "zh" | null;
-}>;
-
 // Source: queries/resume.ts
 // Variable: RESUME_LANGUAGES_QUERY
-// Query: *[_type == "resume" && defined(firstName) && firstName != "" && defined(lastName) && lastName != ""]{language}
+// Query: *[_type == "resume" && defined(language) &&    defined(firstName) && firstName != "" && defined(lastName) && lastName != ""]{language}
 export type RESUME_LANGUAGES_QUERY_RESULT = Array<{
-  language: "en" | "ja" | "zh" | null;
+  language: "en" | "ja" | "zh";
 }>;
 
 // Source: queries/resume.ts
 // Variable: RESUME_QUERY
-// Query: *[_type == "resume" && language == $locale][0]{    _id,    _updatedAt,    firstName,    lastName,    displayName,    headerQuote,    contact{      email,      phone,      location,      homepage,      github,      linkedin,      gitlab,      orcid,      researchgate,      extraInfo    },    sectionOrder,    skills[]{      _key,      type,      items,      level,      display    },    atsKeywords,      "layout": {    "accentColor": select(      layout.accentColor in ["skyblue", "red", "nephritis", "concrete", "darknight"] => layout.accentColor,      "skyblue"    ),    "paperSize": select(      layout.paperSize in ["a4", "us-letter"] => layout.paperSize,      "a4"    ),    "density": select(      layout.density in ["compact", "standard", "relaxed"] => layout.density,      "standard"    ),    "showProfilePhoto": coalesce(layout.showProfilePhoto, true),    "showEntryLogos": coalesce(layout.showEntryLogos, true)  },    profilePhoto{        alt,  crop,  hotspot,  asset->{    _id,    url,    mimeType,    extension,    originalFilename  }    },    experiences[]{          _key,  title,  society,  date,  location,  url,  description,  tags,  logo{      alt,  crop,  hotspot,  asset->{    _id,    url,    mimeType,    extension,    originalFilename  }  },  roles[]{      _key,  title,  date,  url,  description,  tags  }    },    projects[]{        _key,  title,  society,  date,  location,  url,  description,  tags,  logo{      alt,  crop,  hotspot,  asset->{    _id,    url,    mimeType,    extension,    originalFilename  }  }    },    education[]{        _key,  title,  society,  date,  location,  url,  description,  tags,  logo{      alt,  crop,  hotspot,  asset->{    _id,    url,    mimeType,    extension,    originalFilename  }  }    },    certificates[]{        _key,  title,  issuer,  date,  location,  url    },    publications[]{        _key,  title,  society,  date,  location,  url,  description,  tags,  logo{      alt,  crop,  hotspot,  asset->{    _id,    url,    mimeType,    extension,    originalFilename  }  }    },      publicationBibliography{    style,    keys,    showAll,    bibFile{      asset->{        _id,        url,        mimeType,        extension,        originalFilename      }    }  }  }
+// Query: *[_type == "resume" && defined(language) &&    defined(firstName) && firstName != "" && defined(lastName) && lastName != "" && language == $locale] | order(_createdAt asc, _id asc)[0]{    _id,    firstName,    lastName,    displayName,    headerQuote,    "pdf": pdf.asset->{url, mimeType},    contact{email, phone, location, homepage, github, linkedin},    sectionOrder,    "showProfilePhoto": coalesce(layout.showProfilePhoto, true),    profilePhoto{alt, crop, hotspot, asset->{_id, url}},    experiences[]{      title, society, date, description, tags,      roles[]{title, date, description, tags}    },    projects[]{title, society, date, url, description, tags},    education[]{title, date, location},    certificates[]{title, issuer, date, location},    skills[]{type, items}  }
 export type RESUME_QUERY_RESULT = {
   _id: string;
-  _updatedAt: string;
-  firstName: string | null;
-  lastName: string | null;
+  firstName: string;
+  lastName: string;
   displayName: string | null;
   headerQuote: string | null;
+  pdf: {
+    url: string | null;
+    mimeType: string | null;
+  } | null;
   contact: {
     email: string | null;
     phone: string | null;
@@ -2259,35 +2228,11 @@ export type RESUME_QUERY_RESULT = {
     homepage: string | null;
     github: string | null;
     linkedin: string | null;
-    gitlab: string | null;
-    orcid: string | null;
-    researchgate: string | null;
-    extraInfo: string | null;
   } | null;
   sectionOrder: Array<
-    | "certificates"
-    | "education"
-    | "professional"
-    | "projects"
-    | "publications"
-    | "skills"
+    "certificates" | "education" | "professional" | "projects" | "skills"
   > | null;
-  skills: Array<{
-    _key: string;
-    type: string | null;
-    items: Array<string> | null;
-    level: number | null;
-    display: "inline" | "tags" | null;
-  }> | null;
-  atsKeywords: Array<string> | null;
-  layout: {
-    accentColor:
-      "concrete" | "darknight" | "nephritis" | "red" | "skyblue" | null;
-    paperSize: "a4" | "us-letter" | null;
-    density: "compact" | "relaxed" | "standard" | null;
-    showProfilePhoto: boolean | true;
-    showEntryLogos: boolean | true;
-  };
+  showProfilePhoto: boolean | true;
   profilePhoto: {
     alt: string | null;
     crop: SanityImageCrop | null;
@@ -2295,129 +2240,44 @@ export type RESUME_QUERY_RESULT = {
     asset: {
       _id: string;
       url: string | null;
-      mimeType: string | null;
-      extension: string | null;
-      originalFilename: string | null;
     } | null;
   } | null;
   experiences: Array<{
-    _key: string;
     title: string | null;
     society: string | null;
     date: string | null;
-    location: string | null;
-    url: string | null;
     description: Array<string> | null;
     tags: Array<string> | null;
-    logo: {
-      alt: string | null;
-      crop: SanityImageCrop | null;
-      hotspot: SanityImageHotspot | null;
-      asset: {
-        _id: string;
-        url: string | null;
-        mimeType: string | null;
-        extension: string | null;
-        originalFilename: string | null;
-      } | null;
-    } | null;
     roles: Array<{
-      _key: string;
       title: string | null;
       date: string | null;
-      url: string | null;
       description: Array<string> | null;
       tags: Array<string> | null;
     }> | null;
   }> | null;
   projects: Array<{
-    _key: string;
     title: string | null;
     society: string | null;
     date: string | null;
-    location: string | null;
     url: string | null;
     description: Array<string> | null;
     tags: Array<string> | null;
-    logo: {
-      alt: string | null;
-      crop: SanityImageCrop | null;
-      hotspot: SanityImageHotspot | null;
-      asset: {
-        _id: string;
-        url: string | null;
-        mimeType: string | null;
-        extension: string | null;
-        originalFilename: string | null;
-      } | null;
-    } | null;
   }> | null;
   education: Array<{
-    _key: string;
     title: string | null;
-    society: string | null;
     date: string | null;
     location: string | null;
-    url: string | null;
-    description: Array<string> | null;
-    tags: Array<string> | null;
-    logo: {
-      alt: string | null;
-      crop: SanityImageCrop | null;
-      hotspot: SanityImageHotspot | null;
-      asset: {
-        _id: string;
-        url: string | null;
-        mimeType: string | null;
-        extension: string | null;
-        originalFilename: string | null;
-      } | null;
-    } | null;
   }> | null;
   certificates: Array<{
-    _key: string;
     title: string | null;
     issuer: string | null;
     date: string | null;
     location: string | null;
-    url: string | null;
   }> | null;
-  publications: Array<{
-    _key: string;
-    title: string | null;
-    society: string | null;
-    date: string | null;
-    location: string | null;
-    url: string | null;
-    description: Array<string> | null;
-    tags: Array<string> | null;
-    logo: {
-      alt: string | null;
-      crop: SanityImageCrop | null;
-      hotspot: SanityImageHotspot | null;
-      asset: {
-        _id: string;
-        url: string | null;
-        mimeType: string | null;
-        extension: string | null;
-        originalFilename: string | null;
-      } | null;
-    } | null;
+  skills: Array<{
+    type: string | null;
+    items: Array<string> | null;
   }> | null;
-  publicationBibliography: {
-    style: "apa" | "chicago-author-date" | "ieee" | null;
-    keys: Array<string> | null;
-    showAll: boolean | null;
-    bibFile: {
-      asset: {
-        _id: string;
-        url: string | null;
-        mimeType: string | null;
-        extension: string | null;
-        originalFilename: string | null;
-      } | null;
-    } | null;
-  } | null;
 } | null;
 
 // Source: queries/settings.ts
@@ -2450,13 +2310,17 @@ export type SETTINGS_QUERY_RESULT = {
 
 // Source: queries/sitemap.ts
 // Variable: SITEMAP_QUERY
-// Query: {    "pages": *[_type == "page"] | order(_createdAt asc, _id asc){      route,      language,      _updatedAt,      "noIndex": seo.noIndex == true    },    "posts": *[_type == "post" && defined(slug.current) && seo.noIndex != true]{      "slug": slug.current,      language,      _updatedAt    },    "projects": *[_type == "project" && defined(slug.current) && seo.noIndex != true]{      "slug": slug.current,      language,      _updatedAt    },    "legalPages": *[_type == "legalPage" && defined(slug.current) && seo.noIndex != true]{      "slug": slug.current,      language,      _updatedAt    }  }
+// Query: {    "pages": *[_type == "page"] | order(_createdAt asc, _id asc){      route,      language,      _updatedAt,      "noIndex": seo.noIndex == true    },    "resumes": *[_type == "resume" && defined(language) &&    defined(firstName) && firstName != "" && defined(lastName) && lastName != ""] | order(_createdAt asc, _id asc){      language, _updatedAt    },    "posts": *[_type == "post" && defined(slug.current) && seo.noIndex != true]{      "slug": slug.current,      language,      _updatedAt    },    "projects": *[_type == "project" && defined(slug.current) && seo.noIndex != true]{      "slug": slug.current,      language,      _updatedAt    },    "legalPages": *[_type == "legalPage" && defined(slug.current) && seo.noIndex != true]{      "slug": slug.current,      language,      _updatedAt    }  }
 export type SITEMAP_QUERY_RESULT = {
   pages: Array<{
     route: "blog" | "home" | "projects" | null;
     language: "en" | "ja" | "zh" | null;
     _updatedAt: string;
     noIndex: boolean | false;
+  }>;
+  resumes: Array<{
+    language: "en" | "ja" | "zh";
+    _updatedAt: string;
   }>;
   posts: Array<{
     slug: string;
@@ -2475,30 +2339,92 @@ export type SITEMAP_QUERY_RESULT = {
   }>;
 };
 
-// Source: schemas/utils/page.ts
-// Variable: PAGE_IDENTITY_CONFLICT_QUERY
-// Query: count(*[    _type == "page" && route == $route && language == $language &&    !(_id in [$published, $draft]) && !(_id in path("versions.**"))  ])
-export type PAGE_IDENTITY_CONFLICT_QUERY_RESULT = number;
+// Source: queries/social.ts
+// Variable: PAGE_CARD_QUERY
+// Query: *[_type == "page" && route == $route && language == $locale] | order(_createdAt asc, _id asc)[0]{   "title": coalesce(seo.title, select(route != "home" => title), ""),  "description": coalesce(seo.description, select(route != "home" => description), "") }
+export type PAGE_CARD_QUERY_RESULT = {
+  title: string | "";
+  description: string | "";
+} | null;
+
+// Source: queries/social.ts
+// Variable: POST_CARD_QUERY
+// Query: *[_type == "post" && language == $locale && slug.current == $slug][0]{ title, "seo": {     "title": coalesce(seo.title, title, ""),    "description": coalesce(seo.description, description, summary, ""),    "noIndex": seo.noIndex == true } }
+export type POST_CARD_QUERY_RESULT = {
+  title: string | null;
+  seo: {
+    title: string | "";
+    description: string | "";
+    noIndex: boolean | false;
+  };
+} | null;
+
+// Source: queries/social.ts
+// Variable: PROJECT_CARD_QUERY
+// Query: *[_type == "project" && language == $locale && slug.current == $slug][0]{ title, "seo": {     "title": coalesce(seo.title, title, ""),    "description": coalesce(seo.description, description, summary, ""),    "noIndex": seo.noIndex == true } }
+export type PROJECT_CARD_QUERY_RESULT = {
+  title: string | null;
+  seo: {
+    title: string | "";
+    description: string | "";
+    noIndex: boolean | false;
+  };
+} | null;
+
+// Source: queries/social.ts
+// Variable: LEGAL_CARD_QUERY
+// Query: *[_type == "legalPage" && coalesce(language, $defaultLocale) == $locale && slug.current == $slug] | order(_createdAt asc, _id asc)[0]{    title, "seo": {     "title": coalesce(seo.title, title, ""),    "description": coalesce(seo.description, description, summary, ""),    "noIndex": seo.noIndex == true }  }
+export type LEGAL_CARD_QUERY_RESULT = {
+  title: string | null;
+  seo: {
+    title: string | "";
+    description: string | "";
+    noIndex: boolean | false;
+  };
+} | null;
+
+// Source: queries/social.ts
+// Variable: RESUME_CARD_QUERY
+// Query: *[_type == "resume" && defined(language) &&    defined(firstName) && firstName != "" && defined(lastName) && lastName != "" && language == $locale] | order(_createdAt asc, _id asc)[0]{    firstName, lastName, headerQuote  }
+export type RESUME_CARD_QUERY_RESULT = {
+  firstName: string;
+  lastName: string;
+  headerQuote: string | null;
+} | null;
+
+// Source: schemas/utils/identity.ts
+// Variable: LOCALIZED_IDENTITY_CONFLICT_QUERY
+// Query: count(*[    _type == $type && language == $language &&    ($type == "resume" || route == $route) &&    !(_id in [$published, $draft]) && !(_id in path("versions.**"))  ])
+export type LOCALIZED_IDENTITY_CONFLICT_QUERY_RESULT = number;
+
+// Source: schemas/utils/slug.ts
+// Variable: SLUG_CONFLICT_QUERY
+// Query: count(*[    _type == $type && slug.current == $slug &&    !(_id in [$draft, $published]) && !(_id in path("versions.**")) &&    (language == $language || ($type == "legalPage" && $language == $defaultLocale && !defined(language)))  ])
+export type SLUG_CONFLICT_QUERY_RESULT = number;
 
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "total": count(*[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true\n  && ($topic == "" || $topic in tags)\n  && (count($search) == 0 || [title, description, array::join(tags, " "), array::join([\n  coalesce(pt::text(content[attributes.hidden != true]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")\n], " ")] match $search)]),\n  "tags": array::unique(*[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true].tags[]) | order(@ asc),\n  "posts": *[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true\n  && ($topic == "" || $topic in tags)\n  && (count($search) == 0 || [title, description, array::join(tags, " "), array::join([\n  coalesce(pt::text(content[attributes.hidden != true]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")\n], " ")] match $search)] | order(date desc, _id asc)[$start...$end]{\n    \n  _id, "slug": slug.current, title, description, date,\n  image { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n },\n  authors[]->{ \n  _id,\n  name,\n  "slug": slug.current,\n  avatar {\n    \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n  },\n  xUrl\n },\n  tags,\n  "estimatedReadingTime": round(length(array::join([\n  coalesce(pt::text(content[attributes.hidden != true]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")\n], " ")) / 5 / 180)\n\n  }\n}': BLOG_INDEX_QUERY_RESULT;
-    '\n  *[_type == "post" && language == $locale && slug.current == $slug][0]{\n    _id,\n    _type,\n    title,\n    "slug": slug.current,\n    description,\n    date,\n    image {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n    },\n    authors[]->{\n      \n  _id,\n  name,\n  "slug": slug.current,\n  avatar {\n    \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n  },\n  xUrl\n\n    },\n    tags,\n    "commentsEnabled": commentsEnabled != false,\n    \n  content[attributes.hidden != true]{\n    _key, _type,\n    _type == "block" => { style, listItem, level, children, markDefs },\n    _type == "code" => { code, language, filename },\n    _type == "image" => {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption\n    },\n    \n  _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },\n  _type == "galleryModule" => { title, columns, images[]{ _key, \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption }, attributes{ uid, hidden } },\n  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },\n  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } }\n\n  }\n,\n    \n  "translations": *[_type == "translation.metadata" && references(^._id)].translations[].value->{\n    _type,\n    language,\n    "slug": slug.current,\n    "noIndex": seo.noIndex == true\n  }\n,\n    \n  "seo": {\n    "title": coalesce(seo.title, title, ""),\n    "description": coalesce(seo.description, description, summary, ""),\n    "image": seo.image {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n    },\n    "noIndex": seo.noIndex == true\n  }\n\n  }\n': POST_QUERY_RESULT;
-    '\n  *[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true] | order(date desc)[0...$limit]{\n    \n  _id, "slug": slug.current, title, description, date,\n  image { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n },\n  authors[]->{ \n  _id,\n  name,\n  "slug": slug.current,\n  avatar {\n    \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n  },\n  xUrl\n },\n  tags,\n  "estimatedReadingTime": round(length(array::join([\n  coalesce(pt::text(content[attributes.hidden != true]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")\n], " ")) / 5 / 180)\n\n  }\n': LATEST_POSTS_QUERY_RESULT;
-    '\n  *[_type == "post" && defined(slug.current)]{\n    "slug": slug.current,\n    language\n  }\n': POST_SLUGS_QUERY_RESULT;
-    '\n  *[_type == "legalPage" && coalesce(language, $defaultLocale) == $locale && defined(slug.current)] | order(_createdAt asc, _id asc){\n    _id,\n    "slug": slug.current,\n    title,\n    description\n  }\n': LEGAL_PAGES_META_QUERY_RESULT;
-    '\n  *[_type == "legalPage" && coalesce(language, $defaultLocale) == $locale && slug.current == $slug] | order(_createdAt asc, _id asc)[0]{\n    _id,\n    _type,\n    title,\n    "slug": slug.current,\n    description,\n    \n  content[attributes.hidden != true]{\n    _key, _type,\n    _type == "block" => { style, listItem, level, children, markDefs },\n    _type == "code" => { code, language, filename },\n    _type == "image" => {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption\n    },\n    \n  _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },\n  _type == "galleryModule" => { title, columns, images[]{ _key, \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption }, attributes{ uid, hidden } },\n  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },\n  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } }\n\n  }\n,\n    \n  "translations": *[_type == "translation.metadata" && references(^._id)].translations[].value->{\n    _type,\n    language,\n    "slug": slug.current,\n    "noIndex": seo.noIndex == true\n  }\n,\n    \n  "seo": {\n    "title": coalesce(seo.title, title, ""),\n    "description": coalesce(seo.description, description, summary, ""),\n    "image": seo.image {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n    },\n    "noIndex": seo.noIndex == true\n  }\n\n  }\n': LEGAL_PAGE_QUERY_RESULT;
-    '\n  *[_type == "legalPage" && defined(slug.current)]{\n    "slug": slug.current,\n    language\n  }\n': LEGAL_PAGE_SLUGS_QUERY_RESULT;
-    '\n  *[_type == "page" && route == $route && language == $locale] | order(_createdAt asc, _id asc)[0]{\n    _id, _type, route, language, \n    "title": select(route != "home" => title),\n    "description": select(route != "home" => description),\n    "seo": {\n      "title": coalesce(seo.title, select(route != "home" => title), ""),\n      "description": coalesce(seo.description, select(route != "home" => description), ""),\n      "image": seo.image { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n },\n      "noIndex": seo.noIndex == true\n    },\n    sections[attributes.hidden != true]{\n      _key, _type, attributes{ uid, hidden },\n      \n  _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },\n  _type == "galleryModule" => { title, columns, images[]{ _key, \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption }, attributes{ uid, hidden } },\n  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },\n  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } }\n,\n      _type == "heroSection" => {\n        displayName, tagline,\n        nameGraphic { viewBox, paths },\n        terminalUser, terminalInterests,\n        featureImage { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n },\n        sticker { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n },\n        badge {\n          displayName,\n          portrait { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot },\n          status, pass, handle, summary, details, backTitle, backSubtitle, backDescription\n        },\n        gallery[]{ _key, \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption },\n        galleryCaption,\n        folderLabel,\n        "folderItems": folderItems[]{\n          "_key": coalesce(_key, _ref),\n          "document": @->{\n            _type, language, title, "slug": slug.current,\n            "summary": select(_type == "project" => summary, description)\n          }\n        }[document._type in ["project", "post"] && document.language == $locale && defined(document.slug)][0...3]{\n          _key, document{ _type, title, slug, summary }\n        },\n        tracks[]{ _key, title, artist, url, cover { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n } }\n      },\n      _type == "aboutSection" => {\n        headline, biography,\n        interests[]{ _key, area, title, description,\n          image { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption }\n        }\n      },\n      _type == "projectsSection" => { title, description, limit },\n      _type == "writingSection" => { title, description, limit }\n    }\n  }\n': PAGE_QUERY_RESULT;
-    '\n  *[_type == "project" && language == $locale && defined(slug.current) && seo.noIndex != true] | order(coalesce(featured, false) desc, date desc, _id asc)[0...$limit]{\n    _id,\n    "slug": slug.current,\n    title,\n    summary,\n    role,\n    organization,\n    technologies,\n    date,\n    "featured": coalesce(featured, false),\n    coverImage {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n    }\n  }\n': PROJECTS_META_QUERY_RESULT;
-    '\n  *[_type == "project" && language == $locale && slug.current == $slug][0]{\n    _id,\n    _type,\n    title,\n    "slug": slug.current,\n    summary,\n    role,\n    organization,\n    technologies,\n    status,\n    startDate,\n    endDate,\n    repositoryUrl,\n    liveUrl,\n    date,\n    coverImage {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n    },\n    \n  content[attributes.hidden != true]{\n    _key, _type,\n    _type == "block" => { style, listItem, level, children, markDefs },\n    _type == "code" => { code, language, filename },\n    _type == "image" => {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption\n    },\n    \n  _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },\n  _type == "galleryModule" => { title, columns, images[]{ _key, \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption }, attributes{ uid, hidden } },\n  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },\n  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } }\n\n  }\n,\n    \n  "translations": *[_type == "translation.metadata" && references(^._id)].translations[].value->{\n    _type,\n    language,\n    "slug": slug.current,\n    "noIndex": seo.noIndex == true\n  }\n,\n    \n  "seo": {\n    "title": coalesce(seo.title, title, ""),\n    "description": coalesce(seo.description, description, summary, ""),\n    "image": seo.image {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n    },\n    "noIndex": seo.noIndex == true\n  }\n\n  }\n': PROJECT_QUERY_RESULT;
-    '\n  *[_type == "project" && defined(slug.current)]{\n    "slug": slug.current,\n    language\n  }\n': PROJECT_SLUGS_QUERY_RESULT;
-    '\n  *[_type == "resume" && defined(firstName) && firstName != "" && defined(lastName) && lastName != ""]{language}\n': RESUME_LANGUAGES_QUERY_RESULT;
-    '\n  *[_type == "resume" && language == $locale][0]{\n    _id,\n    _updatedAt,\n    firstName,\n    lastName,\n    displayName,\n    headerQuote,\n    contact{\n      email,\n      phone,\n      location,\n      homepage,\n      github,\n      linkedin,\n      gitlab,\n      orcid,\n      researchgate,\n      extraInfo\n    },\n    sectionOrder,\n    skills[]{\n      _key,\n      type,\n      items,\n      level,\n      display\n    },\n    atsKeywords,\n    \n  "layout": {\n    "accentColor": select(\n      layout.accentColor in ["skyblue", "red", "nephritis", "concrete", "darknight"] => layout.accentColor,\n      "skyblue"\n    ),\n    "paperSize": select(\n      layout.paperSize in ["a4", "us-letter"] => layout.paperSize,\n      "a4"\n    ),\n    "density": select(\n      layout.density in ["compact", "standard", "relaxed"] => layout.density,\n      "standard"\n    ),\n    "showProfilePhoto": coalesce(layout.showProfilePhoto, true),\n    "showEntryLogos": coalesce(layout.showEntryLogos, true)\n  }\n,\n    profilePhoto{\n      \n  alt,\n  crop,\n  hotspot,\n  asset->{\n    _id,\n    url,\n    mimeType,\n    extension,\n    originalFilename\n  }\n\n    },\n    experiences[]{\n      \n  \n  _key,\n  title,\n  society,\n  date,\n  location,\n  url,\n  description,\n  tags,\n  logo{\n    \n  alt,\n  crop,\n  hotspot,\n  asset->{\n    _id,\n    url,\n    mimeType,\n    extension,\n    originalFilename\n  }\n\n  }\n,\n  roles[]{\n    \n  _key,\n  title,\n  date,\n  url,\n  description,\n  tags\n\n  }\n\n    },\n    projects[]{\n      \n  _key,\n  title,\n  society,\n  date,\n  location,\n  url,\n  description,\n  tags,\n  logo{\n    \n  alt,\n  crop,\n  hotspot,\n  asset->{\n    _id,\n    url,\n    mimeType,\n    extension,\n    originalFilename\n  }\n\n  }\n\n    },\n    education[]{\n      \n  _key,\n  title,\n  society,\n  date,\n  location,\n  url,\n  description,\n  tags,\n  logo{\n    \n  alt,\n  crop,\n  hotspot,\n  asset->{\n    _id,\n    url,\n    mimeType,\n    extension,\n    originalFilename\n  }\n\n  }\n\n    },\n    certificates[]{\n      \n  _key,\n  title,\n  issuer,\n  date,\n  location,\n  url\n\n    },\n    publications[]{\n      \n  _key,\n  title,\n  society,\n  date,\n  location,\n  url,\n  description,\n  tags,\n  logo{\n    \n  alt,\n  crop,\n  hotspot,\n  asset->{\n    _id,\n    url,\n    mimeType,\n    extension,\n    originalFilename\n  }\n\n  }\n\n    },\n    \n  publicationBibliography{\n    style,\n    keys,\n    showAll,\n    bibFile{\n      asset->{\n        _id,\n        url,\n        mimeType,\n        extension,\n        originalFilename\n      }\n    }\n  }\n\n  }\n': RESUME_QUERY_RESULT;
+    '{\n  "total": count(*[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true\n  && ($topic == "" || $topic in tags)\n  && (count($search) == 0 || [title, description, array::join(tags, " "), array::join([\n  coalesce(pt::text(content[attributes.hidden != true]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "image" && defined(asset) && defined(caption)].caption, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")\n], " ")] match $search)]),\n  "tags": array::unique(*[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true].tags[]) | order(@ asc),\n  "posts": *[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true\n  && ($topic == "" || $topic in tags)\n  && (count($search) == 0 || [title, description, array::join(tags, " "), array::join([\n  coalesce(pt::text(content[attributes.hidden != true]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "image" && defined(asset) && defined(caption)].caption, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")\n], " ")] match $search)] | order(date desc, _id asc)[$start...$end]{\n    \n  _id, "slug": slug.current, title, description, date,\n  image { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n },\n  authors[]->{ \n  _id,\n  name,\n  "slug": slug.current,\n  avatar {\n    \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n  },\n  xUrl\n },\n  tags,\n  "readingText": array::join([\n  coalesce(pt::text(content[attributes.hidden != true]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "image" && defined(asset) && defined(caption)].caption, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")\n], " ")\n\n  }\n}': BLOG_INDEX_QUERY_RESULT;
+    '\n  *[_type == "post" && language == $locale && slug.current == $slug][0]{\n    _id,\n    _type,\n    title,\n    "slug": slug.current,\n    description,\n    date,\n    image {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n    },\n    authors[]->{\n      \n  _id,\n  name,\n  "slug": slug.current,\n  avatar {\n    \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n  },\n  xUrl\n\n    },\n    tags,\n    "commentsEnabled": commentsEnabled != false,\n    \n  content[attributes.hidden != true]{\n    _key, _type,\n    _type == "block" => { style, listItem, level, children, markDefs },\n    _type == "code" => { code, language, filename },\n    _type == "image" => {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption\n    },\n    \n  _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },\n  _type == "galleryModule" => { title, columns, images[]{ _key, \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption }, attributes{ uid, hidden } },\n  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },\n  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } }\n\n  }\n,\n    \n  "translations": *[_type == "translation.metadata" && references(^._id)].translations[].value->{\n    _type,\n    language,\n    "slug": slug.current,\n    "noIndex": seo.noIndex == true\n  }\n,\n    "seo": { \n    "title": coalesce(seo.title, title, ""),\n    "description": coalesce(seo.description, description, summary, ""),\n    "noIndex": seo.noIndex == true\n }\n  }\n': POST_QUERY_RESULT;
+    '\n  *[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true] | order(date desc, _id asc)[0...$limit]{\n    \n  _id, "slug": slug.current, title, description, date,\n  image { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n },\n  authors[]->{ \n  _id,\n  name,\n  "slug": slug.current,\n  avatar {\n    \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n  },\n  xUrl\n },\n  tags,\n  "readingText": array::join([\n  coalesce(pt::text(content[attributes.hidden != true]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "image" && defined(asset) && defined(caption)].caption, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type in ["calloutModule", "galleryModule", "accordionModule"] && defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "calloutModule"].body[]), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(quote)].quote, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(attribution)].attribution, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "quoteModule" && defined(sourceLabel)].sourceLabel, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "galleryModule"].images[defined(caption)].caption, " "), ""),\n  coalesce(array::join(content[attributes.hidden != true && _type == "accordionModule"].items[defined(title)].title, " "), ""),\n  coalesce(pt::text(content[attributes.hidden != true && _type == "accordionModule"].items[].body[]), "")\n], " ")\n\n  }\n': LATEST_POSTS_QUERY_RESULT;
+    '\n  *[_type == "legalPage" && coalesce(language, $defaultLocale) == $locale && slug.current == $slug] | order(_createdAt asc, _id asc)[0]{\n    _id,\n    _type,\n    title,\n    "slug": slug.current,\n    description,\n    \n  content[attributes.hidden != true]{\n    _key, _type,\n    _type == "block" => { style, listItem, level, children, markDefs },\n    _type == "code" => { code, language, filename },\n    _type == "image" => {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption\n    },\n    \n  _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },\n  _type == "galleryModule" => { title, columns, images[]{ _key, \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption }, attributes{ uid, hidden } },\n  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },\n  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } }\n\n  }\n,\n    \n  "translations": *[_type == "translation.metadata" && references(^._id)].translations[].value->{\n    _type,\n    language,\n    "slug": slug.current,\n    "noIndex": seo.noIndex == true\n  }\n,\n    \n  "seo": {\n    \n    "title": coalesce(seo.title, title, ""),\n    "description": coalesce(seo.description, description, summary, ""),\n    "noIndex": seo.noIndex == true\n,\n    "image": seo.image {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n    }\n  }\n\n  }\n': LEGAL_PAGE_QUERY_RESULT;
+    '\n  *[_type == "legalPage" && defined(slug.current) &&\n    coalesce(language, $defaultLocale) in [$locale, $defaultLocale]]\n  | order(_createdAt asc, _id asc){\n    "language": coalesce(language, $defaultLocale), "slug": slug.current, title\n  }\n': LEGAL_LINKS_QUERY_RESULT;
+    '\n  *[_type == "page" && route == $route && language == $locale] | order(_createdAt asc, _id asc)[0]{\n    _id, _type, route, language,\n    "title": select(route != "home" => title),\n    "description": select(route != "home" => description),\n    "seo": {\n      \n  "title": coalesce(seo.title, select(route != "home" => title), ""),\n  "description": coalesce(seo.description, select(route != "home" => description), "")\n,\n      "image": seo.image { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n },\n      "noIndex": seo.noIndex == true\n    },\n    sections[attributes.hidden != true]{\n      _key, _type, attributes{ uid, hidden },\n      \n  _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },\n  _type == "galleryModule" => { title, columns, images[]{ _key, \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption }, attributes{ uid, hidden } },\n  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },\n  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } }\n,\n      _type == "heroSection" => {\n        displayName, tagline,\n        nameGraphic { viewBox, paths },\n        terminalUser, terminalInterests,\n        featureImage { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n },\n        sticker { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n },\n        badge {\n          displayName,\n          portrait { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot },\n          status, pass, handle, summary, details, backTitle, backSubtitle, backDescription\n        },\n        gallery[]{ _key, \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption },\n        galleryCaption,\n        folderLabel,\n        "folderItems": folderItems[]{\n          "_key": coalesce(_key, _ref),\n          "document": @->{\n            _type, language, title, "slug": slug.current,\n            "summary": select(_type == "project" => summary, description)\n          }\n        }[document._type in ["project", "post"] && document.language == $locale && defined(document.slug)][0...3]{\n          _key, document{ _type, title, slug, summary }\n        },\n        tracks[]{ _key, title, artist, url, cover { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n } }\n      },\n      _type == "aboutSection" => {\n        headline, biography,\n        interests[]{ _key, area, title, description,\n          image { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption }\n        }\n      },\n      _type == "projectsSection" => { title, description, limit },\n      _type == "writingSection" => { title, description, limit }\n    }\n  }\n': PAGE_QUERY_RESULT;
+    '\n  *[_type == "project" && language == $locale && defined(slug.current) && seo.noIndex != true] | order(coalesce(featured, false) desc, date desc, _id asc)[0...$limit]{ \n    _id,\n    "slug": slug.current,\n    title,\n    summary,\n    role,\n    organization,\n    technologies,\n    date,\n    "featured": coalesce(featured, false),\n    coverImage {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n    }\n }\n': PROJECTS_META_QUERY_RESULT;
+    '{\n  "total": count(*[_type == "project" && language == $locale && defined(slug.current) && seo.noIndex != true]),\n  "items": *[_type == "project" && language == $locale && defined(slug.current) && seo.noIndex != true] | order(coalesce(featured, false) desc, date desc, _id asc)[$start...$end]{ \n    _id,\n    "slug": slug.current,\n    title,\n    summary,\n    role,\n    organization,\n    technologies,\n    date,\n    "featured": coalesce(featured, false),\n    coverImage {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n    }\n }\n}': PROJECTS_INDEX_QUERY_RESULT;
+    '\n  *[_type == "project" && language == $locale && slug.current == $slug][0]{\n    _id,\n    _type,\n    title,\n    "slug": slug.current,\n    summary,\n    role,\n    organization,\n    technologies,\n    status,\n    startDate,\n    endDate,\n    repositoryUrl,\n    liveUrl,\n    date,\n    coverImage {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n\n    },\n    \n  content[attributes.hidden != true]{\n    _key, _type,\n    _type == "block" => { style, listItem, level, children, markDefs },\n    _type == "code" => { code, language, filename },\n    _type == "image" => {\n      \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption\n    },\n    \n  _type == "calloutModule" => { title, tone, body[]{ _key, _type, style, listItem, level, children, markDefs }, attributes{ uid, hidden } },\n  _type == "galleryModule" => { title, columns, images[]{ _key, \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n, crop, hotspot, caption }, attributes{ uid, hidden } },\n  _type == "quoteModule" => { quote, attribution, sourceLabel, sourceUrl, attributes{ uid, hidden } },\n  _type == "accordionModule" => { title, items[]{ _key, title, body[]{ _key, _type, style, listItem, level, children, markDefs }, open }, attributes{ uid, hidden } }\n\n  }\n,\n    \n  "translations": *[_type == "translation.metadata" && references(^._id)].translations[].value->{\n    _type,\n    language,\n    "slug": slug.current,\n    "noIndex": seo.noIndex == true\n  }\n,\n    "seo": { \n    "title": coalesce(seo.title, title, ""),\n    "description": coalesce(seo.description, description, summary, ""),\n    "noIndex": seo.noIndex == true\n }\n  }\n': PROJECT_QUERY_RESULT;
+    '\n  *[_type == "resume" && defined(language) &&\n    defined(firstName) && firstName != "" && defined(lastName) && lastName != ""]{language}\n': RESUME_LANGUAGES_QUERY_RESULT;
+    '\n  *[_type == "resume" && defined(language) &&\n    defined(firstName) && firstName != "" && defined(lastName) && lastName != "" && language == $locale] | order(_createdAt asc, _id asc)[0]{\n    _id,\n    firstName,\n    lastName,\n    displayName,\n    headerQuote,\n    "pdf": pdf.asset->{url, mimeType},\n    contact{email, phone, location, homepage, github, linkedin},\n    sectionOrder,\n    "showProfilePhoto": coalesce(layout.showProfilePhoto, true),\n    profilePhoto{alt, crop, hotspot, asset->{_id, url}},\n    experiences[]{\n      title, society, date, description, tags,\n      roles[]{title, date, description, tags}\n    },\n    projects[]{title, society, date, url, description, tags},\n    education[]{title, date, location},\n    certificates[]{title, issuer, date, location},\n    skills[]{type, items}\n  }\n': RESUME_QUERY_RESULT;
     '\n  *[_type == "settings" && _id == "settings"][0]{\n    title, description, authorName, authorUrl, publisher, twitterHandle,\n    githubUrl, linkedinUrl,\n    ogImage { \n  asset->{\n    _id,\n    url,\n    metadata {\n      lqip,\n      dimensions { width, height }\n    }\n  },\n  alt\n }\n  }\n': SETTINGS_QUERY_RESULT;
-    '\n  {\n    "pages": *[_type == "page"] | order(_createdAt asc, _id asc){\n      route,\n      language,\n      _updatedAt,\n      "noIndex": seo.noIndex == true\n    },\n    "posts": *[_type == "post" && defined(slug.current) && seo.noIndex != true]{\n      "slug": slug.current,\n      language,\n      _updatedAt\n    },\n    "projects": *[_type == "project" && defined(slug.current) && seo.noIndex != true]{\n      "slug": slug.current,\n      language,\n      _updatedAt\n    },\n    "legalPages": *[_type == "legalPage" && defined(slug.current) && seo.noIndex != true]{\n      "slug": slug.current,\n      language,\n      _updatedAt\n    }\n  }\n': SITEMAP_QUERY_RESULT;
-    '\n  count(*[\n    _type == "page" && route == $route && language == $language &&\n    !(_id in [$published, $draft]) && !(_id in path("versions.**"))\n  ])\n': PAGE_IDENTITY_CONFLICT_QUERY_RESULT;
+    '\n  {\n    "pages": *[_type == "page"] | order(_createdAt asc, _id asc){\n      route,\n      language,\n      _updatedAt,\n      "noIndex": seo.noIndex == true\n    },\n    "resumes": *[_type == "resume" && defined(language) &&\n    defined(firstName) && firstName != "" && defined(lastName) && lastName != ""] | order(_createdAt asc, _id asc){\n      language, _updatedAt\n    },\n    "posts": *[_type == "post" && defined(slug.current) && seo.noIndex != true]{\n      "slug": slug.current,\n      language,\n      _updatedAt\n    },\n    "projects": *[_type == "project" && defined(slug.current) && seo.noIndex != true]{\n      "slug": slug.current,\n      language,\n      _updatedAt\n    },\n    "legalPages": *[_type == "legalPage" && defined(slug.current) && seo.noIndex != true]{\n      "slug": slug.current,\n      language,\n      _updatedAt\n    }\n  }\n': SITEMAP_QUERY_RESULT;
+    '\n  *[_type == "page" && route == $route && language == $locale] | order(_createdAt asc, _id asc)[0]{ \n  "title": coalesce(seo.title, select(route != "home" => title), ""),\n  "description": coalesce(seo.description, select(route != "home" => description), "")\n }\n': PAGE_CARD_QUERY_RESULT;
+    '\n  *[_type == "post" && language == $locale && slug.current == $slug][0]{ title, "seo": { \n    "title": coalesce(seo.title, title, ""),\n    "description": coalesce(seo.description, description, summary, ""),\n    "noIndex": seo.noIndex == true\n } }\n': POST_CARD_QUERY_RESULT;
+    '\n  *[_type == "project" && language == $locale && slug.current == $slug][0]{ title, "seo": { \n    "title": coalesce(seo.title, title, ""),\n    "description": coalesce(seo.description, description, summary, ""),\n    "noIndex": seo.noIndex == true\n } }\n': PROJECT_CARD_QUERY_RESULT;
+    '\n  *[_type == "legalPage" && coalesce(language, $defaultLocale) == $locale && slug.current == $slug] | order(_createdAt asc, _id asc)[0]{\n    title, "seo": { \n    "title": coalesce(seo.title, title, ""),\n    "description": coalesce(seo.description, description, summary, ""),\n    "noIndex": seo.noIndex == true\n }\n  }\n': LEGAL_CARD_QUERY_RESULT;
+    '\n  *[_type == "resume" && defined(language) &&\n    defined(firstName) && firstName != "" && defined(lastName) && lastName != "" && language == $locale] | order(_createdAt asc, _id asc)[0]{\n    firstName, lastName, headerQuote\n  }\n': RESUME_CARD_QUERY_RESULT;
+    '\n  count(*[\n    _type == $type && language == $language &&\n    ($type == "resume" || route == $route) &&\n    !(_id in [$published, $draft]) && !(_id in path("versions.**"))\n  ])\n': LOCALIZED_IDENTITY_CONFLICT_QUERY_RESULT;
+    '\n  count(*[\n    _type == $type && slug.current == $slug &&\n    !(_id in [$draft, $published]) && !(_id in path("versions.**")) &&\n    (language == $language || ($type == "legalPage" && $language == $defaultLocale && !defined(language)))\n  ])\n': SLUG_CONFLICT_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

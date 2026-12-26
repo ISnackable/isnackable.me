@@ -1,0 +1,67 @@
+---
+import { pages, projects } from "@repo/cms";
+import { projectsPerPage } from "@repo/cms/data/projects";
+import { contentText } from "@repo/cms/content/text";
+import ContentEmpty from "@/components/ContentEmpty.astro";
+import ProjectCard from "@/components/projects/ProjectCard.astro";
+import Layout from "@/layouts/Layout.astro";
+import { getReaderPage } from "@/server/reader-layout";
+import Pagination from "@/components/Pagination.astro";
+import { collectionHref, parsePage } from "@/lib/pagination";
+
+const { locale, dictionary } = Astro.locals;
+const { content } = dictionary.web;
+const route = {
+  kind: "projects",
+  page: parsePage(Astro.url.searchParams),
+} as const;
+const [{ items, total }, page, layout] = await Promise.all([
+  projects.getIndex(locale, route.page),
+  pages.get("projects", locale),
+  getReaderPage(locale, route),
+]);
+const pageCount = Math.max(1, Math.ceil(total / projectsPerPage));
+if (route.page > pageCount) {
+  return Astro.redirect(collectionHref(locale, { ...route, page: pageCount }));
+}
+---
+
+<Layout {...layout}>
+  <main class="portfolio-content site-shell content-page">
+    <header class="page-heading">
+      <p class="section-label">{content.projectsLabel}</p>
+      <h1>{contentText(page?.title) || dictionary.web.projects.meta.title}</h1>
+      {
+        contentText(page?.description) && (
+          <p class="page-description">{page?.description}</p>
+        )
+      }
+    </header>
+    {
+      items.length ? (
+        <div class="flex flex-col gap-8">
+          {items.map((project) => (
+            <ProjectCard
+              copy={content}
+              featured
+              headingLevel={2}
+              locale={locale}
+              project={project}
+            />
+          ))}
+          <Pagination
+            copy={dictionary.web.pagination}
+            route={route}
+            locale={locale}
+            pageCount={pageCount}
+          />
+        </div>
+      ) : (
+        <ContentEmpty
+          description={content.projectsEmptyBody}
+          title={content.projectsEmpty}
+        />
+      )
+    }
+  </main>
+</Layout>

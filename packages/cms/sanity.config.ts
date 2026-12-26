@@ -8,6 +8,8 @@ import { presentationTool } from "sanity/presentation";
 import { structureTool } from "sanity/structure";
 import { unsplashImageAsset } from "sanity-plugin-asset-source-unsplash";
 import { media } from "sanity-plugin-media";
+import { apiVersion } from "./api-version";
+import { keys } from "./keys";
 import { schemaTypes } from "./schemas/index";
 import {
   SafeStudioField,
@@ -24,9 +26,8 @@ import {
 } from "./studio/templates";
 
 // The Studio build exposes these two public values to the client.
-const apiVersion = "2026-06-21";
-const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ?? "";
-const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET ?? "";
+const { PUBLIC_SANITY_PROJECT_ID: projectId, PUBLIC_SANITY_DATASET: dataset } =
+  keys();
 
 export default defineConfig({
   name: "default",

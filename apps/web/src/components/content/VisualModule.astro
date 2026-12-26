@@ -1,0 +1,156 @@
+---
+import ChevronDown from "@lucide/astro/icons/chevron-down";
+import Info from "@lucide/astro/icons/info";
+import TriangleAlert from "@lucide/astro/icons/triangle-exclamation-point";
+import Lightbulb from "@lucide/astro/icons/lightbulb";
+import { PortableText } from "@portabletext/astro";
+import { stegaClean } from "@sanity/client/stega";
+import type { VisualModule } from "@repo/cms/modules/types";
+import SanityImage from "../SanityImage.astro";
+import ModuleFrame from "./ModuleFrame.astro";
+
+interface Props {
+  node: VisualModule;
+}
+const { node } = Astro.props;
+const hidden = Boolean(node.attributes?.hidden);
+const text =
+  "flex flex-col gap-3 [&_ol]:ml-5 [&_ol]:list-decimal [&_ul]:ml-5 [&_ul]:list-disc";
+const tone =
+  node._type === "calloutModule" ? (stegaClean(node.tone) ?? "note") : "note";
+const Icon =
+  tone === "warning" ? TriangleAlert : tone === "tip" ? Lightbulb : Info;
+const source =
+  node._type === "quoteModule" ? stegaClean(node.sourceUrl ?? "") : "";
+const linked = /^https?:\/\//i.test(source);
+---
+
+{
+  !hidden && (
+    <ModuleFrame
+      attributes={node.attributes}
+      moduleKey={node._key}
+      type={node._type}
+      class:list={[
+        "my-8 min-w-0 [overflow-wrap:anywhere]",
+        node._type === "quoteModule" ? "typeset" : "not-typeset",
+      ]}
+    >
+      {node._type === "calloutModule" && (
+        <aside
+          role="note"
+          data-tone={tone}
+          data-slot="alert"
+          class:list={[
+            "relative grid w-full grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 rounded-lg border bg-card px-4 py-3 text-left text-sm",
+            tone === "warning" ? "text-destructive" : "text-card-foreground",
+          ]}
+        >
+          <Icon class="row-span-2 size-4 translate-y-0.5" />
+          {node.title && (
+            <div class="col-start-2 font-medium">
+              <h2 data-module-title="true">{node.title}</h2>
+            </div>
+          )}
+          <div
+            class:list={[
+              text,
+              "col-start-2 text-sm text-balance md:text-pretty",
+              tone === "warning"
+                ? "text-destructive/90"
+                : "text-muted-foreground",
+            ]}
+          >
+            <PortableText value={structuredClone(node.body ?? [])} />
+          </div>
+        </aside>
+      )}
+      {node._type === "quoteModule" && (
+        <figure>
+          <blockquote>
+            <p class="whitespace-pre-line">{node.quote}</p>
+          </blockquote>
+          {(node.attribution || node.sourceLabel) && (
+            <figcaption>
+              {node.attribution}
+              {node.attribution && node.sourceLabel ? " · " : null}
+              {node.sourceLabel && (
+                <cite class="not-italic">
+                  {linked ? (
+                    <a href={source}>{node.sourceLabel}</a>
+                  ) : (
+                    node.sourceLabel
+                  )}
+                </cite>
+              )}
+            </figcaption>
+          )}
+        </figure>
+      )}
+      {(node._type === "galleryModule" || node._type === "accordionModule") &&
+        node.title && (
+          <h2
+            class="mb-5 font-semibold text-xl tracking-tight"
+            data-module-title="true"
+          >
+            {node.title}
+          </h2>
+        )}
+      {node._type === "galleryModule" && (
+        <div
+          class:list={[
+            "grid grid-cols-1 items-start gap-5",
+            node.columns === 3
+              ? "sm:grid-cols-3"
+              : node.columns !== 1 && "sm:grid-cols-2",
+          ]}
+          data-gallery
+        >
+          {node.images?.map(
+            (image) =>
+              image.asset && (
+                <figure class="min-w-0">
+                  <div class="aspect-4/3">
+                    <SanityImage
+                      class="size-full rounded-lg object-cover"
+                      height={750}
+                      image={image}
+                      sizes="(min-width: 768px) 400px, 100vw"
+                      width={1000}
+                    />
+                  </div>
+                  {image.caption && (
+                    <figcaption class="mt-2 text-muted-foreground text-sm leading-relaxed">
+                      {image.caption}
+                    </figcaption>
+                  )}
+                </figure>
+              ),
+          )}
+        </div>
+      )}
+      {node._type === "accordionModule" &&
+        node.items?.map((item, i) => (
+          <details
+            open={item.open === true}
+            class="group border-b last:border-0"
+          >
+            <summary
+              class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md py-4 text-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden"
+              data-slot="accordion-trigger"
+              data-index={i}
+            >
+              {item.title}
+              <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+            </summary>
+            <div
+              class:list={[text, "pb-4 text-sm"]}
+              data-slot="accordion-content"
+            >
+              <PortableText value={structuredClone(item.body ?? [])} />
+            </div>
+          </details>
+        ))}
+    </ModuleFrame>
+  )
+}
