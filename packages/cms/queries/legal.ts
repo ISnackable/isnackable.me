@@ -2,10 +2,10 @@ import { defineQuery } from "groq";
 import { contentFragment } from "./content";
 import { seoFragment, translationFragment } from "./fragments";
 
-export const legalLocaleFilter = `_type == "legalPage" && coalesce(language, $defaultLocale) == $locale`;
+export const legalBySlug = `*[_type == "legalPage" && language == $locale && slug.current == $slug][0]`;
 
 export const LEGAL_PAGE_QUERY = defineQuery(`
-  *[${legalLocaleFilter} && slug.current == $slug] | order(_createdAt asc, _id asc)[0]{
+  ${legalBySlug}{
     _id,
     _type,
     title,

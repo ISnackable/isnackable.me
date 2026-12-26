@@ -5,10 +5,7 @@ import {
 } from "@repo/cms/content/pages";
 import { PAGE_QUERY } from "@repo/cms/queries/pages";
 import { LOCALIZED_IDENTITY_CONFLICT_QUERY } from "@repo/cms/schemas/utils/identity";
-import {
-  getNewDocumentOptions,
-  pageTemplates,
-} from "@repo/cms/studio/templates";
+import { pageSingletons } from "@repo/cms/studio/structure";
 import { evaluate, parse } from "groq-js";
 import { expect, test } from "vitest";
 
@@ -17,7 +14,7 @@ async function readPage(sections: unknown[], content: unknown[] = []) {
   const dataset = [
     ...content,
     {
-      _id: "imported-home-en",
+      _id: "page-home-en",
       _type: "page",
       route: "home",
       language: "en",
@@ -211,7 +208,7 @@ test.each(pageRoutes)(
     const params = { route, locale: "en" };
     const query = parse(PAGE_QUERY, { params });
     const document = {
-      _id: "page-source",
+      _id: `page-${route}-en`,
       _type: "page",
       route,
       language: "en",
@@ -221,19 +218,13 @@ test.each(pageRoutes)(
     const result = await (
       await evaluate(query, { dataset: [document], params })
     ).get();
-    if (route === "home") {
-      expect(result).toMatchObject({
-        title: null,
-        description: null,
-        seo: { title: "", description: "" },
-      });
-    } else {
-      expect(result).toMatchObject({
-        title: document.title,
-        description: document.description,
-        seo: { title: document.title, description: document.description },
-      });
-    }
+    const title = route === "home" ? null : document.title;
+    const description = route === "home" ? null : document.description;
+    expect(result).toMatchObject({
+      title,
+      description,
+      seo: { title: title ?? "", description: description ?? "" },
+    });
     const seo = { title: "SEO title", description: "SEO description" };
     const authored = await (
       await evaluate(query, { dataset: [{ ...document, seo }], params })
@@ -242,15 +233,16 @@ test.each(pageRoutes)(
   }
 );
 
-test("page blueprints expose route-specific English templates and translations use the plugin", () => {
-  expect(pageTemplates).toHaveLength(3);
-  expect(
-    getNewDocumentOptions(
-      pageTemplates.map((template) => ({ templateId: template.id }))
-    ).map((item) => item.templateId)
-  ).toEqual(["page-home-en", "page-blog-en", "page-projects-en"]);
-  const blueprint = getPageInitialValue("home", "zh");
-  expect(blueprint.language).toBe("zh");
+test("page singletons create neutral English content at fixed source IDs", () => {
+  expect(pageSingletons).toHaveLength(pageRoutes.length);
+  for (const singleton of pageSingletons) {
+    expect(singleton.documentId).toBe(`page-${singleton.id}-en`);
+    expect(singleton.initialValue).toMatchObject({
+      route: singleton.id,
+      language: "en",
+    });
+  }
+  const blueprint = getPageInitialValue("home");
   expect(blueprint).not.toHaveProperty("title");
   expect(blueprint).not.toHaveProperty("description");
   expect(blueprint.sections?.map((section) => section._type)).toEqual([
@@ -262,8 +254,9 @@ test("page blueprints expose route-specific English templates and translations u
   expect(blueprint.sections?.[0]).not.toHaveProperty("displayName");
 });
 
-test("page queries accept imported and plugin-generated IDs without crossing routes or languages", async () => {
+test("page queries match only the English singleton and plugin-generated translations", async () => {
   const dataset = [
+    { _id: "unrelated", _type: "page", route: "home", language: "en" },
     {
       _id: "page-home-en",
       _type: "page",

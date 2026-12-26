@@ -6,7 +6,7 @@ export default defineCliConfig({
     dataset: process.env.PUBLIC_SANITY_DATASET,
   },
   typegen: {
-    path: ["./**/*.{ts,tsx}", "../../apps/web/src/**/*.{ts,tsx}"],
+    path: ["./queries/**/*.ts", "./schemas/utils/**/*.ts"],
     generates: "./sanity.types.ts",
   },
 });

@@ -1,12 +1,26 @@
+import { defaultLocale } from "@repo/internationalization/locales";
 import {
   ALL_FIELDS_GROUP,
   type ArrayOptions,
   defineField,
   type ObjectOptions,
 } from "sanity";
+import { i18nLocales } from "../../studio/localization";
 
 /** Keep the initial form focused; Studio still reveals deep-linked fields. */
 export const hiddenAllFieldsGroup = { ...ALL_FIELDS_GROUP, hidden: true };
+
+/** Authors start in the source language. The translation plugin sets other languages. */
+export const languageField = defineField({
+  name: "language",
+  title: "Language",
+  type: "string",
+  readOnly: true,
+  hidden: true,
+  initialValue: defaultLocale,
+  options: { list: i18nLocales.map(({ id, title }) => ({ title, value: id })) },
+  validation: (rule) => rule.required(),
+});
 
 export const sectionEditorOptions: ObjectOptions = {
   collapsible: false,

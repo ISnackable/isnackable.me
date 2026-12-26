@@ -30,7 +30,9 @@ async function visit(
 
 test.each([
   "/studio",
-  "/api/draft-mode/enable",
+  "/preview/enable",
+  "/preview/disable",
+  "/preview/perspective",
   "/_server-islands/graph",
   "/robots.txt",
   "/sitemap.xml",

@@ -6,7 +6,6 @@ interface MetadataIdentity {
   image?: string;
   imageAlt?: string;
   name: string;
-  publisher?: string;
   twitterHandle?: string;
 }
 
@@ -39,7 +38,6 @@ export function createMetadata({
     description: description || site.description || "",
     siteName: site.name,
     author: site.author?.name ? site.author : undefined,
-    publisher: site.publisher || site.name,
     image: image || site.image,
     imageAlt: (image ? imageAlt : site.imageAlt) || title,
     twitterHandle: site.twitterHandle || undefined,

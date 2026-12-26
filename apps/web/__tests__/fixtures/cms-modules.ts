@@ -57,7 +57,7 @@ export const moduleFixtures: [
         asset: {
           _id: "image-example-2000x1000-png",
           url: "https://cdn.sanity.io/images/example/production/example-2000x1000.png",
-          metadata: { dimensions: { width: 2000, height: 1000 }, lqip: null },
+          metadata: { dimensions: { width: 2000 }, lqip: null },
         },
       },
     ],

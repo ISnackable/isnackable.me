@@ -1,4 +1,5 @@
 ---
+import { readerHref } from "@/lib/routes";
 import { contentPath } from "@repo/config/routes";
 import GitHubLogoIcon from "./GitHub.svg";
 import LinkedInLogoIcon from "./LinkedIn.svg";
@@ -70,7 +71,10 @@ const navLinks = [
         {
           navLinks.map((link) => (
             <li>
-              <a class="hover:text-foreground" href={link.href}>
+              <a
+                class="hover:text-foreground"
+                href={readerHref(link.href, Astro.locals.preview)}
+              >
                 {link.label}
               </a>
             </li>
@@ -89,7 +93,10 @@ const navLinks = [
                       <li>
                         <a
                           class="hover:text-foreground"
-                          href={contentPath(legalLocale, "legal", post.slug)}
+                          href={readerHref(
+                            contentPath(legalLocale, "legal", post.slug),
+                            Astro.locals.preview,
+                          )}
                           hreflang={legalLocale}
                           lang={legalLocale}
                         >
@@ -102,7 +109,10 @@ const navLinks = [
               ) : (
                 <a
                   class="hover:text-foreground"
-                  href={contentPath(legalLocale, "legal", firstLegalPage.slug)}
+                  href={readerHref(
+                    contentPath(legalLocale, "legal", firstLegalPage.slug),
+                    Astro.locals.preview,
+                  )}
                   hreflang={legalLocale}
                   lang={legalLocale}
                 >

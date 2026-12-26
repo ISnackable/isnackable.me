@@ -1,5 +1,7 @@
 ---
-import { blog, pages, postsPerPage } from "@repo/cms";
+import { readerHref } from "@/lib/routes";
+import { getBlogIndex, postsPerPage } from "@repo/cms/data/blog";
+import { getPage } from "@repo/cms/data/pages";
 import { contentText } from "@repo/cms/content/text";
 import JsonLd from "@/components/JsonLd.astro";
 import { parseBlogFilters } from "@/lib/blog-discovery";
@@ -16,13 +18,18 @@ const { content, blog: copy } = dictionary.web;
 const filters = parseBlogFilters(Astro.url.searchParams);
 const route = { kind: "blog", ...filters } as const;
 const [page, { posts, tags, total }, layout] = await Promise.all([
-  pages.get("blog", locale),
-  blog.getIndex(locale, filters),
+  getPage("blog", locale),
+  getBlogIndex(locale, filters),
   getReaderPage(locale, route),
 ]);
 const pageCount = Math.max(1, Math.ceil(total / postsPerPage));
 if (filters.page > pageCount) {
-  return Astro.redirect(collectionHref(locale, { ...route, page: pageCount }));
+  return Astro.redirect(
+    readerHref(
+      collectionHref(locale, { ...route, page: pageCount }),
+      Astro.locals.preview,
+    ),
+  );
 }
 const filtered = filters.q || filters.tag;
 ---

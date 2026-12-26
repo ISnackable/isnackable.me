@@ -41,7 +41,7 @@ export function cacheReaderResponse(
     request.method !== "GET" ||
     request.headers.has("Authorization") ||
     url.search ||
-    locals.draft ||
+    locals.preview ||
     response.status !== 200 ||
     response.headers.has("Set-Cookie") ||
     response.headers.has("Cache-Control")

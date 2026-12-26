@@ -1,56 +1,56 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { ClientReturn, QueryParams } from "@sanity/client";
+import type {
+  ClientParams,
+  ClientReturn,
+  QueryParams,
+  SanityQueries,
+} from "@sanity/client";
 import { client } from "./client";
-import {
-  type PreviewPerspective,
-  previewCookie,
-  privatePreviewResponse,
-  verifyPreviewSession,
-} from "./preview-session";
+import type { PreviewPerspective } from "./preview-session";
 import { hasSyncTags } from "./sync-tags";
 
-interface Cookies {
-  get(name: string): { value: string } | undefined;
-}
-
-export interface FetchOptions {
-  perspective?: "published";
-  stega?: boolean;
-}
-
 interface RequestState {
-  degraded: boolean;
   preview?: PreviewPerspective;
   queries: Map<string, Promise<unknown>>;
   reader: typeof client;
-  tags: Set<string>;
+  tags?: Set<string>;
 }
 
 const requests = new AsyncLocalStorage<RequestState>();
+// Keep identifiers and enum values usable as keys while preserving edit overlays on prose.
+const controlFields = new Set(["area", "tone", "uid", "tags", "sectionOrder"]);
+
+/** The page and edge cache share exactly the same published dependencies. */
+export function getSyncTags() {
+  const tags = requests.getStore()?.tags;
+  return tags ? [...tags] : [];
+}
 
 export async function withSanity(
-  cookies: Cookies,
+  preview: { token: string; perspective: PreviewPerspective } | undefined,
   next: () => Promise<Response>,
   onCacheable?: (response: Response, tags: string[]) => void
 ) {
-  const session = cookies.get(previewCookie)?.value;
-  const token = process.env.SANITY_API_READ_TOKEN;
-  const preview =
-    session && token ? await verifyPreviewSession(session, token) : undefined;
-  const reader = preview ? client.withConfig({ token, useCdn: false }) : client;
   const state: RequestState = {
-    preview,
-    reader,
+    preview: preview?.perspective,
+    reader: preview
+      ? client.withConfig({
+          token: preview.token,
+          useCdn: false,
+          stega: {
+            filter: (context) =>
+              !context.sourcePath.some(
+                (part) => typeof part === "string" && controlFields.has(part)
+              ) && context.filterDefault(context),
+          },
+        })
+      : client,
     queries: new Map(),
-    degraded: false,
-    tags: new Set(),
+    tags: preview ? undefined : new Set(),
   };
   const response = await requests.run(state, next);
-  if (preview) {
-    return privatePreviewResponse(response);
-  }
-  // A failed read may still render useful fallback HTML or a share card.
-  if (state.degraded) {
+  if (!state.tags) {
+    // A failed query can still leave a usable page or share image.
     response.headers.set("Cache-Control", "private, no-store");
   } else if (state.tags.size) {
     onCacheable?.(response, [...state.tags]);
@@ -58,63 +58,67 @@ export async function withSanity(
   return response;
 }
 
-export function isDraftMode() {
-  return Boolean(requests.getStore()?.preview);
-}
-
-/** Share identical data reads only within one SSR request (layout, SEO, page). */
-export async function cachedSanity<const Query extends string>({
-  operation = "sanity.query",
-  query,
-  params = {},
-  perspective,
-  stega,
-}: FetchOptions & { query: Query; operation?: string; params?: QueryParams }) {
+/** Match Sanity TypeGen and deduplicate identical reads within one render. */
+export function sanityFetch<Q extends keyof SanityQueries>(
+  query: Q,
+  {
+    operation,
+    params = {},
+    perspective,
+  }: {
+    operation: string;
+    params?: ClientParams<Q>;
+    perspective?: "published";
+  }
+): Promise<ClientReturn<Q>> {
   const state = requests.getStore();
   const preview = state?.preview;
   const options = {
-    perspective:
-      perspective === "published" || !preview ? "published" : preview,
-    stega: Boolean(preview && perspective !== "published" && stega !== false),
+    perspective: perspective ?? preview ?? "published",
+    stega: Boolean(preview && !perspective),
     useCdn: !preview,
     filterResponse: false,
     returnQuery: false,
-    // Revalidate stale API CDN content before refilling a purged reader page.
+    // A stale CDN response would refill a just-purged page with old content.
     cacheMode: preview ? undefined : "noStale",
   } as const;
-  const key = JSON.stringify([query, params, options]);
-  let result = state?.queries.get(key);
-  if (!result) {
-    const started = Date.now();
-    result = (state?.reader ?? client)
-      .fetch(query, params, options)
-      .then(({ result: data, syncTags }) => {
-        if (!state || preview) {
-          return data;
-        }
-        if (data === undefined || !hasSyncTags(syncTags)) {
-          state.degraded = true;
-          console.warn({ operation, outcome: "incomplete" });
-          return data;
-        }
-        for (const tag of syncTags) {
-          state.tags.add(tag);
-        }
-        return data;
-      })
-      .catch((error: unknown) => {
-        if (state) {
-          state.degraded = true;
-        }
-        // Log once per deduplicated read, without GROQ, document values or credentials.
-        console.warn({
-          operation,
-          outcome: "failed",
-          durationMs: Date.now() - started,
-        });
-        throw error;
-      });
-    state?.queries.set(key, result);
+  const key = JSON.stringify([
+    query,
+    params,
+    options.perspective,
+    options.stega,
+  ]);
+  const pending = state?.queries.get(key);
+  if (pending) {
+    return pending as Promise<ClientReturn<Q>>;
   }
-  return { data: (await result) as ClientReturn<Query> };
+  const started = Date.now();
+  const read = (state?.reader ?? client)
+    .fetch<unknown, QueryParams, Q>(query, params, options)
+    .then(({ result, syncTags }) => {
+      if (state?.tags) {
+        if (result === undefined || !hasSyncTags(syncTags)) {
+          state.tags = undefined;
+          console.warn({ operation, outcome: "incomplete" });
+        } else {
+          for (const tag of syncTags) {
+            state.tags.add(tag);
+          }
+        }
+      }
+      return result;
+    })
+    .catch((error: unknown) => {
+      if (state) {
+        state.tags = undefined;
+      }
+      console.warn({
+        operation,
+        outcome: "failed",
+        durationMs: Date.now() - started,
+      });
+      throw error;
+    });
+  state?.queries.set(key, read);
+  return read;
 }

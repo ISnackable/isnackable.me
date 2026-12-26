@@ -26,7 +26,9 @@ For Studio, allow `http://localhost:3001` with credentials in Sanity's CORS sett
 
 Run `pnpm dev` and open [the site](http://localhost:3001) or
 [Studio](http://localhost:3001/studio). **Local Studio edits affect the same
-dataset as production.** Use drafts to try changes.
+dataset as production.** Use drafts to try changes. To preview them, set a
+Viewer token in `apps/web/.env.local` as `SANITY_API_READ_TOKEN`, restart the
+server and open [Presentation](docs/development.md#studio-and-preview) in Studio.
 
 ## Verify and deploy
 

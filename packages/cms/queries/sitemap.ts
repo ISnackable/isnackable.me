@@ -1,9 +1,10 @@
 import { defineQuery } from "groq";
+import { pageIdentityFilter } from "./pages";
 import { resumeFilter } from "./resume";
 
 export const SITEMAP_QUERY = defineQuery(`
   {
-    "pages": *[_type == "page"] | order(_createdAt asc, _id asc){
+    "pages": *[${pageIdentityFilter}]{
       route,
       language,
       _updatedAt,

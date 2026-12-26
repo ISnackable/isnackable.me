@@ -1,4 +1,4 @@
-import type { ResumeData } from "@repo/cms";
+import type { ResumeData } from "@repo/cms/data/resume";
 import type { Locale } from "@repo/internationalization";
 import { stegaClean } from "@sanity/client/stega";
 

@@ -68,6 +68,11 @@
     "home": "Back to all files"
   },
   "web": {
+    "updates": {
+      "message": "This page has been updated.",
+      "refresh": "Refresh",
+      "dismiss": "Dismiss"
+    },
     "social": {
       "home": "Portfolio",
       "blog": "Writing",

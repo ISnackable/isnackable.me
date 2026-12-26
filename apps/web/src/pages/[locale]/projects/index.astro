@@ -1,6 +1,7 @@
 ---
-import { pages, projects } from "@repo/cms";
-import { projectsPerPage } from "@repo/cms/data/projects";
+import { readerHref } from "@/lib/routes";
+import { getProjectsIndex, projectsPerPage } from "@repo/cms/data/projects";
+import { getPage } from "@repo/cms/data/pages";
 import { contentText } from "@repo/cms/content/text";
 import ContentEmpty from "@/components/ContentEmpty.astro";
 import ProjectCard from "@/components/projects/ProjectCard.astro";
@@ -16,13 +17,18 @@ const route = {
   page: parsePage(Astro.url.searchParams),
 } as const;
 const [{ items, total }, page, layout] = await Promise.all([
-  projects.getIndex(locale, route.page),
-  pages.get("projects", locale),
+  getProjectsIndex(locale, route.page),
+  getPage("projects", locale),
   getReaderPage(locale, route),
 ]);
 const pageCount = Math.max(1, Math.ceil(total / projectsPerPage));
 if (route.page > pageCount) {
-  return Astro.redirect(collectionHref(locale, { ...route, page: pageCount }));
+  return Astro.redirect(
+    readerHref(
+      collectionHref(locale, { ...route, page: pageCount }),
+      Astro.locals.preview,
+    ),
+  );
 }
 ---
 

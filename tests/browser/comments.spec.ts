@@ -23,10 +23,7 @@ test.describe("configured comments", () => {
     !config,
     "Run with the four GISCUS_* identifiers configured at test time."
   );
-  test("follow the theme and stay out of draft previews", async ({
-    page,
-    baseURL,
-  }) => {
+  test("follow the theme and stay out of draft previews", async ({ page }) => {
     // Exercise the real widget while keeping this regression test off GitHub.
     await page.route("https://giscus.app/**", (route) =>
       route.fulfill({
@@ -60,10 +57,9 @@ test.describe("configured comments", () => {
     await page.reload();
     await expect(widget).toHaveAttribute("term", term as string);
 
-    await enterPreview(page, baseURL);
-    await page.reload();
+    await enterPreview(page, article);
     await expect(
-      page.getByRole("link", { name: "Disable Draft Mode" })
+      page.getByRole("link", { name: "Exit preview" })
     ).toBeVisible();
     await expect(widget).toHaveCount(0);
     await expect(link).toHaveCount(0);

@@ -1,6 +1,7 @@
 ---
+import { readerHref } from "@/lib/routes";
 import { contentPath } from "@repo/config/routes";
-import type { ProjectMeta } from "@repo/cms";
+import type { ProjectMeta } from "@repo/cms/types";
 import { badgeVariants } from "@repo/design-system/components/ui/badge";
 
 import { cn } from "@repo/design-system/lib/utils";
@@ -31,7 +32,10 @@ const Heading = headingLevel === 2 ? "h2" : "h3";
 <a
   class="content-link project-link group"
   data-astro-prefetch="hover"
-  href={contentPath(locale, "projects", project.slug)}
+  href={readerHref(
+    contentPath(locale, "projects", project.slug),
+    Astro.locals.preview,
+  )}
 >
   <article
     data-slot="card"

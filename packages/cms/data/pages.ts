@@ -1,43 +1,16 @@
-import { stegaClean } from "@sanity/client/stega";
+import type { Locale } from "@repo/internationalization/locales";
 import type { PageRoute } from "../content/pages";
-import { cachedSanity, type FetchOptions } from "../live";
-import { cleanModuleControls } from "../modules/presentation";
-
+import { sanityFetch } from "../live";
 import { PAGE_QUERY } from "../queries/pages";
-import type { PAGE_QUERY_RESULT } from "../sanity.types";
 
-export const pages = {
-  get: async (
-    route: PageRoute,
-    locale: string,
-    options?: FetchOptions
-  ): Promise<PAGE_QUERY_RESULT> => {
-    const { data } = await cachedSanity({
-      ...options,
-      operation: "sanity.page",
-      query: PAGE_QUERY,
-      params: { route, locale },
-    });
-    if (!data) {
-      return null;
-    }
-    return {
-      ...data,
-      route: stegaClean(data.route),
-      language: stegaClean(data.language),
-      sections:
-        data.sections?.map((section) =>
-          section._type === "aboutSection"
-            ? {
-                ...section,
-                interests:
-                  section.interests?.map((interest) => ({
-                    ...interest,
-                    area: stegaClean(interest.area),
-                  })) ?? null,
-              }
-            : cleanModuleControls(section)
-        ) ?? null,
-    };
-  },
-};
+export function getPage(
+  route: PageRoute,
+  locale: Locale,
+  perspective?: "published"
+) {
+  return sanityFetch(PAGE_QUERY, {
+    operation: "sanity.page",
+    params: { route, locale },
+    perspective,
+  });
+}

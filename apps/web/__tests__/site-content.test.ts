@@ -16,7 +16,6 @@ const settings = (
   description: null,
   authorName: null,
   authorUrl: null,
-  publisher: null,
   twitterHandle: null,
   githubUrl: null,
   linkedinUrl: null,
@@ -35,16 +34,6 @@ test("an empty CMS has neutral branding and no fabricated identity or social acc
   expect(metadata.title).toBe("Home | Portfolio");
 });
 
-test("the copyright holder never borrows the site or author name", () => {
-  const site = resolveSiteSettings(
-    settings({
-      title: "Site identity",
-      authorName: "Author identity",
-    })
-  );
-  expect(site.publisher).toBe("");
-});
-
 test("site identity, authorship, descriptions, and social images come from the CMS", () => {
   const site = resolveSiteSettings(
     settings({
@@ -52,20 +41,18 @@ test("site identity, authorship, descriptions, and social images come from the C
       description: "Independent work.",
       authorName: "Example Author",
       authorUrl: "https://example.com",
-      publisher: "Example Studio",
       twitterHandle: "@example",
       ogImage: {
-        asset: {
-          _id: "image-example",
-          url: "https://cdn.sanity.io/images/example/social.png",
-          metadata: null,
-        },
+        asset: { _id: "image-example-1800x945-png" },
         alt: null,
+        crop: null,
+        hotspot: null,
       },
     })
   );
   const metadata = createMetadata({ title: "Projects", site });
   expect(metadata.title).toBe("Projects | A studio");
+  expect(new URL(site.image).searchParams.get("fm")).toBe("jpg");
   expect(metadata.description).toBe("Independent work.");
   expect(metadata.author).toEqual({
     name: "Example Author",
@@ -73,7 +60,6 @@ test("site identity, authorship, descriptions, and social images come from the C
   });
   expect(metadata).toMatchObject({
     siteName: "A studio",
-    publisher: "Example Studio",
     image: site.image,
     twitterHandle: "@example",
   });

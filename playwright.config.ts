@@ -9,6 +9,8 @@ const chromium = {
 const webkitTests = [
   "**/reader-layout.spec.ts",
   "**/blog-discovery.spec.ts",
+  "**/live.spec.ts",
+  "**/preview.spec.ts",
   "**/studio.spec.ts",
 ];
 

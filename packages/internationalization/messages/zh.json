@@ -68,6 +68,11 @@
     "home": "返回所有文件"
   },
   "web": {
+    "updates": {
+      "message": "此页面有新内容。",
+      "refresh": "刷新",
+      "dismiss": "关闭"
+    },
     "social": {
       "home": "个人作品集",
       "blog": "博客",

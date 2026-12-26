@@ -1,14 +1,14 @@
 ---
+import { getPost } from "@repo/cms/data/blog";
 import { contentPath } from "@repo/config/routes";
 import ArrowLeftIcon from "@lucide/astro/icons/arrow-left";
-import { blog } from "@repo/cms";
 import { getTableOfContents } from "@repo/cms/content/rich-text/headings";
 import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
 import Comments from "@/components/Comments.astro";
 import { getGiscusConfig } from "@repo/comments/config";
 import JsonLd from "@/components/JsonLd.astro";
 import { articleDiscussionTerm } from "@/lib/comments";
-import { getContentSlug } from "@/lib/routes";
+import { getContentSlug, readerHref } from "@/lib/routes";
 import { siteUrl } from "@/lib/site-url";
 import ArticleBody from "@/components/ArticleBody.astro";
 import ArticleMeta from "@/components/ArticleMeta.astro";
@@ -16,11 +16,11 @@ import Sidebar from "@/components/blog/Sidebar.astro";
 import Layout from "@/layouts/Layout.astro";
 import { getReaderPage } from "@/server/reader-layout";
 
-const { locale, dictionary, draft } = Astro.locals;
+const { locale, dictionary, preview } = Astro.locals;
 const slug = getContentSlug(Astro.request);
 if (!slug) return Astro.rewrite("/404");
 const [post, layout] = await Promise.all([
-  blog.getPost(slug, locale),
+  getPost(slug, locale),
   getReaderPage(locale, { kind: "post", slug }),
 ]);
 if (!post) {
@@ -28,7 +28,8 @@ if (!post) {
 }
 
 const { content } = dictionary.web;
-const comments = post.commentsEnabled && !draft && getGiscusConfig(process.env);
+const comments =
+  post.commentsEnabled && !preview && getGiscusConfig(process.env);
 const title = post.title ?? content.untitled;
 const author = post.authors?.at(0)?.name;
 const body = post.content ?? [];
@@ -52,7 +53,7 @@ const permalink = new URL(
       mainEntityOfPage: { "@type": "WebPage", "@id": permalink.href },
       headline: title,
       image: post.image?.asset?.url ?? undefined,
-      dateModified: post.date || undefined,
+      dateModified: post._updatedAt,
       author: author ?? undefined,
       isAccessibleForFree: true,
     }}
@@ -67,7 +68,7 @@ const permalink = new URL(
         <div class="article-measure text-lg">
           <a
             class="inline-flex min-h-6 items-center gap-2 rounded-sm text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
-            href={`/${locale}/blog`}
+            href={readerHref(`/${locale}/blog`, Astro.locals.preview)}
           >
             <ArrowLeftIcon aria-hidden="true" class="size-4" />
             {content.backToBlog}

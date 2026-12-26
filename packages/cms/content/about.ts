@@ -1,4 +1,3 @@
-import { stegaClean } from "@sanity/client/stega";
 import type { AboutSectionContent } from "./pages";
 import { contentText } from "./text";
 
@@ -27,7 +26,7 @@ export function resolveAbout(
   const interests: AboutInterest[] = [];
   for (const item of section?.interests ?? []) {
     // The illustration style is independent of the topic’s identity.
-    const style = stegaClean(item.area);
+    const style = item.area;
     if (
       !(
         (style === "software" || style === "systems" || style === "security") &&

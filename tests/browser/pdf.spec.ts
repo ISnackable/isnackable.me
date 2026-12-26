@@ -5,11 +5,9 @@ test.use({ javaScriptEnabled: false });
 
 test("the uploaded PDF is a direct link and draft downloads stay out of public pages", async ({
   page,
-  baseURL,
   request,
 }) => {
-  await enterPreview(page, baseURL);
-  const response = await page.goto("/en/resume");
+  const response = await enterPreview(page, "/en/resume");
   expect(response?.status()).toBe(200);
   expect(response?.headers()["cache-control"]).toContain("private");
   expect(response?.headers()["cache-control"]).toContain("no-store");

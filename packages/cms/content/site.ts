@@ -1,6 +1,7 @@
 import { siteConfig } from "@repo/config/site";
 import { stegaClean } from "@sanity/client/stega";
 import type { SETTINGS_QUERY_RESULT } from "../sanity.types";
+import { socialImageUrl } from "./images";
 import { contentText } from "./text";
 
 const GITHUB_PROFILE_URL = /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/?$/;
@@ -33,7 +34,6 @@ export function resolveSiteSettings(document: SETTINGS_QUERY_RESULT) {
       name: contentText(document?.authorName),
       url: httpsUrl(document?.authorUrl),
     },
-    publisher: contentText(document?.publisher),
     twitterHandle: stegaClean(document?.twitterHandle ?? ""),
     social: {
       github: githubUsername(document?.githubUrl)
@@ -41,7 +41,7 @@ export function resolveSiteSettings(document: SETTINGS_QUERY_RESULT) {
         : "",
       linkedin: httpsUrl(document?.linkedinUrl),
     },
-    image: httpsUrl(document?.ogImage?.asset?.url),
+    image: socialImageUrl(document?.ogImage),
   };
 }
 

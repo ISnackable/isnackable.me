@@ -17,13 +17,8 @@ import {
   SafeStudioItem,
 } from "./studio/components/safe-form-components";
 import { i18nLocales, localizedSchemaTypes } from "./studio/localization";
-import { resolve } from "./studio/presentation";
-import { structure } from "./studio/structure";
-import {
-  getNewDocumentOptions,
-  localizedTemplates,
-  pageTemplates,
-} from "./studio/templates";
+import { previewUrl, resolve } from "./studio/presentation";
+import { pageSingletons, structure } from "./studio/structure";
 
 // The Studio build exposes these two public values to the client.
 const { PUBLIC_SANITY_PROJECT_ID: projectId, PUBLIC_SANITY_DATASET: dataset } =
@@ -39,37 +34,22 @@ export default defineConfig({
 
   plugins: [
     structureTool({ structure }),
-    // Document-level internationalization for presentation content types.
     documentInternationalization({
+      apiVersion,
       supportedLanguages: i18nLocales,
       schemaTypes: [...localizedSchemaTypes],
-      languageField: "language",
       allowCreateMetaDoc: true,
       addTemplates: false,
     }),
-    // Presentation tool configuration for Visual Editing
-    presentationTool({
-      resolve,
-      previewUrl: {
-        // The Studio and its preview share an origin.
-        initial: "/",
-        previewMode: {
-          enable: "/api/draft-mode/enable",
-        },
-      },
-    }),
-    // Additional plugins for enhanced functionality
-    visionTool(),
+    presentationTool({ resolve, previewUrl }),
+    visionTool({ defaultApiVersion: apiVersion }),
     codeInput(),
     colorInput(),
     media(),
     unsplashImageAsset(),
   ],
 
-  schema: {
-    types: schemaTypes,
-    templates: (prev) => [...prev, ...localizedTemplates, ...pageTemplates],
-  },
+  schema: { types: schemaTypes },
 
   form: {
     components: {
@@ -80,13 +60,10 @@ export default defineConfig({
   },
 
   document: {
-    newDocumentOptions: getNewDocumentOptions,
+    singletons: ["settings", ...pageSingletons],
     actions: (prev, context) =>
-      context.schemaType === "settings"
-        ? prev.filter(
-            (action) =>
-              action.action !== "duplicate" && action.action !== "delete"
-          )
+      context.singleton === "settings"
+        ? prev.filter((action) => action.action !== "delete")
         : prev,
   },
 });

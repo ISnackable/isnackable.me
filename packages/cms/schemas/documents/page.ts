@@ -6,8 +6,7 @@ import { defineArrayMember, defineField, defineType } from "sanity";
 import { pageLabels } from "../../content/pages";
 import { validateModuleAnchors } from "../../modules/anchors";
 import { articleModuleMembers } from "../../modules/schema";
-import { i18nLocales } from "../../studio/localization";
-import { hiddenAllFieldsGroup } from "../shared/editorial";
+import { hiddenAllFieldsGroup, languageField } from "../shared/editorial";
 import { validateLocalizedIdentity } from "../utils/identity";
 
 /** Pages share the document translation workflow used by posts and projects. */
@@ -45,17 +44,7 @@ export const page = defineType({
       },
       validation: (rule) => rule.required(),
     }),
-    defineField({
-      name: "language",
-      type: "string",
-      group: "settings",
-      readOnly: true,
-      hidden: true,
-      options: {
-        list: i18nLocales.map(({ id, title }) => ({ title, value: id })),
-      },
-      validation: (rule) => rule.required(),
-    }),
+    { ...languageField, group: "settings" },
     defineField({
       name: "title",
       title: "Page title",

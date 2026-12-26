@@ -1,12 +1,12 @@
 ---
-import { resume } from "@repo/cms";
+import { getResume } from "@repo/cms/data/resume";
 import StandardResume from "@/components/resume/StandardResume.astro";
 import Layout from "@/layouts/Layout.astro";
 import { getReaderPage } from "@/server/reader-layout";
 
 const { locale, dictionary } = Astro.locals;
 const [profile, layout] = await Promise.all([
-  resume.get(locale),
+  getResume(locale),
   getReaderPage(locale, { kind: "resume" }),
 ]);
 if (!(profile?.firstName && profile.lastName)) {

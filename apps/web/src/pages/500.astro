@@ -1,11 +1,14 @@
 ---
+import { readerHref } from "@/lib/routes";
 import { fonts } from "@repo/design-system/lib/fonts";
 import ErrorState from "../components/ErrorState.astro";
 import { getPortfolioDictionary } from "@repo/internationalization";
 import { resolveLocale } from "@repo/internationalization/locales";
 import SiteHead from "../components/SiteHead.astro";
 import "../styles.css";
-const locale = resolveLocale(Astro.originPathname.split("/")[1] ?? "");
+const locale =
+  Astro.locals.locale ??
+  resolveLocale(Astro.originPathname.split("/")[1] ?? "");
 const { errors } = (await getPortfolioDictionary(locale)).web;
 ---
 
@@ -23,7 +26,7 @@ const { errors } = (await getPortfolioDictionary(locale)).web;
       actionLabel={errors.retry}
       homeHref={Astro.originPathname}
       secondaryActionLabel={errors.home}
-      secondaryHref={`/${locale}`}
+      secondaryHref={readerHref(`/${locale}`, Astro.locals.preview)}
     />
   </body>
 </html>

@@ -6,7 +6,7 @@ import { slugify } from "./slugify";
 import type { RichTextNode } from "./types";
 
 /** Compute once from the whole body so rendering and contents share collision rules. */
-export function getHeadingAnchors(body: TypedObject[], prefix = "") {
+export function getHeadingAnchors(body: TypedObject[]) {
   const used = new Set<string>([
     ...articleReservedIds,
     ...body.flatMap((block) =>
@@ -29,7 +29,7 @@ export function getHeadingAnchors(body: TypedObject[], prefix = "") {
         .map((span) => (typeof span?.text === "string" ? span.text : ""))
         .join("")
     );
-    const base = `${prefix}${slugify(title) || "heading"}`;
+    const base = slugify(title) || "heading";
     let id = base;
     let suffix = 1;
     while (used.has(id)) {

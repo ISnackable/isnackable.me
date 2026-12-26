@@ -1,5 +1,5 @@
 ---
-import type { ResumeData } from "@repo/cms";
+import type { ResumeData } from "@repo/cms/data/resume";
 import { contentText } from "@repo/cms/content/text";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
@@ -98,13 +98,9 @@ const sidebarSections = orderedSections.filter((s) =>
                 <span class="hidden only:block" aria-hidden="true">
                   {initials}
                 </span>
-                {photo?.asset?._id && (
+                {photo?.asset && (
                   <SanityImage
-                    image={{
-                      ...photo,
-                      alt: displayName,
-                      asset: { ...photo.asset, _id: photo.asset._id },
-                    }}
+                    image={{ ...photo, alt: photo.alt || displayName }}
                     class="size-full object-cover"
                     width={336}
                     height={336}

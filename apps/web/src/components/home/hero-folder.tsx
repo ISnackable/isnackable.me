@@ -4,10 +4,12 @@ import { contentPath } from "@repo/config/routes";
 import type { PortfolioDictionary } from "@repo/internationalization";
 import { stegaClean } from "@sanity/client/stega";
 import { ArrowUpRightIcon, FileCode2Icon, FileTextIcon } from "lucide-react";
+import { readerHref } from "@/lib/routes";
 import { Folder } from "./folder";
 
 export function HeroFolder({
   items,
+  preview,
   label,
   copy,
   locale,
@@ -16,6 +18,7 @@ export function HeroFolder({
   label: string;
   copy: PortfolioDictionary["web"]["home"]["folder"];
   locale: string;
+  preview: boolean;
 }) {
   return (
     <Folder label={label}>
@@ -28,10 +31,13 @@ export function HeroFolder({
         return (
           <a
             className="hero-folder-card"
-            href={contentPath(
-              locale,
-              isProject ? "projects" : "blog",
-              stegaClean(document.slug)
+            href={readerHref(
+              contentPath(
+                locale,
+                isProject ? "projects" : "blog",
+                stegaClean(document.slug)
+              ),
+              preview
             )}
             key={_key}
           >

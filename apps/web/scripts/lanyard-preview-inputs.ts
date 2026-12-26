@@ -1,7 +1,5 @@
 import { apiVersion } from "@repo/cms/api-version";
-import { urlFor } from "@repo/cms/content/images";
-import type { HeroSectionContent } from "@repo/cms/content/pages";
-import { httpsUrl } from "@repo/cms/content/site";
+import { portraitUrl } from "@repo/cms/content/images";
 import { PAGE_QUERY } from "@repo/cms/queries/pages";
 import { locales } from "@repo/internationalization/locales";
 import { createClient } from "@sanity/client";
@@ -30,9 +28,11 @@ export async function previewInputs(
   const signal = AbortSignal.timeout(30_000);
   const results = await Promise.all(
     locales.map(async (locale) => {
-      const page = await client.fetch<{
-        sections?: HeroSectionContent[];
-      } | null>(PAGE_QUERY, { route: "home", locale }, { signal });
+      const page = await client.fetch(
+        PAGE_QUERY,
+        { route: "home", locale },
+        { signal }
+      );
       const badge = page?.sections?.find(
         (section) => section._type === "heroSection"
       )?.badge;
@@ -44,11 +44,7 @@ export async function previewInputs(
         messages[locale].placeholderName,
         messages[locale].flipBack
       );
-      const portrait = badge.portrait?.asset?.url
-        ? httpsUrl(
-            urlFor(badge.portrait).width(512).height(512).fit("crop").url()
-          )
-        : "";
+      const portrait = portraitUrl(badge.portrait);
       return {
         key: lanyardPreviewKey(dictionary, portrait),
         locale,

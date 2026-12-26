@@ -1,14 +1,22 @@
 ---
-import { VisualEditing } from "@sanity/astro/visual-editing";
+import { previewPrefix } from "@repo/config/routes";
+import { buttonVariants } from "@repo/design-system/components/ui/button";
+import { PreviewEditor } from "./preview-editor";
+
+const { preview } = Astro.locals;
+const { pathname, search } = new URL(Astro.request.url);
+const exit = `${previewPrefix}/disable?redirect=${encodeURIComponent(previewPrefix + pathname + search)}`;
 ---
 
-<VisualEditing enabled />
+{preview && <PreviewEditor client:only="react" perspective={preview} />}
 <a
   id="exit-preview"
-  class="fixed right-4 bottom-4 z-50 rounded-full bg-red-500 px-4 py-2 font-semibold text-sm text-white shadow-lg hover:bg-red-600"
-  href="/api/draft-mode/disable"
+  class={buttonVariants({ class: "fixed right-4 bottom-4 z-50 shadow-lg" })}
+  data-astro-prefetch="false"
+  data-astro-reload
+  href={exit}
 >
-  Disable Draft Mode
+  Exit preview
 </a>
 <script is:inline>
   if (window.self !== window.top) {

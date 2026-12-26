@@ -7,7 +7,7 @@ export const contentFragment = `
     _type == "block" => { style, listItem, level, children, markDefs },
     _type == "code" => { code, language, filename },
     _type == "image" => {
-      ${imageFragment}, crop, hotspot, caption
+      ${imageFragment}, caption
     },
     ${visualModuleProjection}
   }

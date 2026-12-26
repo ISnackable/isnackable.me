@@ -3,7 +3,6 @@ import type { SlugValidationContext } from "@sanity/types";
 import { defineQuery } from "groq";
 import { getPublishedId, type SlugRule } from "sanity";
 import { apiVersion } from "../../api-version";
-import { defaultLocaleId } from "../../studio/localization";
 
 export function validateContentSlug(collection: ContentCollection) {
   return (rule: SlugRule) =>
@@ -18,9 +17,8 @@ export function validateContentSlug(collection: ContentCollection) {
 
 export const SLUG_CONFLICT_QUERY = defineQuery(`
   count(*[
-    _type == $type && slug.current == $slug &&
-    !(_id in [$draft, $published]) && !(_id in path("versions.**")) &&
-    (language == $language || ($type == "legalPage" && $language == $defaultLocale && !defined(language)))
+    _type == $type && slug.current == $slug && language == $language &&
+    !(_id in [$draft, $published]) && !(_id in path("versions.**"))
   ])
 `);
 
@@ -29,18 +27,17 @@ export async function isUniqueSlug(
   slug: string,
   { document, getClient }: SlugValidationContext
 ): Promise<boolean> {
-  if (!document?._id) {
+  if (!document?._id || typeof document.language !== "string") {
     return true;
   }
   const published = getPublishedId(document._id);
   const count = await getClient({ apiVersion })
     .withConfig({ perspective: "raw", useCdn: false })
-    .fetch<number>(SLUG_CONFLICT_QUERY, {
+    .fetch(SLUG_CONFLICT_QUERY, {
       type: document._type,
       draft: `drafts.${published}`,
       published,
-      language: document.language ?? defaultLocaleId,
-      defaultLocale: defaultLocaleId,
+      language: document.language,
       slug,
     });
   return count === 0;

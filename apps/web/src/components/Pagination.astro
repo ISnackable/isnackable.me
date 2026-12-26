@@ -1,4 +1,5 @@
 ---
+import { readerHref } from "@/lib/routes";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
 import type { PortfolioDictionary } from "@repo/internationalization";
@@ -13,6 +14,8 @@ interface Props {
   pageCount: number;
 }
 const { copy, route, locale, pageCount } = Astro.props;
+const link = (page: number) =>
+  readerHref(collectionHref(locale, { ...route, page }), Astro.locals.preview);
 ---
 
 {
@@ -23,10 +26,7 @@ const { copy, route, locale, pageCount } = Astro.props;
           {route.page > 1 ? (
             <a
               class={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}
-              href={collectionHref(locale, {
-                ...route,
-                page: route.page - 1,
-              })}
+              href={link(route.page - 1)}
               rel="prev"
             >
               <ChevronLeftIcon aria-hidden="true" data-icon="inline-start" />
@@ -56,10 +56,7 @@ const { copy, route, locale, pageCount } = Astro.props;
           {route.page < pageCount ? (
             <a
               class={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}
-              href={collectionHref(locale, {
-                ...route,
-                page: route.page + 1,
-              })}
+              href={link(route.page + 1)}
               rel="next"
             >
               {copy.next}

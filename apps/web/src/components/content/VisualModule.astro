@@ -7,17 +7,18 @@ import { PortableText } from "@portabletext/astro";
 import { stegaClean } from "@sanity/client/stega";
 import type { VisualModule } from "@repo/cms/modules/types";
 import SanityImage from "../SanityImage.astro";
+import Link from "./Link.astro";
 import ModuleFrame from "./ModuleFrame.astro";
 
 interface Props {
   node: VisualModule;
 }
 const { node } = Astro.props;
+const components = { mark: { link: Link } };
 const hidden = Boolean(node.attributes?.hidden);
 const text =
   "flex flex-col gap-3 [&_ol]:ml-5 [&_ol]:list-decimal [&_ul]:ml-5 [&_ul]:list-disc";
-const tone =
-  node._type === "calloutModule" ? (stegaClean(node.tone) ?? "note") : "note";
+const tone = node._type === "calloutModule" ? (node.tone ?? "note") : "note";
 const Icon =
   tone === "warning" ? TriangleAlert : tone === "tip" ? Lightbulb : Info;
 const source =
@@ -61,7 +62,10 @@ const linked = /^https?:\/\//i.test(source);
                 : "text-muted-foreground",
             ]}
           >
-            <PortableText value={structuredClone(node.body ?? [])} />
+            <PortableText
+              components={components}
+              value={structuredClone(node.body ?? [])}
+            />
           </div>
         </aside>
       )}
@@ -147,7 +151,10 @@ const linked = /^https?:\/\//i.test(source);
               class:list={[text, "pb-4 text-sm"]}
               data-slot="accordion-content"
             >
-              <PortableText value={structuredClone(item.body ?? [])} />
+              <PortableText
+                components={components}
+                value={structuredClone(item.body ?? [])}
+              />
             </div>
           </details>
         ))}

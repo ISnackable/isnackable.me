@@ -1,13 +1,29 @@
 // @vitest-environment jsdom
+
+import { client } from "@repo/cms/client";
 import { pageRoutes } from "@repo/cms/content/pages";
 import { RESUME_QUERY } from "@repo/cms/queries/resume";
 import { locales } from "@repo/internationalization/locales";
 import { evaluate, parse } from "groq-js";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import { GET } from "../src/pages/sitemap.xml";
+import { evaluateSanityQuery } from "./fixtures/sanity-query";
 
-const { cachedSanity } = vi.hoisted(() => ({ cachedSanity: vi.fn() }));
-vi.mock("@repo/cms/live", () => ({ cachedSanity }));
+const requests: Request[] = [];
+let failNext: boolean;
+client.config({
+  resolveFetch: () => (input, init) => {
+    const request = new Request(input, init);
+    requests.push(request);
+    if (failNext) {
+      failNext = false;
+      return Promise.resolve(
+        Response.json({ error: "CMS unavailable" }, { status: 400 })
+      );
+    }
+    return evaluateSanityQuery(request, dataset);
+  },
+});
 
 async function createSitemap() {
   const response = await GET();
@@ -30,10 +46,8 @@ let dataset: Record<string, unknown>[];
 
 beforeEach(() => {
   dataset = [];
-  cachedSanity.mockReset();
-  cachedSanity.mockImplementation(async ({ query }: { query: string }) => ({
-    data: await (await evaluate(parse(query), { dataset })).get(),
-  }));
+  requests.length = 0;
+  failNext = false;
 });
 
 test("an empty CMS retains static routes without inventing modification dates", async () => {
@@ -49,12 +63,10 @@ test("an empty CMS retains static routes without inventing modification dates", 
     "https://example.com/en/resume"
   );
   expect(entries.every((entry) => entry.lastModified === undefined)).toBe(true);
-  expect(cachedSanity).toHaveBeenCalledWith(
-    expect.objectContaining({
-      perspective: "published",
-      stega: false,
-    })
-  );
+  expect(requests).toHaveLength(1);
+  const params = new URL(requests[0].url).searchParams;
+  expect(params.get("perspective")).toBe("published");
+  expect(params.has("resultSourceMap")).toBe(false);
 });
 
 test.each(pageRoutes)(
@@ -63,7 +75,7 @@ test.each(pageRoutes)(
     const path = route === "home" ? "" : `/${route}`;
     const updatedAt = "2026-11-01T12:00:00Z";
     const document = {
-      _id: "page-source",
+      _id: `page-${route}-en`,
       _type: "page",
       route,
       language: "en",
@@ -96,7 +108,8 @@ test("hidden detail documents stay excluded while published translations and leg
       language: "en",
       seo: { noIndex: true },
     },
-    { _type: "legalPage", slug: { current: "privacy" } },
+    { _type: "legalPage", language: "en", slug: { current: "privacy" } },
+    { _type: "legalPage", slug: { current: "missing-locale" } },
     { _type: "legalPage", language: "zh", slug: { current: "yinsi" } },
   ];
   const urls = (await createSitemap()).map((entry) => entry.url);
@@ -104,6 +117,7 @@ test("hidden detail documents stay excluded while published translations and leg
   expect(urls).not.toContain("https://example.com/en/blog/visible-post");
   expect(urls).not.toContain("https://example.com/en/projects/hidden-project");
   expect(urls).not.toContain("https://example.com/en/legal");
+  expect(urls).not.toContain("https://example.com/en/legal/missing-locale");
   expect(urls).toContain("https://example.com/en/legal/privacy");
   expect(urls).toContain("https://example.com/zh/legal/yinsi");
   expect(urls).not.toContain("https://example.com/zh/legal/privacy");
@@ -111,13 +125,13 @@ test("hidden detail documents stay excluded while published translations and leg
 });
 
 test("a failed CMS read returns a retryable response without a partial sitemap", async () => {
-  cachedSanity.mockRejectedValueOnce(new Error("CMS unavailable"));
+  failNext = true;
   const response = await GET();
   expect(response.status).toBe(503);
   expect(response.headers.get("Cache-Control")).toBe("no-store");
   expect(response.headers.get("Retry-After")).toBe("60");
   expect(await response.text()).not.toContain("<urlset");
-  expect(cachedSanity).toHaveBeenCalledTimes(1);
+  expect(requests).toHaveLength(1);
 });
 
 test("résumé detail and sitemap choose the same complete profile once per locale", async () => {
@@ -164,10 +178,10 @@ test("reserved route segments stay out of the sitemap", async () => {
   expect(entries).toHaveLength(locales.length * pageRoutes.length);
 });
 
-test("legacy duplicate pages use the same earliest document as public metadata", async () => {
+test("the fixed page identity controls sitemap visibility regardless of creation order", async () => {
   dataset = [
     {
-      _id: "canonical",
+      _id: "page-home-en",
       _type: "page",
       route: "home",
       language: "en",
@@ -175,11 +189,11 @@ test("legacy duplicate pages use the same earliest document as public metadata",
       seo: { noIndex: false },
     },
     {
-      _id: "later-duplicate",
+      _id: "unrelated",
       _type: "page",
       route: "home",
       language: "en",
-      _createdAt: "2026-02-01T00:00:00Z",
+      _createdAt: "2025-02-01T00:00:00Z",
       seo: { noIndex: true },
     },
   ];

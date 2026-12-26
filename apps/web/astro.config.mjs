@@ -9,7 +9,12 @@ import { defaultLocale } from "@repo/internationalization/locales.ts";
 import { getMeasurementId } from "@repo/observability/analytics.ts";
 import sanity, { sanityImageService } from "@sanity/astro";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, fontProviders } from "astro/config";
+import {
+  defineConfig,
+  envField,
+  fontProviders,
+  svgoOptimizer,
+} from "astro/config";
 import { loadEnv } from "vite";
 
 const env = loadEnv(
@@ -23,6 +28,16 @@ export default defineConfig({
   output: "server",
   adapter: cloudflare({ imageService: "custom" }),
   cache: { provider: cacheCloudflare() },
+  experimental: { svgOptimizer: svgoOptimizer() },
+  env: {
+    schema: {
+      PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION: envField.boolean({
+        context: "client",
+        access: "public",
+        default: false,
+      }),
+    },
+  },
   image: { service: sanityImageService(), domains: ["cdn.sanity.io"] },
   fonts: [
     {

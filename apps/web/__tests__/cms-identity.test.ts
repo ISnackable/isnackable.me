@@ -32,7 +32,6 @@ test("slug conflicts match other drafts and publications in the same collection 
     published: "source",
     draft: "drafts.source",
     language: "ja",
-    defaultLocale: "en",
     slug: "sample",
   };
   const document = {

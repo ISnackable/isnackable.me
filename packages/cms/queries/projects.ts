@@ -38,6 +38,7 @@ export const PROJECT_QUERY = defineQuery(`
   ${projectBySlug}{
     _id,
     _type,
+    _updatedAt,
     title,
     "slug": slug.current,
     summary,

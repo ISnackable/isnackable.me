@@ -1,5 +1,4 @@
-import { getImageUrl } from "@repo/cms/components/sanity-image";
-import { urlFor } from "@repo/cms/content/images";
+import { portraitUrl, urlFor } from "@repo/cms/content/images";
 import type { HeroSectionContent } from "@repo/cms/content/pages";
 import { githubUsername, httpsUrl } from "@repo/cms/content/site";
 import { contentText } from "@repo/cms/content/text";
@@ -65,7 +64,7 @@ function getBadge(
     copy.placeholderName,
     copy.flipBack
   );
-  const avatarUrl = httpsUrl(getImageUrl(badge.portrait, 512, 512));
+  const avatarUrl = portraitUrl(badge.portrait);
   const preview = getLanyardPreview(dictionary, avatarUrl);
   return {
     avatarUrl: preview?.portrait ?? avatarUrl,
@@ -76,27 +75,28 @@ function getBadge(
 }
 
 function getTracks(hero: HeroSectionContent): Track[] {
-  return (hero?.tracks ?? []).flatMap((track) => {
+  return (hero.tracks ?? []).flatMap((track) => {
     const src = httpsUrl(track.url);
-    const coverImage = track.cover?.asset
-      ? urlFor(track.cover).fit("crop").auto("format").quality(75)
-      : undefined;
-    const cover = httpsUrl(coverImage?.width(240).height(240).url());
-    return src && cover && contentText(track.title) && contentText(track.artist)
-      ? [
-          {
-            title: stegaClean(track.title ?? ""),
-            artist: stegaClean(track.artist ?? ""),
-            src,
-            cover,
-            coverSrcSet: [160, 240, 320, 480, 640]
-              .map(
-                (width) =>
-                  `${coverImage?.width(width).height(width).url()} ${width}w`
-              )
-              .join(", "),
-          },
-        ]
-      : [];
+    const title = stegaClean(contentText(track.title));
+    const artist = stegaClean(contentText(track.artist));
+    if (!(src && title && artist && track.cover?.asset)) {
+      return [];
+    }
+    const asset = track.cover.asset;
+    if (asset._id.endsWith("-svg")) {
+      return [{ title, artist, src, cover: urlFor(asset._id).url() }];
+    }
+    const artwork = urlFor(track.cover).fit("crop").auto("format").quality(75);
+    return [
+      {
+        title,
+        artist,
+        src,
+        cover: artwork.size(240, 240).url(),
+        coverSrcSet: [160, 240, 320, 480, 640]
+          .map((width) => `${artwork.size(width, width).url()} ${width}w`)
+          .join(", "),
+      },
+    ];
   });
 }

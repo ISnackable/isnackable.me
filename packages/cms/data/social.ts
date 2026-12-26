@@ -1,6 +1,6 @@
-import { defaultLocale, type Locale } from "@repo/internationalization/locales";
+import type { Locale } from "@repo/internationalization/locales";
 import type { PageRoute } from "../content/pages";
-import { cachedSanity } from "../live";
+import { sanityFetch } from "../live";
 import {
   LEGAL_CARD_QUERY,
   PAGE_CARD_QUERY,
@@ -14,36 +14,31 @@ const entryQueries = {
   post: POST_CARD_QUERY,
   project: PROJECT_CARD_QUERY,
 };
-const published = { perspective: "published", stega: false } as const;
 
-export const social = {
-  async page(route: PageRoute, locale: Locale) {
-    const { data } = await cachedSanity({
-      ...published,
-      operation: "sanity.page.card",
-      query: PAGE_CARD_QUERY,
-      params: { route, locale },
-    });
-    return data;
-  },
+export function getPageCard(route: PageRoute, locale: Locale) {
+  return sanityFetch(PAGE_CARD_QUERY, {
+    operation: "sanity.page.card",
+    params: { route, locale },
+    perspective: "published",
+  });
+}
 
-  async entry(kind: keyof typeof entryQueries, slug: string, locale: Locale) {
-    const { data } = await cachedSanity({
-      ...published,
-      operation: "sanity.entry.card",
-      query: entryQueries[kind],
-      params: { slug, locale, defaultLocale },
-    });
-    return data;
-  },
+export function getEntryCard(
+  kind: keyof typeof entryQueries,
+  slug: string,
+  locale: Locale
+) {
+  return sanityFetch(entryQueries[kind], {
+    operation: "sanity.entry.card",
+    params: { slug, locale },
+    perspective: "published",
+  });
+}
 
-  async resume(locale: Locale) {
-    const { data } = await cachedSanity({
-      ...published,
-      operation: "sanity.resume.card",
-      query: RESUME_CARD_QUERY,
-      params: { locale },
-    });
-    return data;
-  },
-};
+export function getResumeCard(locale: Locale) {
+  return sanityFetch(RESUME_CARD_QUERY, {
+    operation: "sanity.resume.card",
+    params: { locale },
+    perspective: "published",
+  });
+}

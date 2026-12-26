@@ -1,4 +1,5 @@
 ---
+import { readerHref } from "@/lib/routes";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
 import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
@@ -25,7 +26,10 @@ const { action, description, label, title } = Astro.props;
   </div>
   {
     action ? (
-      <a class={cn(buttonVariants({ variant: "outline" }))} href={action.href}>
+      <a
+        class={cn(buttonVariants({ variant: "outline" }))}
+        href={readerHref(action.href, Astro.locals.preview)}
+      >
         {action.label}
         <ArrowUpRightIcon data-icon="inline-end" />
       </a>

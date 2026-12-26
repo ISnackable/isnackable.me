@@ -25,6 +25,62 @@ and runs the Worker on port 3101. The [GitHub workflow](../.github/workflows/che
 needs the repository variable `PUBLIC_SANITY_PROJECT_ID`. It uses published
 content and local fixtures for private operations. It needs no production secrets.
 
+## Astro and Sanity
+
+The site follows the [Observatory reference](https://github.com/sanity-io/sanity-astro/blob/main/apps/observatory/README.md)
+with one Cloudflare Worker serving Astro and Studio. The
+[`@sanity/astro` integration](../apps/web/astro.config.mjs) provides the
+published client, Studio mount, image service and Visual Editing components.
+The public dataset needs no read token. The server adds credentials only for
+preview requests.
+
+- Define GROQ with `defineQuery` in [queries](../packages/cms/queries).
+  Reuse document selectors across pages, share images and the sitemap. The
+  [CLI](../packages/cms/sanity.cli.ts) scans these queries and Studio validation
+  helpers. Set the public project ID and dataset in `packages/cms/.env.local`
+  before running TypeGen. Check its output for extraction errors.
+- Put reader functions in [data](../packages/cms/data) and call
+  [`sanityFetch`](../packages/cms/live.ts) with a generated query. It shares
+  identical reads within a request and collects dependencies for both the
+  cache and live updates. Finish these reads in page frontmatter.
+- Render images with [SanityImage](../apps/web/src/components/SanityImage.astro).
+  Pass the projected image with crop, hotspot and asset metadata so Sanity
+  can generate responsive sizes. Share cards use separate, fixed-size images.
+  Fonts are self-hosted and link prefetching is opt-in.
+- Render Portable Text through [RichText](../apps/web/src/components/RichText.astro)
+  so articles and modules share heading anchors and link handling. When adding
+  a Studio code language, check the [server highlighter](../apps/web/src/lib/highlight.ts).
+  Refractor registers grammars once per Worker isolate. Unrecognized languages
+  render as escaped plain text.
+
+## Studio and preview
+
+Allow the exact local or production origin with credentials in Sanity's CORS
+settings. Set `SANITY_API_READ_TOKEN` to a Viewer token on the server. Sign in
+at `/studio` and open Presentation. Studio shares the reader's origin.
+
+1. Presentation starts at `/preview/en`. The [enable endpoint](../apps/web/src/pages/preview/enable.ts)
+   validates Sanity's preview URL secret. It sets a signed, HTTP-only session
+   cookie for four hours, scoped to `/preview`.
+2. Edit a draft and switch between drafts, published content and release
+   perspectives. The same-origin `POST /preview/perspective` requires the
+   session and preserves its original expiry. Reader links stay in preview.
+   Full page loads keep the editing overlays attached to the current document.
+3. Open the public URL in another tab and confirm that the change stays
+   private. **Exit preview** clears the session. An expired or invalid session
+   redirects to the corresponding public page.
+
+Only localized reader pages support preview. Files, APIs and share images
+stay outside it. Preview responses are private and marked `noindex`. Canonical
+URLs and SEO fields use the published perspective. Preview omits JSON-LD,
+analytics, discussions and public live updates.
+
+Create English home, blog and project index pages from their Studio singletons
+(`page-home-en`, `page-blog-en`, `page-projects-en`). Site settings use the
+singleton `settings`. Use the translation plugin to link translated pages.
+Legal documents require a language. The footer links to English pages when
+the selected language has no valid legal links.
+
 ## Production configuration
 
 Use the [environment example](../apps/web/.env.example) for variable names.
@@ -81,12 +137,17 @@ Files, APIs and server islands stay outside this policy.
 | Localized share images | 1 hour | 24 hours | 60 seconds |
 
 Each cached response carries the union of its published queries’ [Sanity sync tags](https://www.sanity.io/docs/content-lake/sync-tags),
-following [Sanity’s Astro example](https://github.com/sanity-io/sanity-astro/blob/main/apps/observatory/src/sanity/fetch.ts).
-Await all CMS reads in page frontmatter, including `getReaderPage` for settings,
-footer links and SEO. Astro can send headers before nested components finish.
+including settings, footer links and SEO from `getReaderPage`. Astro can send
+headers before nested components finish.
 A failed query or missing tags prevents shared caching. Published queries use
 `cacheMode: "noStale"` on the API CDN. Preview sessions use the authenticated API
 and stay private, including when viewing the published perspective.
+
+Published pages with complete tags subscribe anonymously to the
+[Live Content API](https://www.sanity.io/docs/content-lake/live-content-api).
+A matching event offers the reader a refresh. With the default build setting
+`PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION=false`, an event can arrive before the
+cache purge. Leave this setting off until the Function can release events.
 
 ### Roll out on the short TTLs
 
@@ -130,10 +191,13 @@ and stay private, including when viewing the published perspective.
    pnpm --filter @repo/cms exec sanity functions env add invalidate-sync-tags SANITY_REVALIDATE_SECRET "$SANITY_REVALIDATE_SECRET"
    ```
 
-5. Verify the live behavior below. Only then set the Worker runtime variable
-   `READER_CACHE_TTL=extended`. Without the signing secret the Worker always
-   uses short TTLs. To roll back, restore `short` and deploy a fresh Worker
-   version so existing long-lived entries cannot be served.
+5. Verify the live behavior below, including the Function's `done()` callback.
+   Set `PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION=true` at build time and redeploy
+   to hold live events until the Function completes. Check that refreshing an
+   open page after a publication shows the change. Only then set the Worker
+   runtime variable `READER_CACHE_TTL=extended`. Without the signing secret
+   the Worker always uses short TTLs. To roll back, restore `short`, turn off
+   the wait setting and deploy a fresh build to isolate old cache entries.
 
 ### Verify the deployed cache
 

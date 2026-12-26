@@ -6,10 +6,10 @@ import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { TagIcon } from "@sanity/icons/Tag";
 import { UserIcon } from "@sanity/icons/User";
 import { defineArrayMember, defineField, defineType } from "sanity";
-import { defaultLocaleId, i18nLocales } from "../../studio/localization";
 import {
   collectionEditorOptions,
   hiddenAllFieldsGroup,
+  languageField,
 } from "../shared/editorial";
 import { validateLocalizedIdentity } from "../utils/identity";
 
@@ -182,19 +182,7 @@ export const resume = defineType({
     hiddenAllFieldsGroup,
   ],
   fields: [
-    defineField({
-      name: "language",
-      title: "Language",
-      type: "string",
-      group: "profile",
-      readOnly: true,
-      hidden: true,
-      initialValue: defaultLocaleId,
-      options: {
-        list: i18nLocales.map((l) => ({ title: l.title, value: l.id })),
-      },
-      validation: (rule) => rule.required(),
-    }),
+    { ...languageField, group: "profile" },
     defineField({
       name: "firstName",
       title: "First name",

@@ -1,14 +1,19 @@
 import {
-  getImageUrl,
-  type SanityImageProps,
-} from "@repo/cms/components/sanity-image";
+  type ProjectedImage,
+  portraitUrl,
+  socialImageUrl,
+} from "@repo/cms/content/images";
+import { POST_QUERY } from "@repo/cms/queries/blog";
+import { PROJECT_QUERY } from "@repo/cms/queries/projects";
+import type { ComponentProps } from "astro/types";
+import { evaluate, parse } from "groq-js";
 import { JSDOM } from "jsdom";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import ArticleBody from "../src/components/ArticleBody.astro";
 import SanityImage from "../src/components/SanityImage.astro";
 import { render } from "./render";
 
-async function renderImage(props: SanityImageProps) {
+async function renderImage(props: ComponentProps<typeof SanityImage>) {
   const html = await render(SanityImage, { ...props });
   const image = new JSDOM(html).window.document.querySelector("img");
   if (!image) {
@@ -17,17 +22,11 @@ async function renderImage(props: SanityImageProps) {
   return image;
 }
 
-vi.mock("@repo/cms/keys", () => ({
-  keys: () => ({
-    PUBLIC_SANITY_PROJECT_ID: "example",
-    PUBLIC_SANITY_DATASET: "production",
-  }),
-}));
-
-const image: NonNullable<SanityImageProps["image"]> = {
+const image: ProjectedImage = {
   asset: {
     _id: "image-example-2000x1000-png",
     url: "https://cdn.sanity.io/images/example/production/example-2000x1000.png",
+    metadata: { dimensions: { width: 2000 }, lqip: null },
   },
   alt: "Image with an off-centre subject",
   crop: { _type: "sanity.imageCrop", left: 0.1, right: 0, top: 0, bottom: 0 },
@@ -78,10 +77,72 @@ test("article blur previews stay inside the contained cover image", async () => 
   expect(cover?.getAttribute("style")).not.toContain("object-position:");
 });
 
-test("dimensioned image URLs preserve editorial crop and focal point", () => {
-  const url = getImageUrl(image, 512, 384);
-  expect(url).not.toBeNull();
-  expect(new URL(url ?? "").searchParams.get("rect")).toBe("667,0,1333,1000");
+test("portrait and social artwork preserve editorial crop and focal point", () => {
+  expect(new URL(portraitUrl(image)).searchParams.get("rect")).toBe(
+    "1000,0,1000,1000"
+  );
+  const social = new URL(socialImageUrl(image));
+  expect(Object.fromEntries(social.searchParams)).toMatchObject({
+    rect: "200,28,1800,945",
+    w: "1200",
+    h: "630",
+    fm: "jpg",
+    fit: "crop",
+  });
+});
+
+test.each([
+  ["post", POST_QUERY, "image"],
+  ["project", PROJECT_QUERY, "coverImage"],
+] as const)(
+  "the %s query passes crop and hotspot to responsive images",
+  async (_type, query, field) => {
+    const dataset = [
+      image.asset,
+      {
+        _id: "entry",
+        _type,
+        language: "en",
+        slug: { current: "example" },
+        [field]: { ...image, asset: { _ref: image.asset?._id } },
+      },
+    ];
+    const document = await (
+      await evaluate(parse(query), {
+        dataset,
+        params: { locale: "en", slug: "example" },
+      })
+    ).get();
+    const element = await renderImage({ image: document[field] });
+    expect(new URL(element.src).searchParams.get("rect")).toBe(
+      "200,0,1800,1000"
+    );
+    expect(element.style.objectPosition).toBe("83.333% 50%");
+    expect(element.srcset.endsWith(" 1800w")).toBe(true);
+  }
+);
+
+test("SVGs bypass raster transforms and fall back to localized social cards", async () => {
+  const url =
+    "https://cdn.sanity.io/images/example/production/diagram-800x600.svg";
+  const diagram = {
+    ...image,
+    asset: { _id: "image-diagram-800x600-svg", url, metadata: null },
+  };
+  const element = await renderImage({ image: diagram });
+  expect(element.src).toBe(url);
+  expect(element.srcset).toBe("");
+  expect(element.width).toBe(800);
+  expect(socialImageUrl(diagram)).toBe("");
+  expect(socialImageUrl(null)).toBe("");
+});
+
+test("social artwork extracts a still frame from a GIF", () => {
+  const url = new URL(
+    socialImageUrl({ ...image, asset: { _id: "image-demo-720x480-gif" } })
+  );
+  expect(url.searchParams.get("frame")).toBe("1");
+  expect(url.searchParams.get("fm")).toBe("jpg");
 });
 
 test("offers responsive Sanity URLs with quality and format negotiation", async () => {

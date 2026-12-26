@@ -1,6 +1,10 @@
 ---
 import "../styles.css";
+import { PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION } from "astro:env/client";
+import { client } from "@repo/cms/client";
+import { getSyncTags } from "@repo/cms/live";
 import Analytics from "../components/Analytics.astro";
+import SanityLive from "../components/SanityLive.astro";
 import type { getReaderLayout } from "@/server/reader-layout";
 import { fonts } from "@repo/design-system/lib/fonts";
 import { getMeasurementId, getSentryDsn } from "@repo/observability/analytics";
@@ -15,8 +19,12 @@ interface Props extends Awaited<ReturnType<typeof getReaderLayout>> {
   meta?: Awaited<ReturnType<typeof createWebMetadata>>;
 }
 const { site, legal, meta } = Astro.props;
-const { dictionary, draft, locale } = Astro.locals;
-const telemetry = !draft && !Astro.url.searchParams.has("giscus");
+const { dictionary, preview, locale } = Astro.locals;
+const tags = meta && !preview ? getSyncTags() : [];
+const events = new URL(client.getUrl(client.getDataUrl("live/events"), false));
+if (PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION)
+  events.searchParams.set("waitFor", "function");
+const telemetry = !preview && !Astro.url.searchParams.has("giscus");
 const analytics =
   telemetry && getMeasurementId(import.meta.env.PUBLIC_GA_MEASUREMENT_ID);
 const dsn = telemetry && getSentryDsn(import.meta.env.PUBLIC_SENTRY_DSN);
@@ -26,6 +34,11 @@ const dsn = telemetry && getSentryDsn(import.meta.env.PUBLIC_SENTRY_DSN);
 <html class:list={[fonts, "motion-safe:scroll-smooth"]} lang={locale}>
   <head>
     <SiteHead />
+    {
+      tags.length > 0 && (
+        <link rel="preconnect" href={events.origin} crossorigin="anonymous" />
+      )
+    }
     {
       meta !== undefined ? (
         <Head meta={meta} />
@@ -50,6 +63,7 @@ const dsn = telemetry && getSentryDsn(import.meta.env.PUBLIC_SENTRY_DSN);
     <PortfolioHeader siteName={site.name} />
     <slot />
     <Footer locale={locale} dictionary={dictionary} site={site} legal={legal} />
-    {draft && <DraftTools />}
+    {preview && <DraftTools />}
+    {tags.length > 0 && <SanityLive tags={tags} events={events} />}
   </body>
 </html>

@@ -3,9 +3,12 @@ import { CodeIcon } from "@sanity/icons/Code";
 import { ControlsIcon } from "@sanity/icons/Controls";
 import { SearchIcon } from "@sanity/icons/Search";
 import { defineArrayMember, defineField, defineType } from "sanity";
-import { defaultLocaleId, i18nLocales } from "../../studio/localization";
 import { blockContentField } from "../objects/block-content";
-import { hiddenAllFieldsGroup, imageAltField } from "../shared/editorial";
+import {
+  hiddenAllFieldsGroup,
+  imageAltField,
+  languageField,
+} from "../shared/editorial";
 import { isUniqueSlug, validateContentSlug } from "../utils/slug";
 
 /**
@@ -35,19 +38,7 @@ export const project = defineType({
     hiddenAllFieldsGroup,
   ],
   fields: [
-    defineField({
-      name: "language",
-      title: "Language",
-      type: "string",
-      group: "publishing",
-      readOnly: true,
-      hidden: true,
-      initialValue: defaultLocaleId,
-      options: {
-        list: i18nLocales.map((l) => ({ title: l.title, value: l.id })),
-      },
-      validation: (rule) => rule.required(),
-    }),
+    { ...languageField, group: "publishing" },
     defineField({
       name: "title",
       title: "Title",

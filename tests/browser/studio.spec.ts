@@ -48,7 +48,11 @@ test("a signed-in editor can open the built Studio and navigate its content", as
   );
 
   await page.goto("/studio");
+  await expect(page.getByText("Media Tags", { exact: true })).toBeVisible();
+  await expect(page.getByText("Media Folders", { exact: true })).toBeVisible();
   await page.getByText("Pages", { exact: true }).click();
   await expect(page).toHaveURL("/studio/structure/pages");
   await expect(page.getByText("Résumés", { exact: true })).toBeVisible();
+  await page.getByText("Home", { exact: true }).click();
+  await expect(page).toHaveURL("/studio/structure/pages;home");
 });

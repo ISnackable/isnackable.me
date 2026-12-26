@@ -1,15 +1,17 @@
 ---
-import Prism from "@astrojs/prism/Prism.astro";
 import Copy from "@lucide/astro/icons/copy";
 import Check from "@lucide/astro/icons/check";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { stegaClean } from "@sanity/client/stega";
+import { highlight } from "@/lib/highlight";
+
 interface Props {
   node: { code?: string; language?: string; filename?: string };
 }
 const { node } = Astro.props;
 const code = stegaClean(node.code ?? "");
 const lang = stegaClean(node.language ?? "text");
+const languageClass = `language-${lang}`;
 ---
 
 <div
@@ -44,7 +46,8 @@ const lang = stegaClean(node.language ?? "text");
     data-slot="code-block-content"
     class="min-w-0 scroll-fade-x scrollbar-thin overflow-auto p-4 pt-2 text-start font-mono leading-relaxed outline-none"
   >
-    <Prism code={code} lang={lang} />
+    <pre
+      class={languageClass}><code class={languageClass} set:html={highlight(code, lang)} /></pre>
   </div>
 </div>
 <style>

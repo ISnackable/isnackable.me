@@ -1,5 +1,6 @@
 import { defineMiddleware } from "astro:middleware";
-import { isDraftMode, withSanity } from "@repo/cms/live";
+import { withSanity } from "@repo/cms/live";
+import { previewPrefix } from "@repo/config/routes";
 import { filesSecurityHeaders } from "@repo/files/server/security-headers";
 import { getPortfolioDictionary } from "@repo/internationalization";
 import {
@@ -15,6 +16,7 @@ import {
 import { nosecone, noseconeOptions } from "@repo/security/proxy";
 import { readerPolicy } from "@repo/security/reader";
 import { secure } from "@/lib/secure";
+import { renderPreview } from "@/server/preview";
 import { cacheReaderResponse, readerPages } from "@/server/reader-cache";
 
 const securityHeaders = nosecone(noseconeOptions);
@@ -35,8 +37,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
     routePattern === "/robots.txt" ||
     routePattern === "/sitemap.xml" ||
     routePattern.startsWith("/_server-islands/") ||
-    routePattern === "/api/draft-mode/enable" ||
-    routePattern === "/api/draft-mode/disable" ||
     routePattern === "/api/sanity/revalidate"
   ) {
     return next();
@@ -48,6 +48,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
     first === "files-static" ||
     (isLocale(first) && second === "files");
   const read = request.method === "GET" || request.method === "HEAD";
+  const previewRoute = first === "preview";
+  const previewControl =
+    routePattern === `${previewPrefix}/enable` ||
+    routePattern === `${previewPrefix}/disable` ||
+    routePattern === `${previewPrefix}/perspective`;
   const socialImage =
     (isLocale(first) || first === "files-static") &&
     routePattern.endsWith("/opengraph-image");
@@ -62,6 +67,19 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return await secure(files ? linkPreviewBots : publicContentBots, request);
   }
 
+  function redirectToLocale(encodedPath: string) {
+    const stored = cookies.get("locale")?.value;
+    const language = isLocale(stored)
+      ? stored
+      : resolveLocale(context.preferredLocale ?? defaultLocale);
+    const redirect = context.redirect(
+      `/${language}${pathname === "/" ? "" : encodedPath}${search}`,
+      307
+    );
+    redirect.headers.set("Vary", "Accept-Language, Cookie");
+    return redirect;
+  }
+
   function route() {
     // Astro decodes the URL before routing. Preserve literal percent signs
     // and other escaped characters in slugs and OneDrive names on redirects.
@@ -72,17 +90,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
         308
       );
     }
+    if (previewRoute) {
+      return renderPreview(context, next, encodedPath);
+    }
     if (publicRoute.test(pathname)) {
-      const stored = cookies.get("locale")?.value;
-      const language = isLocale(stored)
-        ? stored
-        : resolveLocale(context.preferredLocale ?? defaultLocale);
-      const redirect = context.redirect(
-        `/${language}${pathname === "/" ? "" : encodedPath}${search}`,
-        307
-      );
-      redirect.headers.set("Vary", "Accept-Language, Cookie");
-      return redirect;
+      return redirectToLocale(encodedPath);
     }
     if (context.params.locale && !isLocale(context.params.locale)) {
       return context.rewrite("/404");
@@ -103,10 +115,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
       });
     }
     return withSanity(
-      cookies,
+      undefined,
       async () => {
         context.locals.locale = locale;
-        context.locals.draft = isDraftMode();
         context.locals.dictionary = await getPortfolioDictionary(locale);
         return next();
       },
@@ -114,10 +125,19 @@ export const onRequest = defineMiddleware(async (context, next) => {
     );
   }
 
-  const response = (await protect()) ?? (await route());
-  if (
+  // A missing preview document rewrites to the error page inside the existing Sanity context.
+  const previewError = context.locals.preview && routePattern === "/404";
+  const response =
+    previewControl || previewError
+      ? await next()
+      : ((await protect()) ?? (await route()));
+  if (previewRoute || context.locals.preview) {
+    context.cache.set(false);
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Referrer-Policy", "no-referrer");
+  } else if (
     readerPages.has(routePattern) &&
-    !context.locals.draft &&
     response.headers.get("Content-Type")?.startsWith("text/html")
   ) {
     response.headers.set("Content-Security-Policy-Report-Only", readerPolicy);

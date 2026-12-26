@@ -1,8 +1,8 @@
 ---
-import type { SanityImageProps } from "@repo/cms/components/sanity-image";
+import type { ProjectedImage } from "@repo/cms/content/images";
 import SanityImage from "../SanityImage.astro";
 interface Props {
-  node: NonNullable<SanityImageProps["image"]> & { caption?: string | null };
+  node: ProjectedImage & { caption?: string | null };
 }
 const { node } = Astro.props;
 if (!node.asset) {

@@ -1,8 +1,8 @@
-import { sitemap } from "@repo/cms";
+import { getSitemapPaths } from "@repo/cms/data/sitemap";
 import { siteUrl } from "@/lib/site-url";
 
 export async function GET() {
-  const entries = await sitemap.getPaths().catch(() => null);
+  const entries = await getSitemapPaths().catch(() => null);
   if (!entries) {
     return new Response("Sitemap temporarily unavailable", {
       status: 503,

@@ -76,7 +76,7 @@ test("Sentry initializes once with only global error handlers", async () => {
 });
 
 test("reports retain build locations without URLs, credentials or console data", () => {
-  const url = "https://private.example/api/draft-mode/enable?secret=private";
+  const url = "https://private.example/preview/enable?secret=private";
   const report = browserError({
     type: undefined,
     message: url,

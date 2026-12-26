@@ -2,7 +2,6 @@ import { defineQuery } from "groq";
 import { articleTextProjection } from "../modules/query";
 import { contentFragment } from "./content";
 import {
-  authorFragment,
   entrySeoFragment,
   imageFragment,
   translationFragment,
@@ -17,7 +16,6 @@ const discoveredPostFilter = `${publicPostFilter}
 const postCardProjection = `
   _id, "slug": slug.current, title, description, date,
   image { ${imageFragment} },
-  authors[]->{ ${authorFragment} },
   tags,
   "readingText": ${articleTextProjection}
 `;
@@ -36,6 +34,7 @@ export const POST_QUERY = defineQuery(`
   ${postBySlug}{
     _id,
     _type,
+    _updatedAt,
     title,
     "slug": slug.current,
     description,
@@ -43,9 +42,7 @@ export const POST_QUERY = defineQuery(`
     image {
       ${imageFragment}
     },
-    authors[]->{
-      ${authorFragment}
-    },
+    authors[]->{name},
     tags,
     "commentsEnabled": commentsEnabled != false,
     ${contentFragment},

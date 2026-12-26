@@ -1,5 +1,9 @@
 import { contentText } from "@repo/cms/content/text";
-import { social } from "@repo/cms/data/social";
+import {
+  getEntryCard,
+  getPageCard,
+  getResumeCard,
+} from "@repo/cms/data/social";
 import {
   getPortfolioDictionary,
   type Locale,
@@ -35,11 +39,11 @@ async function getCardText(
   web: PortfolioDictionary["web"]
 ) {
   if (route.kind === "resume") {
-    const profile = await social.resume(locale);
+    const profile = await getResumeCard(locale);
     return profile ? resumeText(profile, web.resume.meta) : null;
   }
   if ("slug" in route) {
-    const entry = await social.entry(route.kind, route.slug, locale);
+    const entry = await getEntryCard(route.kind, route.slug, locale);
     if (!entry) {
       return null;
     }
@@ -53,7 +57,7 @@ async function getCardText(
       description: entry.seo.description,
     };
   }
-  const page = await social.page(route.kind, locale);
+  const page = await getPageCard(route.kind, locale);
   return {
     title: page?.title || web[route.kind].meta.title,
     description: page?.description,

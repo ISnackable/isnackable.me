@@ -1,10 +1,10 @@
 import { defineQuery } from "groq";
 import { postBySlug } from "./blog";
 import { entrySeoFragment } from "./fragments";
-import { legalLocaleFilter } from "./legal";
+import { legalBySlug } from "./legal";
 import { pageByRoute, pageSeoText } from "./pages";
 import { projectBySlug } from "./projects";
-import { resumeFilter } from "./resume";
+import { resumeByLocale } from "./resume";
 
 // Share document selection with HTML, but leave bodies, media and translations
 // out of standalone image requests.
@@ -21,13 +21,13 @@ export const PROJECT_CARD_QUERY = defineQuery(`
 `);
 
 export const LEGAL_CARD_QUERY = defineQuery(`
-  *[${legalLocaleFilter} && slug.current == $slug] | order(_createdAt asc, _id asc)[0]{
+  ${legalBySlug}{
     title, ${entrySeoFragment}
   }
 `);
 
 export const RESUME_CARD_QUERY = defineQuery(`
-  *[${resumeFilter} && language == $locale] | order(_createdAt asc, _id asc)[0]{
+  ${resumeByLocale}{
     firstName, lastName, headerQuote
   }
 `);

@@ -65,7 +65,7 @@ test("duplicate and punctuation-only headings keep unique links in rendered arti
   }
 });
 
-test("independent bodies can namespace their headings", async () => {
+test("rendering a body leaves the original heading available for repeated reads", async () => {
   const content: PortableTextBlock[] = [
     {
       _type: "block",
@@ -75,9 +75,11 @@ test("independent bodies can namespace their headings", async () => {
       children: [{ _type: "span", _key: "a", text: "Overview", marks: [] }],
     },
   ];
-  expect(
-    await render(PortableText, { value: content, idPrefix: "notes-" })
-  ).toContain('href="#notes-overview"');
+  const original = structuredClone(content);
+  const html = await render(PortableText, { value: content });
+  expect(html).toContain('href="#overview"');
+  expect(content).toEqual(original);
+  expect(await render(PortableText, { value: content })).toBe(html);
 });
 
 test("article heading IDs do not collide with the comments section", async () => {

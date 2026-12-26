@@ -68,6 +68,11 @@
     "home": "すべてのファイルに戻る"
   },
   "web": {
+    "updates": {
+      "message": "ページが更新されました。",
+      "refresh": "再読み込み",
+      "dismiss": "閉じる"
+    },
     "social": {
       "home": "ポートフォリオ",
       "blog": "ブログ",

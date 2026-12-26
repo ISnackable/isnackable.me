@@ -106,6 +106,7 @@ const {
           {folderItems.length ? (
             <div class={layout.folder}>
               <HeroFolder
+                preview={Boolean(Astro.locals.preview)}
                 client:visible
                 label={folderLabel}
                 items={folderItems}

@@ -1,11 +1,14 @@
+import { defaultLocale } from "@repo/internationalization/locales";
 import { defineQuery } from "groq";
 import {
   moduleAttributesProjection,
   visualModuleProjection,
 } from "../modules/query";
-import { imageFragment } from "./fragments";
+import { imageFragment, socialImageFragment } from "./fragments";
 
-export const pageByRoute = `*[_type == "page" && route == $route && language == $locale] | order(_createdAt asc, _id asc)[0]`;
+// English pages use fixed singleton IDs. The translations plugin assigns its own IDs.
+export const pageIdentityFilter = `_type == "page" && (language != "${defaultLocale}" || _id == "page-" + route + "-" + language)`;
+export const pageByRoute = `*[${pageIdentityFilter} && route == $route && language == $locale][0]`;
 export const pageSeoText = `
   "title": coalesce(seo.title, select(route != "home" => title), ""),
   "description": coalesce(seo.description, select(route != "home" => description), "")
@@ -18,7 +21,7 @@ export const PAGE_QUERY = defineQuery(`
     "description": select(route != "home" => description),
     "seo": {
       ${pageSeoText},
-      "image": seo.image { ${imageFragment} },
+      "image": seo.image { ${socialImageFragment} },
       "noIndex": seo.noIndex == true
     },
     sections[attributes.hidden != true]{
@@ -32,10 +35,10 @@ export const PAGE_QUERY = defineQuery(`
         sticker { ${imageFragment} },
         badge {
           displayName,
-          portrait { ${imageFragment}, crop, hotspot },
+          portrait { ${imageFragment} },
           status, pass, handle, summary, details, backTitle, backSubtitle, backDescription
         },
-        gallery[]{ _key, ${imageFragment}, crop, hotspot, caption },
+        gallery[]{ _key, ${imageFragment}, caption },
         galleryCaption,
         folderLabel,
         "folderItems": folderItems[]{
@@ -52,7 +55,7 @@ export const PAGE_QUERY = defineQuery(`
       _type == "aboutSection" => {
         headline, biography,
         interests[]{ _key, area, title, description,
-          image { ${imageFragment}, crop, hotspot, caption }
+          image { ${imageFragment}, caption }
         }
       },
       _type == "projectsSection" => { title, description, limit },

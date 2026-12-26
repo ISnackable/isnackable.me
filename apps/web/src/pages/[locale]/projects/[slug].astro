@@ -1,11 +1,10 @@
 ---
+import { getFeaturedProjects, getProject } from "@repo/cms/data/projects";
 import { contentPath } from "@repo/config/routes";
 import ArrowLeftIcon from "@lucide/astro/icons/arrow-left";
-import { projects, settings } from "@repo/cms";
 import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
-import { resolveSiteSettings } from "@repo/cms/content/site";
 import JsonLd from "@/components/JsonLd.astro";
-import { getContentSlug } from "@/lib/routes";
+import { getContentSlug, readerHref } from "@/lib/routes";
 import { siteUrl } from "@/lib/site-url";
 import ArticleBody from "@/components/ArticleBody.astro";
 import ArticleMeta from "@/components/ArticleMeta.astro";
@@ -17,10 +16,9 @@ import { getReaderPage } from "@/server/reader-layout";
 const { locale, dictionary } = Astro.locals;
 const slug = getContentSlug(Astro.request);
 if (!slug) return Astro.rewrite("/404");
-const [project, otherProjects, siteDocument, layout] = await Promise.all([
-  projects.getPost(slug, locale),
-  projects.getMeta(locale, 4).catch(() => []),
-  settings.get({ stega: false }),
+const [project, otherProjects, layout] = await Promise.all([
+  getProject(slug, locale),
+  getFeaturedProjects(locale, 4).catch(() => []),
   getReaderPage(locale, { kind: "project", slug }),
 ]);
 if (!project) {
@@ -28,7 +26,7 @@ if (!project) {
 }
 
 const { content } = dictionary.web;
-const { author } = resolveSiteSettings(siteDocument);
+const { author } = layout.site;
 const title = project.title ?? content.untitled;
 const body = project.content ?? [];
 const related = otherProjects
@@ -46,7 +44,7 @@ const permalink = new URL(
       "@type": "Article",
       "@context": "https://schema.org",
       datePublished: project.date || undefined,
-      dateModified: project.date || undefined,
+      dateModified: project._updatedAt,
       description: project.summary ?? undefined,
       headline: title,
       image: project.coverImage?.asset?.url ?? undefined,
@@ -60,7 +58,7 @@ const permalink = new URL(
     <div class="flex flex-wrap items-center justify-between gap-4 text-lg">
       <a
         class="inline-flex min-h-6 items-center gap-2 rounded-sm text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
-        href={`/${locale}/projects`}
+        href={readerHref(`/${locale}/projects`, Astro.locals.preview)}
       >
         <ArrowLeftIcon aria-hidden="true" class="size-4" />
         {dictionary.web.projects.detail.backLabel}

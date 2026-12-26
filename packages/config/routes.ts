@@ -38,3 +38,5 @@ export function contentPath(
 ) {
   return `/${locale}/${collection}/${encodeURIComponent(slug)}`;
 }
+
+export const previewPrefix = "/preview";

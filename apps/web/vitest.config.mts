@@ -11,6 +11,10 @@ export default getViteConfig(
     oxc: { jsx: { runtime: "automatic" } },
     test: {
       environment: "node",
+      env: {
+        PUBLIC_SANITY_PROJECT_ID: "example",
+        PUBLIC_SANITY_DATASET: "production",
+      },
       include: ["__tests__/**/*.test.ts"],
     },
     resolve: {

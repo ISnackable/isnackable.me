@@ -4,11 +4,12 @@ import { expect, test } from "vitest";
 import ProjectFacts from "@/components/projects/ProjectFacts.astro";
 import { render } from "./render";
 
-const legacyProject: NonNullable<PROJECT_QUERY_RESULT> = {
-  _id: "legacy-project",
+const minimalProject: NonNullable<PROJECT_QUERY_RESULT> = {
+  _id: "minimal-project",
   _type: "project",
-  title: "Legacy project",
-  slug: "legacy-project",
+  _updatedAt: "2025-01-01T00:00:00Z",
+  title: "Minimal project",
+  slug: "minimal-project",
   summary: null,
   role: null,
   organization: null,
@@ -23,7 +24,7 @@ const legacyProject: NonNullable<PROJECT_QUERY_RESULT> = {
   content: [],
   translations: [],
   seo: {
-    title: "Legacy project",
+    title: "Minimal project",
     description: "",
     noIndex: false,
   },
@@ -33,7 +34,7 @@ async function renderFacts(
   overrides: Partial<NonNullable<PROJECT_QUERY_RESULT>> = {}
 ) {
   return await render(ProjectFacts, {
-    project: { ...legacyProject, ...overrides },
+    project: { ...minimalProject, ...overrides },
     copy: messages.web.content,
     locale: "en",
   });

@@ -2,33 +2,19 @@ import { getHeadingAnchors } from "@repo/cms/content/rich-text/headings";
 import { toPlainText } from "@repo/cms/content/rich-text/plain-text";
 import { validateModuleAnchors } from "@repo/cms/modules/anchors";
 import { defineModule } from "@repo/cms/modules/define-module";
-import {
-  cleanArticleModules,
-  cleanModuleControls,
-} from "@repo/cms/modules/presentation";
 import { BLOG_INDEX_QUERY, POST_QUERY } from "@repo/cms/queries/blog";
 import { PAGE_QUERY } from "@repo/cms/queries/pages";
-import { stegaBrand } from "@sanity/client/stega";
 import { evaluate, parse } from "groq-js";
 import { JSDOM } from "jsdom";
-import { expect, expectTypeOf, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import VisualModuleView from "../src/components/content/VisualModule.astro";
 import PortableText from "../src/components/RichText.astro";
-import CustomCode from "./fixtures/CustomCode.astro";
-import CustomMark from "./fixtures/CustomMark.astro";
 import {
   codeFixture,
   moduleFixtures,
   textBlocks,
 } from "./fixtures/cms-modules";
 import { render } from "./render";
-
-vi.mock("@repo/cms/keys", () => ({
-  keys: () => ({
-    PUBLIC_SANITY_PROJECT_ID: "example",
-    PUBLIC_SANITY_DATASET: "production",
-  }),
-}));
 
 test("the same four module renderers work in page sections and Portable Text", async () => {
   const article = await render(PortableText, { value: moduleFixtures });
@@ -77,42 +63,63 @@ test("article images with unresolved assets omit the entire figure", async () =>
   expect(html).not.toContain("Photo");
 });
 
-test("partial Portable Text overrides retain module renderers and heading permalinks", async () => {
+test("Studio highlights render with module content and heading permalinks", async () => {
   const title = {
     ...textBlocks("Overview")[0],
     style: "h2",
     children: [
-      { _type: "span", _key: "title", text: "Overview", marks: ["strong"] },
+      { _type: "span", _key: "title", text: "Overview", marks: ["highlight"] },
     ],
   };
-  const components = {
-    mark: { strong: CustomMark },
-    type: { code: CustomCode },
-  };
   const html = await render(PortableText, {
-    value: [title, ...moduleFixtures, { _type: "code", _key: "code" }],
-    components,
+    value: [title, ...moduleFixtures, codeFixture],
   });
-  expect(html).toContain('data-custom-mark="true"');
+  expect(html).toContain("<mark>Overview</mark>");
   expect(html).toContain('href="#overview"');
-  expect(html).toContain("Custom code renderer");
+  expect(html).toContain(codeFixture.filename);
   for (const module of moduleFixtures) {
     expect(html).toContain(`data-module="${module._type}"`);
   }
 });
 
-test("control normalization preserves query-specific fields and leaves other content alone", () => {
-  const [callout] = moduleFixtures;
-  const input = stegaBrand({ ...callout, queryOnly: "Keep this field" });
-  const normalized = cleanModuleControls(input);
-  expect(normalized).toEqual(input);
-  expectTypeOf(normalized.tone).toEqualTypeOf<typeof callout.tone>();
-  expectTypeOf(normalized.queryOnly).toEqualTypeOf<typeof input.queryOnly>();
-  const paragraph = textBlocks("An ordinary paragraph")[0];
-  const content = cleanArticleModules([input, paragraph]);
-  expect(content?.[1]).toBe(paragraph);
-  expect(content?.[0]).toHaveProperty("queryOnly", "Keep this field");
-});
+test.each([
+  ["/ja/blog/offline", 3],
+  ["https://example.org/site", 3],
+  ["mailto:editor@example.org", 3],
+  ["java\nscript:alert(1)", 0],
+  ["https://secret@example.org", 0],
+  ["data:text/html,invalid", 0],
+  ["file:///private/notes", 0],
+] as const)(
+  "Portable Text link policy applies inside and outside modules for %s",
+  async (href, linkCount) => {
+    const body = [
+      {
+        ...textBlocks("Read more")[0],
+        markDefs: [{ _key: "target", _type: "link", href, openInNewTab: true }],
+        children: [
+          { _type: "span", _key: "link", text: "Read more", marks: ["target"] },
+        ],
+      },
+    ];
+    const html = await render(PortableText, {
+      value: [
+        ...body,
+        { ...moduleFixtures[0], body },
+        { ...moduleFixtures[3], items: [{ _key: "item", title: "FAQ", body }] },
+      ],
+    });
+    const { document } = new JSDOM(html).window;
+    expect(document.body.textContent?.match(/Read more/g)).toHaveLength(3);
+    const links = document.querySelectorAll("a");
+    expect(links).toHaveLength(linkCount);
+    for (const link of links) {
+      expect(link.getAttribute("href")).toBe(href);
+      expect(link.target).toBe("_blank");
+      expect(link.rel).toBe("noreferrer");
+    }
+  }
+);
 
 test("hidden modules render no content and visible placements preserve their anchors", async () => {
   const [callout] = moduleFixtures;
@@ -219,7 +226,7 @@ test("page and article projections preserve modules without private fields", asy
   ];
   const dataset = [
     {
-      _id: "home",
+      _id: "page-home-en",
       _type: "page",
       route: "home",
       language: "en",

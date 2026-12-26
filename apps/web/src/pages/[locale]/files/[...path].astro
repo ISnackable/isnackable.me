@@ -1,8 +1,8 @@
 ---
+import { getSettings } from "@repo/cms/data/settings";
 import "@repo/files/styles.css";
 import FilesBrowser from "@repo/files/ui/browser";
 import { filesApiHref, filesPathname } from "@repo/files/contracts/paths";
-import { settings } from "@repo/cms";
 import { resolveSiteSettings } from "@repo/cms/content/site";
 import { siteConfig } from "@repo/config/site";
 import { fonts } from "@repo/design-system/lib/fonts";
@@ -13,7 +13,7 @@ import SiteHead from "@/components/SiteHead.astro";
 const { locale } = Astro.locals;
 const [dictionary, document] = await Promise.all([
   getFilesDictionary(locale),
-  settings.get({ perspective: "published", stega: false }),
+  getSettings("published"),
 ]);
 const siteName = resolveSiteSettings(document).name;
 // Astro.url normalizes percent escapes before Files decodes each segment.

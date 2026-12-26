@@ -1,13 +1,13 @@
 ---
 import type { TypedObject as PortableTextNode } from "@portabletext/types";
 import SanityImage from "@/components/SanityImage.astro";
-import type { SanityImageProps } from "@repo/cms/components/sanity-image";
+import type { ProjectedImage } from "@repo/cms/content/images";
 import RichText from "./RichText.astro";
 
 interface Props {
   content: PortableTextNode[];
   description?: string | null;
-  image?: SanityImageProps["image"] | null;
+  image?: ProjectedImage | null;
   title: string;
   variant?: "article" | "project";
 }
@@ -48,7 +48,7 @@ const isProject = variant === "project";
     <slot />
   </header>
   {
-    image && (
+    image?.asset && (
       <div
         class:list={[
           "relative aspect-[16/9] overflow-hidden bg-muted/40",
@@ -57,11 +57,10 @@ const isProject = variant === "project";
       >
         <SanityImage
           class="object-contain"
-          fetchpriority="high"
+          priority
           fill
           fit="contain"
           image={image}
-          loading="eager"
           sizes={
             isProject
               ? "(min-width: 1152px) 1100px, 100vw"

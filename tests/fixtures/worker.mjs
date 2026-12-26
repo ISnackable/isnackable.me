@@ -56,18 +56,49 @@ function outbound(request) {
     : filesFetch(request);
 }
 
+function articleContent(slug) {
+  if (slug === "test-languages") {
+    return [
+      ["mysql", "SELECT 1;"],
+      ["php", "<?php echo 42;"],
+      ["groq", '*[_type == "post"]'],
+      ["tsx", "const example = <p>Hello</p>;"],
+      ["unknown", "<script>alert(1)</script>"],
+    ].map(([language, code]) => ({
+      _type: "code",
+      _key: language,
+      language,
+      code,
+    }));
+  }
+  const [note, gallery, quote, accordion] = moduleFixtures;
+  return [
+    { ...note, attributes: { uid: "reader-note", hidden: false } },
+    { ...gallery, columns: 3, images: [] },
+    quote,
+    accordion,
+    codeFixture,
+  ];
+}
+
 function draftResult(query, param) {
+  if (query?.includes('"posts":') && query.includes('"total":')) {
+    return { posts: [], tags: [], total: 0 };
+  }
   if (query?.includes('_type == "project"') && query.includes('"total":')) {
     return { items: [], total: 0 };
   }
-  if (param("route") === "projects") {
+  if (param("route")) {
     return {
       _type: "page",
-      _id: "projects",
-      route: "projects",
-      language: "en",
+      _id: `page-${param("route")}-${param("locale")}`,
+      route: param("route"),
+      language: param("locale"),
       title: draftTitle,
     };
+  }
+  if (param("slug")) {
+    return null;
   }
   return param("locale") ? [] : null;
 }
@@ -79,17 +110,31 @@ async function sanityFetch(request) {
   const query = body?.query ?? url.searchParams.get("query");
   const param = (name) =>
     variables?.[name] ?? JSON.parse(url.searchParams.get(`$${name}`) ?? "null");
+  if (param("secret")) {
+    return Response.json({
+      result: {
+        private: {
+          _id: "fixture-preview-secret",
+          _updatedAt: new Date().toISOString(),
+          secret: "local-preview-fixture",
+          studioUrl: `${webOrigin}/studio`,
+        },
+      },
+    });
+  }
   const isFixtureDraft =
     !process.env.SANITY_API_READ_TOKEN &&
     url.searchParams.get("perspective") === "drafts";
   const slug = param("slug");
   if (
-    slug === "test-module-fixture" ||
-    slug === localizedSlug ||
-    slug === "test-missing-tags"
+    [
+      "test-module-fixture",
+      "test-languages",
+      localizedSlug,
+      "test-missing-tags",
+    ].includes(slug)
   ) {
     const title = localizedTitles[param("locale")] ?? "Module tests";
-    const [note, gallery, quote, accordion] = moduleFixtures;
     const article = query.includes("authors[]->");
     return Response.json({
       ms: 1,
@@ -107,13 +152,7 @@ async function sanityFetch(request) {
         slug,
         translations: [],
         seo: { title },
-        content: [
-          { ...note, attributes: { uid: "reader-note", hidden: false } },
-          { ...gallery, columns: 3, images: [] },
-          quote,
-          accordion,
-          codeFixture,
-        ],
+        content: articleContent(slug),
       },
     });
   }

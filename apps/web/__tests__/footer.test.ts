@@ -2,6 +2,7 @@ import { resolveSiteSettings } from "@repo/cms/content/site";
 import { selectLegalLinks } from "@repo/cms/data/navigation";
 import { LEGAL_PAGE_QUERY } from "@repo/cms/queries/legal";
 import { LEGAL_LINKS_QUERY } from "@repo/cms/queries/navigation";
+import { LEGAL_CARD_QUERY } from "@repo/cms/queries/social";
 import ja from "@repo/internationalization/messages/ja.json";
 import { evaluate, parse } from "groq-js";
 import { JSDOM } from "jsdom";
@@ -45,6 +46,21 @@ test("the footer omits Legal when the CMS has no legal pages", async () => {
   expect(navigation?.querySelector('a[href="/ja/files"]')).toBeNull();
 });
 
+test("a document missing its language is excluded from the footer, legal page and share card", async () => {
+  const dataset = [
+    { ...notice, _type: "legalPage", slug: { current: notice.slug } },
+  ];
+  const navigation = await renderFooterNavigation(dataset);
+  expect(navigation?.textContent).not.toContain(notice.title);
+  const params = { locale: "en", slug: notice.slug };
+  const results = await Promise.all(
+    [LEGAL_PAGE_QUERY, LEGAL_CARD_QUERY].map(async (query) =>
+      (await evaluate(parse(query), { dataset, params })).get()
+    )
+  );
+  expect(results).toEqual([null, null]);
+});
+
 test("the footer links to the English policy until a translation is published", async () => {
   const navigation = await renderFooterNavigation([localizedDataset[0]]);
 
@@ -55,7 +71,12 @@ test("the footer links to the English policy until a translation is published", 
 });
 
 const localizedDataset = [
-  { ...notice, _type: "legalPage", slug: { current: notice.slug } },
+  {
+    ...notice,
+    _type: "legalPage",
+    language: "en",
+    slug: { current: notice.slug },
+  },
   {
     _id: "notice-ja",
     _type: "legalPage",
@@ -94,7 +115,7 @@ test("legal detail queries return the localized document and expose its translat
     (
       await evaluate(query, {
         dataset: localizedDataset,
-        params: { locale, slug, defaultLocale: "en" },
+        params: { locale, slug },
       })
     ).get();
 

@@ -23,7 +23,7 @@ export async function validateLocalizedIdentity(context: ValidationContext) {
   const published = getPublishedId(document._id);
   const count = await getClient({ apiVersion })
     .withConfig({ perspective: "raw", useCdn: false })
-    .fetch<number>(LOCALIZED_IDENTITY_CONFLICT_QUERY, {
+    .fetch(LOCALIZED_IDENTITY_CONFLICT_QUERY, {
       type: document._type,
       published,
       draft: `drafts.${published}`,

@@ -32,6 +32,7 @@ export const [, readerPolicy] = createContentSecurityPolicy({
     connectSrc: [
       "'self'",
       "https://cdn.sanity.io",
+      "https://*.api.sanity.io",
       "https://www.googletagmanager.com",
       "https://*.google-analytics.com",
       "https://*.analytics.google.com",

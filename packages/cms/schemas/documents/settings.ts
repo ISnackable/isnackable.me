@@ -49,6 +49,13 @@ export const settings = defineType({
       description:
         "1200×630 recommended. Applies to the homepage only. Leave empty to generate a card from site settings.",
       options: { hotspot: true },
+      fields: [
+        defineField({
+          name: "alt",
+          title: "Alternative text",
+          type: "string",
+        }),
+      ],
     }),
     defineField({
       name: "authorName",

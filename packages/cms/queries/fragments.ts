@@ -1,25 +1,17 @@
 /** Shared explicit projections. Keep editor-only fields out of public reads. */
 export const imageFragment = `
+  alt, crop, hotspot,
   asset->{
     _id,
     url,
     metadata {
       lqip,
-      dimensions { width, height }
+      dimensions { width }
     }
-  },
-  alt
+  }
 `;
 
-export const authorFragment = `
-  _id,
-  name,
-  "slug": slug.current,
-  avatar {
-    ${imageFragment}
-  },
-  xUrl
-`;
+export const socialImageFragment = "alt, crop, hotspot, asset->{_id}";
 
 const seoFields = `
     "title": coalesce(seo.title, title, ""),
@@ -32,9 +24,7 @@ export const entrySeoFragment = `"seo": { ${seoFields} }`;
 export const seoFragment = `
   "seo": {
     ${seoFields},
-    "image": seo.image {
-      ${imageFragment}
-    }
+    "image": seo.image { ${socialImageFragment} }
   }
 `;
 

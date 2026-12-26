@@ -5,23 +5,16 @@ import {
 import en from "@repo/internationalization/messages/en.json";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { getHeroContent } from "../src/components/home/hero-content";
 import { HeroFolder } from "../src/components/home/hero-folder";
-
-vi.mock("@repo/cms/components/sanity-image", () => ({
-  SanityImage: () => null,
-  getImageUrl: (
-    image: { asset?: { url?: string } | null } | null | undefined
-  ) => image?.asset?.url ?? null,
-}));
 
 function heroContent(
   displayName: string | null,
   badge: HeroSectionContent["badge"] = null,
   media: Pick<
     Partial<HeroSectionContent>,
-    "gallery" | "folderItems" | "folderLabel"
+    "gallery" | "folderItems" | "folderLabel" | "tracks"
   > = {}
 ) {
   const hero = getDefaultHomeSections().find(
@@ -43,6 +36,7 @@ function renderFolder(content: ReturnType<typeof heroContent>, locale = "en") {
       label: content.folderLabel,
       items: content.folderItems,
       locale,
+      preview: false,
       copy: en.web.home.folder,
     })
   );
@@ -86,8 +80,8 @@ test("the badge's name and portrait come from its own fields", () => {
     displayName: "Badge identity",
     portrait: {
       asset: {
-        _id: "badge-image",
-        url: "https://example.com/badge.png",
+        _id: "image-badge-1024x1024-png",
+        url: "https://cdn.sanity.io/images/example/production/badge-1024x1024.png",
         metadata: null,
       },
       alt: "Badge portrait",
@@ -96,7 +90,39 @@ test("the badge's name and portrait come from its own fields", () => {
     },
   });
   expect(content.badge?.dictionary.badgeProfile.name).toBe("Badge identity");
-  expect(content.badge?.avatarUrl).toBe("https://example.com/badge.png");
+  const portrait = new URL(content.badge?.avatarUrl ?? "");
+  expect(portrait.hostname).toBe("cdn.sanity.io");
+  expect(portrait.pathname).toContain("/badge-1024x1024.png");
+  expect(Object.fromEntries(portrait.searchParams)).toEqual({
+    w: "512",
+    h: "512",
+    fit: "crop",
+  });
+});
+
+test("music artwork negotiates raster formats and preserves SVG originals", () => {
+  const { tracks } = heroContent("Name", null, {
+    tracks: ["png", "svg"].map((format) => ({
+      _key: format,
+      title: "Track",
+      artist: "Artist",
+      url: "https://example.org/audio",
+      cover: {
+        asset: {
+          _id: `image-cover-800x800-${format}`,
+          url: null,
+          metadata: null,
+        },
+        alt: null,
+        crop: null,
+        hotspot: null,
+      },
+    })),
+  });
+  expect(new URL(tracks[0].cover).searchParams.get("auto")).toBe("format");
+  expect(tracks[0].coverSrcSet).toContain(" 640w");
+  expect(tracks[1].cover.endsWith("/cover-800x800.svg")).toBe(true);
+  expect(tracks[1].coverSrcSet).toBeUndefined();
 });
 
 function photoFixture(name: string) {

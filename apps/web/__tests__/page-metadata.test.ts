@@ -1,5 +1,9 @@
 import { client } from "@repo/cms/client";
-import { social } from "@repo/cms/data/social";
+import {
+  getEntryCard,
+  getPageCard,
+  getResumeCard,
+} from "@repo/cms/data/social";
 import { beforeEach, expect, test } from "vitest";
 import { createWebMetadata } from "@/lib/metadata";
 import { siteUrl } from "@/lib/site-url";
@@ -42,6 +46,7 @@ test.each(["blog", "projects"] as const)(
   "%s descriptions inherit Site Settings when their own fields are empty",
   async (kind) => {
     const page = {
+      _id: `page-${kind}-en`,
       _type: "page",
       language: "en",
       route: kind,
@@ -186,8 +191,8 @@ test("legal metadata only resolves published slugs for the requested language", 
 });
 
 test("the homepage upload stays on the homepage and page uploads stay on their own cards", async () => {
-  const defaultUrl = "https://cdn.sanity.io/images/example/default.png";
-  const pageUrl = "https://cdn.sanity.io/images/example/custom.png";
+  const homepage = "image-default-2400x1260-png";
+  const custom = "image-custom-2400x1260-jpg";
   const legal = {
     _type: "legalPage",
     language: "en",
@@ -197,15 +202,15 @@ test("the homepage upload stays on the homepage and page uploads stay on their o
   dataset = [
     {
       ...settings,
-      ogImage: { asset: { _ref: "default" }, alt: "Homepage artwork" },
+      ogImage: { asset: { _ref: homepage }, alt: "Homepage artwork" },
     },
-    { _id: "default", url: defaultUrl },
-    { _id: "custom", url: pageUrl },
+    { _id: homepage },
+    { _id: custom },
     legal,
   ];
   const route = { kind: "legal", slug: "privacy" } as const;
   expect(await createWebMetadata({ kind: "home" }, "en")).toMatchObject({
-    image: defaultUrl,
+    image: expect.stringContaining("/default-2400x1260.png?w=1200&h=630"),
     imageAlt: "Homepage artwork",
   });
   expect(await createWebMetadata(route, "en")).toMatchObject({
@@ -213,10 +218,10 @@ test("the homepage upload stays on the homepage and page uploads stay on their o
     imageAlt: "Privacy",
   });
   Object.assign(legal, {
-    seo: { image: { asset: { _ref: "custom" }, alt: "Custom artwork" } },
+    seo: { image: { asset: { _ref: custom }, alt: "Custom artwork" } },
   });
   expect(await createWebMetadata(route, "en")).toMatchObject({
-    image: pageUrl,
+    image: expect.stringContaining("/custom-2400x1260.jpg?w=1200&h=630"),
     imageAlt: "Custom artwork",
   });
 });
@@ -241,7 +246,7 @@ test.each([
       image: {},
     };
     dataset.push(article);
-    const card = await social.entry("post", slug, locale);
+    const card = await getEntryCard("post", slug, locale);
     expect(card).toEqual({ title, seo: { ...article.seo, noIndex: false } });
     expectPublishedReads(1);
   }
@@ -250,6 +255,7 @@ test.each([
 test("homepage and résumé images omit builder and profile details", async () => {
   dataset.push(
     {
+      _id: "page-home-en",
       _type: "page",
       route: "home",
       language: "en",
@@ -266,11 +272,11 @@ test("homepage and résumé images omit builder and profile details", async () =
       pdf: {},
     }
   );
-  expect(await social.page("home", "en")).toEqual({
+  expect(await getPageCard("home", "en")).toEqual({
     title: "",
     description: "Home description",
   });
-  expect(await social.resume("en")).toEqual({
+  expect(await getResumeCard("en")).toEqual({
     firstName: "John",
     lastName: "Smith",
     headerQuote: "Hello",

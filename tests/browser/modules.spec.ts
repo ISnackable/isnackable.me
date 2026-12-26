@@ -36,6 +36,29 @@ for (const [language, title] of Object.entries(localizedTitles)) {
   });
 }
 
+test("highlighting survives mixed languages across Worker requests", async ({
+  page,
+}) => {
+  const article = "/en/blog/test-module-fixture";
+  const tokens = page.locator("code.language-typescript .token.keyword");
+  await page.goto(article);
+  await expect(tokens.first()).toHaveText("const");
+  await page.goto("/en/blog/test-languages");
+  await Promise.all(
+    ["mysql", "php", "groq", "tsx"].map((lang) =>
+      expect(
+        page.locator(`code.language-${lang} .token`).first()
+      ).toBeAttached()
+    )
+  );
+  await expect(page.locator("code.language-unknown")).toHaveText(
+    "<script>alert(1)</script>"
+  );
+  await expect(page.locator("code script")).toHaveCount(0);
+  await page.goto(article);
+  await expect(tokens.first()).toHaveText("const");
+});
+
 test("shared modules use theme defaults, stable anchors, and keyboard accordions", async ({
   page,
   isMobile,

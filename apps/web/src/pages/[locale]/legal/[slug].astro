@@ -1,5 +1,5 @@
 ---
-import { legal } from "@repo/cms";
+import { getLegalPage } from "@repo/cms/data/legal";
 import { getContentSlug } from "@/lib/routes";
 import RichText from "@/components/RichText.astro";
 import Layout from "@/layouts/Layout.astro";
@@ -9,7 +9,7 @@ const { locale, dictionary } = Astro.locals;
 const slug = getContentSlug(Astro.request);
 if (!slug) return Astro.rewrite("/404");
 const [page, layout] = await Promise.all([
-  legal.getPost(slug, locale),
+  getLegalPage(slug, locale),
   getReaderPage(locale, { kind: "legal", slug }),
 ]);
 if (!page) {

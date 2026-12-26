@@ -13,6 +13,7 @@ if (
     env: {
       ...process.env,
       PUBLIC_WEB_URL: webOrigin,
+      PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION: "true",
     },
     stdio: "inherit",
   });

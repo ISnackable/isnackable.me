@@ -1,7 +1,7 @@
 /** Pure locale metadata shared by routing, Studio, defaults, and UI controls. */
-export const locales = ["en", "ja", "zh"] as const;
+export const defaultLocale = "en";
+export const locales = [defaultLocale, "ja", "zh"] as const;
 export type Locale = (typeof locales)[number];
-export const defaultLocale: Locale = "en";
 
 export const languageLabels: Record<Locale, string> = {
   en: "🇬🇧 English",

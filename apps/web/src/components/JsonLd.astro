@@ -4,4 +4,8 @@ type Props = JsonLdProps;
 const json = escapeJsonForHtml(JSON.stringify(Astro.props.code));
 ---
 
-<script type="application/ld+json" is:inline set:html={json} />
+{
+  !Astro.locals.preview && (
+    <script type="application/ld+json" is:inline set:html={json} />
+  )
+}

@@ -131,21 +131,21 @@ test("missing dependencies keep otherwise usable HTML and cards private", async 
 });
 
 test("preview and invalid cookies cannot populate the public edge cache", async ({
-  baseURL,
   page,
 }) => {
   await page.request.get(article);
-  await enterPreview(page, baseURL);
-  const preview = await page.request.get(article);
+  await enterPreview(page, article);
+  const preview = await page.request.get(`/preview${article}`);
   expect(
     preview.headers()["content-security-policy-report-only"]
   ).toBeUndefined();
   expect(preview.headers()[edge]).toBe("no-store");
   expect(preview.headers()["cache-control"]).toContain("private");
-  await page
-    .context()
-    .addCookies([{ name: "sanity-preview", value: "invalid", url: baseURL }]);
-  const invalid = await page.request.get(article);
+  const published = await page.request.get(article);
+  expect(published.headers()[edge]).toContain("public");
+  const invalid = await page.request.get(article, {
+    headers: { Cookie: "sanity-preview-session=invalid" },
+  });
   expect(invalid.headers()[edge]).toBe("no-store");
   expect(invalid.headers()["cache-tag"]).toBeUndefined();
 });

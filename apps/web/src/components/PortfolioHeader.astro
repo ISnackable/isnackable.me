@@ -1,4 +1,5 @@
 ---
+import { readerHref } from "@/lib/routes";
 import Languages from "@lucide/astro/icons/languages";
 import Menu from "@lucide/astro/icons/menu";
 import Moon from "@lucide/astro/icons/moon";
@@ -19,7 +20,7 @@ const {
     common: { navigation, header, switchLanguage },
   },
 } = Astro.locals;
-const home = `/${locale}`;
+const home = readerHref(`/${locale}`, Astro.locals.preview);
 const items = [
   [home, navigation.home],
   [`${home}/blog`, navigation.blog],
@@ -160,6 +161,7 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
   }
 </style>
 <script>
+  import { previewPrefix } from "@repo/config/routes";
   import { isLocale } from "@repo/internationalization/locales";
   import { getPathnameWithoutLocale } from "@repo/internationalization/localized-pathname";
   import { getPortfolioLanguageSwitchPath } from "@/lib/switch-path";
@@ -284,7 +286,13 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
       languageButton.focus();
       if (!isLocale(target) || !isLocale(root.lang) || root.lang === target)
         return;
-      const path = getPathnameWithoutLocale(location.pathname, root.lang);
+      const prefix = location.pathname.startsWith(`${previewPrefix}/`)
+        ? previewPrefix
+        : "";
+      const path = getPathnameWithoutLocale(
+        location.pathname.slice(prefix.length),
+        root.lang,
+      );
       if (!path) return;
       if (path === "/files" || path.startsWith("/files/")) {
         location.assign(`/${target}${path}${location.search}${location.hash}`);
@@ -298,7 +306,9 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
         target,
         alternate,
       );
-      location.replace(`/${target}${translated === "/" ? "" : translated}`);
+      location.replace(
+        `${prefix}/${target}${translated === "/" ? "" : translated}`,
+      );
     };
   }
 </script>
