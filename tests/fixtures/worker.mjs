@@ -83,11 +83,22 @@ async function sanityFetch(request) {
     !process.env.SANITY_API_READ_TOKEN &&
     url.searchParams.get("perspective") === "drafts";
   const slug = param("slug");
-  if (slug === "test-module-fixture" || slug === localizedSlug) {
+  if (
+    slug === "test-module-fixture" ||
+    slug === localizedSlug ||
+    slug === "test-missing-tags"
+  ) {
     const title = localizedTitles[param("locale")] ?? "Module tests";
     const [note, gallery, quote, accordion] = moduleFixtures;
+    const article = query.includes("authors[]->");
     return Response.json({
       ms: 1,
+      syncTags:
+        slug === "test-missing-tags"
+          ? undefined
+          : article
+            ? ["s1:post/+", "s1:author", "s1:translations"]
+            : ["s1:post/+"],
       result: {
         _id: "test-module-fixture",
         _type: "post",

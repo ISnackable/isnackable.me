@@ -14,11 +14,15 @@ import ArticleBody from "@/components/ArticleBody.astro";
 import ArticleMeta from "@/components/ArticleMeta.astro";
 import Sidebar from "@/components/blog/Sidebar.astro";
 import Layout from "@/layouts/Layout.astro";
+import { getReaderPage } from "@/server/reader-layout";
 
 const { locale, dictionary, draft } = Astro.locals;
 const slug = getContentSlug(Astro.request);
 if (!slug) return Astro.rewrite("/404");
-const post = await blog.getPost(slug, locale);
+const [post, layout] = await Promise.all([
+  blog.getPost(slug, locale),
+  getReaderPage(locale, { kind: "post", slug }),
+]);
 if (!post) {
   return Astro.rewrite("/404");
 }
@@ -38,7 +42,7 @@ const permalink = new URL(
 );
 ---
 
-<Layout locale={locale} route={{ kind: "post", slug }}>
+<Layout {...layout}>
   <JsonLd
     code={{
       "@type": "BlogPosting",

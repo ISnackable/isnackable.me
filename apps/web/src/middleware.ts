@@ -16,7 +16,6 @@ import { nosecone, noseconeOptions } from "@repo/security/proxy";
 import { readerPolicy } from "@repo/security/reader";
 import { secure } from "@/lib/secure";
 import { cacheReaderResponse, readerPages } from "@/server/reader-cache";
-import { getReaderLayout } from "@/server/reader-layout";
 
 const securityHeaders = nosecone(noseconeOptions);
 const trailingSlash = /\/+$/;
@@ -91,6 +90,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const prefix = context.originPathname.split("/")[1];
     const locale = isLocale(prefix) ? prefix : defaultLocale;
     if (
+      files &&
       isLocale(first) &&
       cookies.get("locale")?.value !== locale &&
       read &&
@@ -102,16 +102,16 @@ export const onRequest = defineMiddleware(async (context, next) => {
         maxAge: 31_536_000,
       });
     }
-    return withSanity(cookies, async () => {
-      context.locals.locale = locale;
-      context.locals.draft = isDraftMode();
-      // Start shared reads alongside route data. Layout awaits them before streaming.
-      if (read && readerPages.has(routePattern)) {
-        context.locals.readerLayout = getReaderLayout(locale);
-      }
-      context.locals.dictionary = await getPortfolioDictionary(locale);
-      return next();
-    });
+    return withSanity(
+      cookies,
+      async () => {
+        context.locals.locale = locale;
+        context.locals.draft = isDraftMode();
+        context.locals.dictionary = await getPortfolioDictionary(locale);
+        return next();
+      },
+      (page, tags) => cacheReaderResponse(context, page, tags)
+    );
   }
 
   const response = (await protect()) ?? (await route());
@@ -122,7 +122,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
   ) {
     response.headers.set("Content-Security-Policy-Report-Only", readerPolicy);
   }
-  cacheReaderResponse(context, response);
   headers.forEach((value, key) => {
     if (!response.headers.has(key)) {
       response.headers.set(key, value);

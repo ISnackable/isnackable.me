@@ -9,14 +9,16 @@ import Pagination from "@/components/Pagination.astro";
 import BlogFiltersForm from "@/components/blog/BlogFiltersForm.astro";
 import ContentEmpty from "@/components/ContentEmpty.astro";
 import Layout from "@/layouts/Layout.astro";
+import { getReaderPage } from "@/server/reader-layout";
 
 const { locale, dictionary } = Astro.locals;
 const { content, blog: copy } = dictionary.web;
 const filters = parseBlogFilters(Astro.url.searchParams);
 const route = { kind: "blog", ...filters } as const;
-const [page, { posts, tags, total }] = await Promise.all([
+const [page, { posts, tags, total }, layout] = await Promise.all([
   pages.get("blog", locale),
   blog.getIndex(locale, filters),
+  getReaderPage(locale, route),
 ]);
 const pageCount = Math.max(1, Math.ceil(total / postsPerPage));
 if (filters.page > pageCount) {
@@ -25,7 +27,7 @@ if (filters.page > pageCount) {
 const filtered = filters.q || filters.tag;
 ---
 
-<Layout locale={locale} route={route}>
+<Layout {...layout}>
   <JsonLd code={{ "@type": "Blog", "@context": "https://schema.org" }} />
   <main class="portfolio-content site-shell content-page">
     <header class="page-heading">

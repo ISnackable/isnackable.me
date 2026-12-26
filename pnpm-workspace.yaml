@@ -1,7 +1,6 @@
 packages:
   - "apps/*"
   - "packages/*"
-  - "packages/cms/functions/*"
 allowBuilds:
   "@parcel/watcher": true
   "@sentry/cli": false
@@ -24,6 +23,8 @@ overrides:
   "@vercel/frameworks>smol-toml": 1.9.1
   # SVGO and css-select use this selector parser during builds.
   "css-what@<8.1.0": 8.1.0
+  # SVGO supplies its own tree adapter. css-select 6 still pulls unpatched domutils 3.
+  "css-select@6.0.0>domutils": 4.1.2
 # Avoid patching a missing draft during publish/edit races until Sanity fixes:
 # https://github.com/sanity-io/sanity/issues/15773
 patchedDependencies:

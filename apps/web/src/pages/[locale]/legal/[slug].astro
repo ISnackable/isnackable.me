@@ -3,17 +3,21 @@ import { legal } from "@repo/cms";
 import { getContentSlug } from "@/lib/routes";
 import RichText from "@/components/RichText.astro";
 import Layout from "@/layouts/Layout.astro";
+import { getReaderPage } from "@/server/reader-layout";
 
 const { locale, dictionary } = Astro.locals;
 const slug = getContentSlug(Astro.request);
 if (!slug) return Astro.rewrite("/404");
-const page = await legal.getPost(slug, locale);
+const [page, layout] = await Promise.all([
+  legal.getPost(slug, locale),
+  getReaderPage(locale, { kind: "legal", slug }),
+]);
 if (!page) {
   return Astro.rewrite("/404");
 }
 ---
 
-<Layout locale={locale} route={{ kind: "legal", slug }}>
+<Layout {...layout}>
   <main class="px-4 py-10 sm:py-14">
     <div class="article-measure">
       <h1

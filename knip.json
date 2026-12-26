@@ -36,11 +36,8 @@
       "project": ["**/*.{ts,tsx,mjs,mts}!"]
     },
     "packages/cms": {
-      "project": ["**/*.{ts,tsx}!", "!functions/**", "!__tests__/**!"],
-      "entry": ["sanity.{blueprint,config,cli}.ts!"]
-    },
-    "packages/cms/functions/*": {
-      "project": ["**/*.ts!", "!__tests__/**!"]
+      "project": ["**/*.{ts,tsx}!", "!**/__tests__/**!"],
+      "entry": ["sanity.{blueprint,config,cli}.ts!", "functions/*/index.ts!"]
     },
     "packages/design-system": {
       "project": ["**/*.{ts,tsx,css}!"]

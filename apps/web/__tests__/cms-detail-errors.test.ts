@@ -1,21 +1,11 @@
+import { client } from "@repo/cms/client";
 import { blog } from "@repo/cms/data/blog";
 import { legal } from "@repo/cms/data/legal";
 import { pages } from "@repo/cms/data/pages";
 import { projects } from "@repo/cms/data/projects";
 import { resume } from "@repo/cms/data/resume";
-import { evaluate, parse } from "groq-js";
-import { expect, test, vi } from "vitest";
-
-const { fetch } = vi.hoisted(() => ({ fetch: vi.fn() }));
-vi.mock("@repo/cms/client", () => ({ client: { fetch } }));
-
-async function emptyDataset(query: string, params: Record<string, unknown>) {
-  const result = await evaluate(parse(query, { params }), {
-    dataset: [],
-    params,
-  });
-  return result.get();
-}
+import { expect, test } from "vitest";
+import { evaluateSanityQuery } from "./fixtures/sanity-query";
 
 test.each([
   { name: "blog post", get: () => blog.getPost("entry", "en"), empty: null },
@@ -37,13 +27,20 @@ test.each([
 ])(
   "$name distinguishes an empty dataset from a failed read",
   async ({ get, empty }) => {
-    fetch.mockClear();
-    fetch.mockImplementationOnce(emptyDataset);
+    let reads = 0;
+    client.config({
+      resolveFetch: () => (input, init) => {
+        reads++;
+        if (reads === 1) {
+          return evaluateSanityQuery(new Request(input, init), []);
+        }
+        return Promise.resolve(
+          Response.json({ error: "CMS rejected query" }, { status: 400 })
+        );
+      },
+    });
     await expect(get()).resolves.toEqual(empty);
-    expect(fetch).toHaveBeenCalledTimes(1);
-
-    const timeout = new Error("CMS timeout");
-    fetch.mockRejectedValueOnce(timeout);
-    await expect(get()).rejects.toBe(timeout);
+    expect(reads).toBe(1);
+    await expect(get()).rejects.toMatchObject({ statusCode: 400 });
   }
 );

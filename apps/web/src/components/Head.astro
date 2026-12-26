@@ -1,15 +1,12 @@
 ---
-import type { Locale } from "@repo/internationalization/locales";
-import { createWebMetadata, type SeoRoute } from "@/lib/metadata";
+import type { createWebMetadata } from "@/lib/metadata";
 import { siteUrl } from "@/lib/site-url";
 
 interface Props {
-  locale: Locale;
-  route: SeoRoute;
+  meta: Awaited<ReturnType<typeof createWebMetadata>>;
 }
 
-const { route, locale } = Astro.props;
-const meta = await createWebMetadata(route, locale);
+const { meta } = Astro.props;
 ---
 
 {

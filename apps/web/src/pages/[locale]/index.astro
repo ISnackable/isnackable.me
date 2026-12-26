@@ -1,24 +1,24 @@
 ---
-import { blog, pages, projects, settings } from "@repo/cms";
+import { blog, pages, projects } from "@repo/cms";
 import {
   getDefaultHomeSections,
   type HeroSectionContent,
   type PageSection,
 } from "@repo/cms/content/pages";
-import { resolveSiteSettings } from "@repo/cms/content/site";
 import { contentText } from "@repo/cms/content/text";
 import ModuleFrame from "@/components/content/ModuleFrame.astro";
 import Hero from "@/components/home/Hero.astro";
 import HomeSection from "@/components/home/HomeSection.astro";
 import SectionReveal from "@/components/SectionReveal.astro";
 import Layout from "@/layouts/Layout.astro";
+import { getReaderPage } from "@/server/reader-layout";
 
 const { locale, dictionary } = Astro.locals;
-const [page, siteDocument] = await Promise.all([
+const [page, layout] = await Promise.all([
   pages.get("home", locale),
-  settings.get(),
+  getReaderPage(locale, { kind: "home" }),
 ]);
-const site = resolveSiteSettings(siteDocument);
+const { site } = layout;
 const sections = (
   page ? (page.sections ?? []) : getDefaultHomeSections()
 ).filter((section) => !section.attributes?.hidden);
@@ -58,7 +58,7 @@ for (const section of sections) {
 }
 ---
 
-<Layout locale={locale} route={{ kind: "home" }}>
+<Layout {...layout}>
   <main>
     <h1 class="sr-only">
       {

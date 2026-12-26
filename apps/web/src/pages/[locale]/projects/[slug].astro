@@ -12,14 +12,16 @@ import ArticleMeta from "@/components/ArticleMeta.astro";
 import ProjectCard from "@/components/projects/ProjectCard.astro";
 import ProjectFacts from "@/components/projects/ProjectFacts.astro";
 import Layout from "@/layouts/Layout.astro";
+import { getReaderPage } from "@/server/reader-layout";
 
 const { locale, dictionary } = Astro.locals;
 const slug = getContentSlug(Astro.request);
 if (!slug) return Astro.rewrite("/404");
-const [project, otherProjects, siteDocument] = await Promise.all([
+const [project, otherProjects, siteDocument, layout] = await Promise.all([
   projects.getPost(slug, locale),
   projects.getMeta(locale, 4).catch(() => []),
   settings.get({ stega: false }),
+  getReaderPage(locale, { kind: "project", slug }),
 ]);
 if (!project) {
   return Astro.rewrite("/404");
@@ -38,7 +40,7 @@ const permalink = new URL(
 );
 ---
 
-<Layout locale={locale} route={{ kind: "project", slug }}>
+<Layout {...layout}>
   <JsonLd
     code={{
       "@type": "Article",

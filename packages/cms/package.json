@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "deploy": "sanity schema deploy && sanity blueprints deploy",
+    "deploy": "sanity schema deploy && sanity blueprints deploy --fn-installer pnpm",
     "test": "vitest run __tests__",
     "typecheck": "tsc --noEmit",
     "typegen": "sanity schema extract --force && sanity typegen generate"
@@ -16,9 +16,11 @@
     "@sanity/code-input": "^7.3.16",
     "@sanity/color-input": "^6.1.10",
     "@sanity/document-internationalization": "^6.3.0",
+    "@sanity/functions": "^1.11.1",
     "@sanity/icons": "^5.4.0",
     "@sanity/image-url": "^2.2.0",
     "@sanity/vision": "^6.28.2",
+    "@sanity/webhook": "4.0.4",
     "groq": "^6.28.2",
     "jose": "^6.1.3",
     "pluralize-esm": "^9.0.5",
@@ -41,6 +43,7 @@
     "groq-js": "2.0.3",
     "react-dom": "19.3.1",
     "react-is": "19.3.1",
+    "undici": "8.13.1",
     "vitest": "^5.1.1"
   }
 }

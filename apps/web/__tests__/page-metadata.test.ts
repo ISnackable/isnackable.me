@@ -1,26 +1,29 @@
+import { client } from "@repo/cms/client";
 import { social } from "@repo/cms/data/social";
-import { evaluate, parse } from "groq-js";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import { createWebMetadata } from "@/lib/metadata";
 import { siteUrl } from "@/lib/site-url";
+import { evaluateSanityQuery } from "./fixtures/sanity-query";
 
 // Run real metadata reads and GROQ against a local dataset.
 let dataset: Record<string, unknown>[];
-const reads: { perspective: string; stega: boolean }[] = [];
-vi.mock("@repo/cms/client", () => ({
-  client: {
-    async fetch(
-      query: string,
-      params: Record<string, unknown>,
-      options: { perspective: string; stega: boolean }
-    ) {
-      reads.push(options);
-      return (
-        await evaluate(parse(query, { params }), { dataset, params })
-      ).get();
-    },
+const reads: URLSearchParams[] = [];
+client.config({
+  resolveFetch: () => (input, init) => {
+    const request = new Request(input, init);
+    reads.push(new URL(request.url).searchParams);
+    return evaluateSanityQuery(request, dataset);
   },
-}));
+});
+
+function expectPublishedReads(count: number) {
+  expect(reads).toHaveLength(count);
+  for (const params of reads) {
+    expect(params.get("perspective")).toBe("published");
+    expect(params.has("resultSourceMap")).toBe(false);
+    expect(params.get("cacheMode")).toBe("noStale");
+  }
+}
 
 const settings = {
   _type: "settings",
@@ -164,11 +167,7 @@ test("post metadata declares the canonical URL and actual translations using pub
     publishedTime: "2026-11-01T00:00:00Z",
     image: `${origin}/en/blog/first%20post/opengraph-image`,
   });
-  expect(reads).toHaveLength(2);
-  expect(reads).toMatchObject([
-    { perspective: "published", stega: false },
-    { perspective: "published", stega: false },
-  ]);
+  expectPublishedReads(2);
 });
 
 test("legal metadata only resolves published slugs for the requested language", async () => {
@@ -244,7 +243,7 @@ test.each([
     dataset.push(article);
     const card = await social.entry("post", slug, locale);
     expect(card).toEqual({ title, seo: { ...article.seo, noIndex: false } });
-    expect(reads).toMatchObject([{ perspective: "published", stega: false }]);
+    expectPublishedReads(1);
   }
 );
 

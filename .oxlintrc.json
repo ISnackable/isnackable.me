@@ -56,15 +56,12 @@
     {
       "files": [
         "apps/web/__tests__/client-instrumentation.test.ts",
-        "apps/web/__tests__/cms-detail-errors.test.ts",
-        "apps/web/__tests__/cms-preview.test.ts",
         "apps/web/__tests__/contributions.test.ts",
         "apps/web/__tests__/folder-hydration.test.ts",
         "apps/web/__tests__/folder.test.ts",
         "apps/web/__tests__/hero-content.test.ts",
         "apps/web/__tests__/modules.test.ts",
         "apps/web/__tests__/music-player.test.ts",
-        "apps/web/__tests__/page-metadata.test.ts",
         "apps/web/__tests__/proxy.test.ts",
         "apps/web/__tests__/sanity-images.test.ts",
         "apps/web/__tests__/sitemap.test.ts",

@@ -1,6 +1,23 @@
 import { evaluate, parse } from "groq-js";
-import { expect, test } from "vitest";
+import { afterAll, expect, test, vi } from "vitest";
 import blueprint from "../sanity.blueprint";
+
+vi.hoisted(() => {
+  vi.stubEnv("PUBLIC_SANITY_PROJECT_ID", "example");
+});
+afterAll(() => vi.unstubAllEnvs());
+
+test("one sync tag Function subscribes only to production", () => {
+  const functions = blueprint().resources?.filter(
+    (item) => item.type === "sanity.function.sync-tag-invalidate"
+  );
+  expect(functions).toMatchObject([
+    {
+      name: "invalidate-sync-tags",
+      event: { resource: { type: "dataset", id: "example.production" } },
+    },
+  ]);
+});
 
 const resource = blueprint().resources?.find(
   (item) => item.name === "auto-tag"

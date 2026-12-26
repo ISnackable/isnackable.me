@@ -165,6 +165,13 @@ const icon = buttonVariants({ variant: "ghost", size: "icon" });
   import { getPortfolioLanguageSwitchPath } from "@/lib/switch-path";
 
   const root = document.documentElement;
+  if (isLocale(root.lang) && location.pathname.split("/")[1] === root.lang) {
+    try {
+      document.cookie = `locale=${root.lang}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    } catch {
+      // Language switching still works when the browser blocks cookies.
+    }
+  }
   const header = document.querySelector<HTMLElement>("#portfolio-header")!;
   const dialog = document.querySelector<HTMLDialogElement>("#mobile-nav")!;
   function syncScroll() {

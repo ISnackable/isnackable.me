@@ -1,69 +1,82 @@
 import { encodeSignatureHeader, SIGNATURE_HEADER_NAME } from "@sanity/webhook";
-import { createContext } from "astro/middleware";
-import { expect, test, vi } from "vitest";
-import { POST, verifyPublishEvent } from "../src/pages/api/sanity/revalidate";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { revalidate } from "@/server/revalidate";
 
 const secret = "test-publish-signing-secret";
-const body = JSON.stringify({ _id: "post-1" });
+const body = JSON.stringify({ syncTags: ["s1:abc+/", "s1:post", "s1:post"] });
 
-function publish(payload: string, signature: string) {
+async function publish(payload = body, signature?: string) {
   return new Request("https://example.com/api/sanity/revalidate", {
     body: payload,
-    headers: { [SIGNATURE_HEADER_NAME]: signature },
+    headers: {
+      [SIGNATURE_HEADER_NAME]:
+        signature ?? (await encodeSignatureHeader(payload, Date.now(), secret)),
+    },
     method: "POST",
   });
 }
 
-test("only authenticated publish events can invalidate the portfolio tag", async () => {
-  const signature = await encodeSignatureHeader(body, Date.now(), secret);
-  const invalidated: unknown[] = [];
-  function submit(header: string) {
-    const context = createContext({
-      defaultLocale: "en",
-      request: publish(body, header),
-    });
-    Object.assign(context.cache, {
-      enabled: true,
-      invalidate(options: unknown) {
-        invalidated.push(options);
-        return Promise.resolve();
-      },
-    });
-    return POST(context);
-  }
+const purges: unknown[] = [];
+const cache = {
+  purge(options: unknown) {
+    purges.push(options);
+    return Promise.resolve({ success: true, errors: [] });
+  },
+};
 
-  vi.stubEnv("SANITY_WEBHOOK_SECRET", secret);
-  try {
-    const bad = await submit("forged");
-    expect(bad.status).toBe(401);
-    expect(invalidated).toEqual([]);
-    const good = await submit(signature);
-    expect(good.status).toBe(204);
-    expect(invalidated).toEqual([{ tags: ["portfolio"] }]);
-  } finally {
-    vi.unstubAllEnvs();
-  }
+beforeEach(() => {
+  purges.length = 0;
+  vi.stubEnv("SANITY_REVALIDATE_SECRET", secret);
+});
+afterEach(() => vi.unstubAllEnvs());
+
+test("only signed, deduplicated dependencies reach the Worker purge API", async () => {
+  const response = await revalidate(await publish(), cache);
+  expect(response.status).toBe(204);
+  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(purges).toEqual([{ tags: ["s1:abc+/", "s1:post"] }]);
 });
 
-test("checks the exact signed payload from Sanity", async () => {
-  const signature = await encodeSignatureHeader(body, Date.now(), secret);
-  expect(await verifyPublishEvent(publish(body, signature), secret)).toBe(true);
-  expect(await verifyPublishEvent(publish(`${body} `, signature), secret)).toBe(
-    false
-  );
-  expect(await verifyPublishEvent(publish(body, signature), "wrong")).toBe(
-    false
-  );
+test("missing provider or secret disables purging", async () => {
+  expect((await revalidate(await publish())).status).toBe(503);
+  vi.stubEnv("SANITY_REVALIDATE_SECRET", "");
+  expect((await revalidate(await publish(), cache)).status).toBe(503);
+  expect(purges).toEqual([]);
 });
 
-test.each(["", "invalid", "t=0,v1=forged"])(
-  "rejects invalid signature %s",
-  async (signature) => {
-    expect(await verifyPublishEvent(publish(body, signature), secret)).toBe(
-      false
-    );
-  }
-);
+test("Cloudflare rejection and exceptions both signal a retryable failure", async () => {
+  const rejected = await revalidate(await publish(), {
+    purge: () =>
+      Promise.resolve({
+        success: false,
+        errors: [{ code: 1, message: "rejected" }],
+      }),
+  });
+  expect(rejected.status).toBe(503);
+  const failed = await revalidate(await publish(), {
+    purge: () => Promise.reject(new Error("unavailable")),
+  });
+  expect(failed.status).toBe(503);
+});
+
+test("checks the exact signed payload and bounds bytes without content-length", async () => {
+  const signature = await encodeSignatureHeader(body, Date.now(), secret);
+  const wrong = await encodeSignatureHeader(body, Date.now(), "wrong");
+  const requests = await Promise.all([
+    publish(body, wrong),
+    publish(body, ""),
+    publish(body, "forged"),
+    publish(`${body} `, signature),
+    publish("あ".repeat(5500)),
+  ]);
+  const responses = await Promise.all(
+    requests.map((request) => revalidate(request, cache))
+  );
+  expect(responses.map(({ status }) => status)).toEqual([
+    401, 401, 401, 401, 401,
+  ]);
+  expect(purges).toEqual([]);
+});
 
 test.each([-360_000, 360_000])(
   "rejects signatures outside the time window (%i)",
@@ -73,16 +86,28 @@ test.each([-360_000, 360_000])(
       Date.now() + offset,
       secret
     );
-    expect(await verifyPublishEvent(publish(body, signature), secret)).toBe(
-      false
-    );
+    expect(
+      (await revalidate(await publish(body, signature), cache)).status
+    ).toBe(401);
+    expect(purges).toEqual([]);
   }
 );
 
-test("bounds actual payload bytes even without a content-length", async () => {
-  const payload = "あ".repeat(2048);
-  const signature = await encodeSignatureHeader(payload, Date.now(), secret);
-  expect(await verifyPublishEvent(publish(payload, signature), secret)).toBe(
-    false
-  );
+test.each([
+  "{",
+  '{"_id":"post-1"}',
+  '{"syncTags":[]}',
+  '{"syncTags":["s1:ok"],"purgeEverything":true}',
+  '{"syncTags":["s1:ok"],"pathPrefixes":["/"]}',
+  '{"syncTags":["s1:ok","astro-path:/en"]}',
+  '{"syncTags":["s1:one,s1:two"]}',
+  '{"syncTags":["s1:"]}',
+  '{"syncTags":["s1:bad tag"]}',
+  '{"syncTags":[123]}',
+  JSON.stringify({
+    syncTags: Array.from({ length: 101 }, (_, index) => `s1:${index}`),
+  }),
+])("rejects malformed or out-of-scope signed batch %#", async (payload) => {
+  expect((await revalidate(await publish(payload), cache)).status).toBe(400);
+  expect(purges).toEqual([]);
 });
