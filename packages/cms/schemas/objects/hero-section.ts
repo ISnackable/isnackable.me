@@ -248,7 +248,7 @@ export const heroSection = defineModule({
   ],
   preview: {
     select: { name: "displayName" },
-    prepare({ name }) {
+    prepare({ name }: { name?: string }) {
       return {
         title: "Hero scene",
         subtitle: name || "Name, badge, media and widgets",

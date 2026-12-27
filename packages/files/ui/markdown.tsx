@@ -5,7 +5,7 @@ import { browseHref, filesApiHref, readBrowsePath } from "../contracts/paths";
 import { markdownImageOrigins, previewType } from "../contracts/preview";
 
 const markdownOrigin = "https://relative.invalid";
-const linkProtocols = ["http:", "https:", "mailto:"];
+const linkProtocols = new Set(["http:", "https:", "mailto:"]);
 const markdownHtml: Config = {
   ALLOWED_ATTR: [
     "align",
@@ -91,7 +91,7 @@ function linkHref(href: string, folder: readonly string[], locale: Locale) {
   }
   const target = URL.parse(href);
   if (target) {
-    return linkProtocols.includes(target.protocol) &&
+    return linkProtocols.has(target.protocol) &&
       !target.username &&
       !target.password
       ? target.href

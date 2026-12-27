@@ -24,7 +24,7 @@ function rememberLocale() {
 }
 
 function switchLanguage(target: string) {
-  if (!(isLocale(target) && isLocale(root.lang)) || root.lang === target) {
+  if (!isLocale(target) || !isLocale(root.lang) || root.lang === target) {
     return;
   }
   const prefix = location.pathname.startsWith(`${previewPrefix}/`)
@@ -70,12 +70,10 @@ function setupLanguageMenu() {
     showLanguages(true, event.key === "ArrowUp" ? -1 : 0);
   };
   function dismissLanguagesOutside(event: Event) {
-    if (
-      !(
-        menu.hidden ||
-        languageButton.parentElement?.contains(event.target as Node)
-      )
-    ) {
+    if (menu.hidden || !(event.target instanceof Node)) {
+      return;
+    }
+    if (!languageButton.parentElement?.contains(event.target)) {
       showLanguages(false);
     }
   }
@@ -90,14 +88,18 @@ function setupLanguageMenu() {
       languageButton.focus();
       return;
     }
-    const index = languages.indexOf(event.target as HTMLButtonElement);
+    // A pointer click focuses the menu itself until the first navigation key.
+    const index =
+      event.target instanceof HTMLButtonElement
+        ? languages.indexOf(event.target)
+        : -1;
     const target: Record<string, number> = {
       Home: 0,
       End: -1,
       ArrowDown: (index + 1) % languages.length,
       ArrowUp: index <= 0 ? -1 : index - 1,
     };
-    if (!(event.key in target)) {
+    if (!Object.hasOwn(target, event.key)) {
       return;
     }
     event.preventDefault();

@@ -6,7 +6,7 @@ import { DownloadIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { filesApiHref } from "../contracts/paths";
 import { canPreview, previewType } from "../contracts/preview";
-import type { FileDetails } from "../contracts/types";
+import type { FileDetails } from "../contracts/responses";
 import { FileDetailsFallback } from "./file-details";
 import { ShareButton } from "./share-button";
 import { FileTextPreview } from "./text-preview";

@@ -23,7 +23,9 @@ async function purge(
       return false;
     }
     if (delay) {
-      await new Promise((resolve) => setTimeout(resolve, delay));
+      await new Promise((resolve) => {
+        setTimeout(resolve, delay);
+      });
     }
     const signature = await encodeSignatureHeader(body, Date.now(), secret);
     const response = await fetch(url, {
@@ -56,7 +58,7 @@ async function invalidate(syncTags: string[]) {
   const endpoint = process.env.SANITY_REVALIDATE_URL;
   const secret = process.env.SANITY_REVALIDATE_SECRET;
   const url = endpoint && URL.parse(endpoint);
-  if (!(secret && url) || url.protocol !== "https:") {
+  if (!secret || !url || url.protocol !== "https:") {
     return false;
   }
   // Reserve the last 15 seconds of the Function for Sanity's callback.

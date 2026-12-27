@@ -17,6 +17,8 @@
         "!dist/**",
         "!.astro/**",
         "!.wrangler/**",
+        "!.cloudflare/**",
+        "!worker-configuration.d.ts",
         "!__tests__/**!"
       ],
       "ignoreDependencies": [

@@ -5,8 +5,8 @@ import useSWRInfinite from "swr/infinite";
 import { type FilesError, filesErrorCode } from "../contracts/errors";
 import { browseHref, filesApiHref } from "../contracts/paths";
 import { canPreview, previewType } from "../contracts/preview";
-import type { BrowsePage, FilesErrorCode } from "../contracts/types";
-import { fetchFilesJson } from "./client";
+import type { BrowsePage, FilesErrorCode } from "../contracts/responses";
+import { fetchBrowsePage } from "./client";
 import { FilesDirectory } from "./directory";
 import { FilePreview } from "./file-preview";
 import { FileLocation } from "./location";
@@ -68,17 +68,14 @@ export function BrowseView({ locale, messages, path }: BrowseProps) {
   const { data, error, isValidating, mutate, setSize, size } = useSWRInfinite<
     BrowsePage,
     FilesError
-  >(
-    (index, previous) => {
-      if (index === 0) {
-        return firstPage;
-      }
-      return previous?.kind === "folder" && previous.nextCursor
-        ? filesApiHref("browse", path, { cursor: previous.nextCursor })
-        : null;
-    },
-    fetchFilesJson<BrowsePage>
-  );
+  >((index, previous: BrowsePage | null) => {
+    if (index === 0) {
+      return firstPage;
+    }
+    return previous?.kind === "folder" && previous.nextCursor
+      ? filesApiHref("browse", path, { cursor: previous.nextCursor })
+      : null;
+  }, fetchBrowsePage);
 
   useEffect(() => {
     if (error?.code === "invalid-cursor" && size > 1) {

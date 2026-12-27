@@ -1,4 +1,4 @@
-import type { BrowsePage } from "../contracts/types";
+import type { BrowsePage } from "../contracts/responses";
 import { requireFilesRedis } from "./redis";
 
 const browseFreshSeconds = 15;

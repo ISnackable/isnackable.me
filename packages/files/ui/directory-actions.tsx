@@ -58,7 +58,9 @@ function FolderActions({
       <DropdownMenuContent align="end" className="w-max max-w-64">
         <DropdownMenuGroup>
           <DropdownMenuItem
-            onClick={() => copyFileLinks(browseHref(locale, folder), messages)}
+            onClick={() => {
+              void copyFileLinks(browseHref(locale, folder), messages);
+            }}
           >
             <LinkIcon aria-hidden />
             {messages.copy}
@@ -110,7 +112,9 @@ function SelectionActions({
     <div className="flex shrink-0 items-center gap-0.5">
       <Button
         aria-label={copyLabel}
-        onClick={() => copyFileLinks(selectedLinks, messages)}
+        onClick={() => {
+          void copyFileLinks(selectedLinks, messages);
+        }}
         size="icon-sm"
         title={copyLabel}
         type="button"

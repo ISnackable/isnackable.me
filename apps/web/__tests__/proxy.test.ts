@@ -1,5 +1,5 @@
 import { defaultLocale, locales } from "@repo/internationalization/locales";
-import { linkPreviewBots } from "@repo/security/bots";
+import { filesApiBots, linkPreviewBots } from "@repo/security/bots";
 import { createContext } from "astro/middleware";
 import { beforeEach, expect, test, vi } from "vitest";
 import { onRequest } from "../src/middleware";
@@ -51,20 +51,56 @@ test.each([
   ["/en/files/opengraph-image", "/[locale]/files/[...path]"],
 ])("keeps the Files bot policy on %s", async (path, pattern) => {
   const { request } = await visit(path, {}, pattern);
-  expect(protectRequest).toHaveBeenCalledWith(linkPreviewBots, request);
+  expect(protectRequest).toHaveBeenCalledWith(
+    expect.objectContaining({ kind: "files", bots: linkPreviewBots }),
+    request
+  );
 });
+
+test.each(["/api/files/browse", "/api/files/content", "/api/files/thumbnail"])(
+  "%s receives Files API protection without setting a locale",
+  async (path) => {
+    const { request, response, context } = await visit(path);
+    expect(protectRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "files-api", bots: filesApiBots }),
+      request
+    );
+    expect(response?.headers.get("Content-Security-Policy")).toBe(
+      "default-src 'none'; sandbox;"
+    );
+    expect(context.cookies.get("locale")).toBeUndefined();
+  }
+);
+
+test.each(["/en/blog/files", "/ja/files-news", "/api/fileshare"])(
+  "does not apply the Files policy to a similar path %s",
+  async (path) => {
+    const { request, response } = await visit(path);
+    expect(protectRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "reader",
+        bots: expect.arrayContaining(["CATEGORY:SEARCH_ENGINE"]),
+      }),
+      request
+    );
+    expect(response?.headers.has("Content-Security-Policy")).toBe(false);
+  }
+);
 
 test.each(["/en", "/en/blog/test", "/ja/projects"])(
   "protects %s and allows public crawlers",
   async (path) => {
     const { response, request, context } = await visit(path);
     expect(protectRequest).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        "CATEGORY:SEARCH_ENGINE",
-        "CATEGORY:PREVIEW",
-        "SLACK_CRAWLER",
-        "ARCHIVEORG_ARCHIVER",
-      ]),
+      expect.objectContaining({
+        kind: "reader",
+        bots: expect.arrayContaining([
+          "CATEGORY:SEARCH_ENGINE",
+          "CATEGORY:PREVIEW",
+          "SLACK_CRAWLER",
+          "ARCHIVEORG_ARCHIVER",
+        ]),
+      }),
       request
     );
     expect(response?.headers.get("x-content-type-options")).toBe("nosniff");
@@ -79,10 +115,15 @@ test.each([
   ["/files-static/opengraph-image", "/files-static/opengraph-image"],
 ])("only exempts reads on %s from bot checks", async (path, pattern) => {
   await visit(path, {}, pattern);
-  expect(protectRequest).toHaveBeenCalledWith(null, expect.any(Request));
+  expect(protectRequest).toHaveBeenCalledWith(
+    expect.objectContaining({ bots: null }),
+    expect.any(Request)
+  );
   await visit(path, { method: "POST" }, pattern);
   expect(protectRequest).toHaveBeenLastCalledWith(
-    expect.arrayContaining(["CATEGORY:PREVIEW"]),
+    expect.objectContaining({
+      bots: expect.arrayContaining(["CATEGORY:PREVIEW"]),
+    }),
     expect.any(Request)
   );
 });

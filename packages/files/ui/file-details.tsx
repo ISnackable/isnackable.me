@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
-import type { FileDetails } from "../contracts/types";
+import type { FileDetails } from "../contracts/responses";
 
 function FileProperty({
   children,

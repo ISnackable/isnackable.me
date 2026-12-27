@@ -38,9 +38,9 @@ export function useArchive(messages: FilesMessages, limits: string) {
       const { blob, filename } = await createArchive(items, controller.signal);
       controller.signal.throwIfAborted();
       saveArchive(blob, filename);
-    } catch (cause) {
+    } catch (error_) {
       if (!controller.signal.aborted) {
-        const code = filesErrorCode(cause);
+        const code = filesErrorCode(error_);
         if (code === "archive-limit") {
           setError(limits);
         } else if (code === "rate-limited") {

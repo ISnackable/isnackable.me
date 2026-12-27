@@ -107,16 +107,16 @@ async function graphResponse(
     }
   }
 
-  if (!(response.ok || (allowDownloadRedirect && response.status === 302))) {
-    await response.body?.cancel();
-    if (response.status === 404) {
-      throw new FilesError("missing");
-    }
-    throw new FilesError(
-      response.status === 429 ? "rate-limited" : "unavailable"
-    );
+  if (response.ok || (allowDownloadRedirect && response.status === 302)) {
+    return response;
   }
-  return response;
+  await response.body?.cancel();
+  if (response.status === 404) {
+    throw new FilesError("missing");
+  }
+  throw new FilesError(
+    response.status === 429 ? "rate-limited" : "unavailable"
+  );
 }
 
 async function graphJson<T>(

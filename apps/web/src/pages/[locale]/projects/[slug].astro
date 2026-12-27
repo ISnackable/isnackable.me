@@ -15,7 +15,9 @@ import { getReaderPage } from "@/server/reader-layout";
 
 const { locale, dictionary } = Astro.locals;
 const slug = getContentSlug(Astro.request);
-if (!slug) return Astro.rewrite("/404");
+if (!slug) {
+  return Astro.rewrite("/404");
+}
 const [project, otherProjects, layout] = await Promise.all([
   getProject(slug, locale),
   getFeaturedProjects(locale, 4).catch(() => []),
@@ -83,19 +85,17 @@ const permalink = new URL(
         <ProjectFacts copy={content} locale={locale} project={project} />
       </div>
     </ArticleBody>
-    {
-      related.length > 0 && (
-        <section class="mt-10 flex flex-col gap-8 border-t pt-12">
-          <h2 class="font-semibold text-2xl tracking-tight">
-            {content.moreProjects}
-          </h2>
-          <div class="grid gap-6 md:grid-cols-2">
-            {related.map((item) => (
-              <ProjectCard copy={content} locale={locale} project={item} />
-            ))}
-          </div>
-        </section>
-      )
-    }
+    {related.length > 0 && (
+      <section class="mt-10 flex flex-col gap-8 border-t pt-12">
+        <h2 class="font-semibold text-2xl tracking-tight">
+          {content.moreProjects}
+        </h2>
+        <div class="grid gap-6 md:grid-cols-2">
+          {related.map((item) => (
+            <ProjectCard copy={content} locale={locale} project={item} />
+          ))}
+        </div>
+      </section>
+    )}
   </main>
 </Layout>

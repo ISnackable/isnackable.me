@@ -12,16 +12,14 @@ const href = richTextHref(
 );
 ---
 
-{
-  href ? (
-    <a
-      href={href}
-      rel={mark?.openInNewTab ? "noreferrer" : undefined}
-      target={mark?.openInNewTab ? "_blank" : undefined}
-    >
-      <slot />
-    </a>
-  ) : (
+{href ? (
+  <a
+    href={href}
+    rel={mark?.openInNewTab ? "noreferrer" : undefined}
+    target={mark?.openInNewTab ? "_blank" : undefined}
+  >
     <slot />
-  )
-}
+  </a>
+) : (
+  <slot />
+)}

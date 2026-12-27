@@ -8,6 +8,7 @@ import {
   hiddenAllFieldsGroup,
   imageAltField,
   languageField,
+  prepareEntryPreview,
 } from "../shared/editorial";
 import { isUniqueSlug, validateContentSlug } from "../utils/slug";
 
@@ -141,14 +142,6 @@ export const post = defineType({
       media: "image",
       language: "language",
     },
-    prepare({ title, subtitle, media, language }) {
-      return {
-        title,
-        subtitle: [language?.toUpperCase(), subtitle]
-          .filter(Boolean)
-          .join(" · "),
-        media,
-      };
-    },
+    prepare: prepareEntryPreview,
   },
 });

@@ -63,13 +63,6 @@ are grouped by content type or use case. Reusable projections live in
 
 ## Review a change
 
-Use names that describe what a function returns or changes. Explain constraints
-that a caller could miss, such as a background refresh outliving the request.
-Keep tests in the owning workspace and cross-feature flows in
-[Playwright](../tests/browser).
-
-[`pnpm check`](development.md#verify-changes) includes [Turbo boundaries](../turbo.json)
-and [Oxlint](../.oxlintrc.json). The production rules flag nested ternaries,
-shadowed names, more than five parameters, nesting beyond four levels and
-cyclomatic complexity above 20. Split by responsibility when a function
-crosses those limits. Run `pnpm lint` to see remaining test-double warnings.
+Read the [code and review rules](code-rules.md) for naming, control flow,
+boundary checks and test exceptions. Run [the verification steps](development.md#verify-changes)
+from the root. Use `pnpm lint` to see remaining test-double warnings.

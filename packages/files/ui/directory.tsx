@@ -19,7 +19,7 @@ import {
 } from "../contracts/limits";
 import { browseHref, filesApiHref } from "../contracts/paths";
 import { previewType } from "../contracts/preview";
-import type { FileEntry } from "../contracts/types";
+import type { FileEntry } from "../contracts/responses";
 import { BrowseLink } from "./browse-link";
 import { DirectoryActions } from "./directory-actions";
 import { ShareButton } from "./share-button";

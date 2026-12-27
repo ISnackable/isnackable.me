@@ -1,6 +1,11 @@
 import type { SyncTagInvalidateContext } from "@sanity/functions";
 import { isValidSignature, SIGNATURE_HEADER_NAME } from "@sanity/webhook";
-import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
+import {
+  getGlobalDispatcher,
+  MockAgent,
+  setGlobalDispatcher,
+  Response as UndiciResponse,
+} from "undici";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { handler } from "../index";
 
@@ -46,16 +51,25 @@ function respond(status: number) {
 
 test("signs each batch and acknowledges the exact original event once", async () => {
   const tags = Array.from({ length: 101 }, (_, i) => `s1:post/+${i}`);
-  respond(204);
-  respond(204);
+  // Read the payload at dispatch. On Node 24, call history retains an exhausted stream.
+  const bodies: string[] = [];
+  agent
+    .get(origin)
+    .intercept({ method: "POST", path })
+    .reply(async ({ body }) => {
+      bodies.push(await new UndiciResponse(body).text());
+      return { statusCode: 204 };
+    })
+    .times(2);
   const requests = await run([...tags, tags[0]]);
-  expect(requests.map(({ body }) => JSON.parse(String(body)).syncTags)).toEqual(
-    [tags.slice(0, 100), tags.slice(100)]
-  );
+  expect(bodies).toEqual([
+    JSON.stringify({ syncTags: tags.slice(0, 100) }),
+    JSON.stringify({ syncTags: tags.slice(100) }),
+  ]);
   const signatures = await Promise.all(
-    requests.map(({ body, headers }) =>
+    requests.map(({ headers }, index) =>
       isValidSignature(
-        String(body),
+        bodies[index],
         String(headers?.[SIGNATURE_HEADER_NAME]),
         secret
       )

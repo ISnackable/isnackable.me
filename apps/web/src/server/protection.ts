@@ -1,8 +1,8 @@
-import type { BotAllowlist } from "@repo/security/bots";
+import type { RequestPolicy } from "./request-policy";
 
 /** Files APIs fail closed when Arcjet is unavailable. Public pages remain readable. */
 export async function protectRequest(
-  allow: BotAllowlist | null,
+  { bots, kind }: RequestPolicy,
   request: Request
 ) {
   if (!process.env.ARCJET_KEY) {
@@ -12,16 +12,16 @@ export async function protectRequest(
   try {
     const { default: arcjetClient, detectBot } = await import("arcjet:client");
     const client =
-      allow === null
+      bots === null
         ? arcjetClient
-        : arcjetClient.withRule(detectBot({ mode: "LIVE", allow }));
+        : arcjetClient.withRule(detectBot({ mode: "LIVE", allow: bots }));
     const decision = await client.protect(request, {
       ipSrc: request.headers.get("CF-Connecting-IP") ?? undefined,
       userAgent: request.headers.get("user-agent")?.trim() || "(missing)",
     });
 
     if (decision.isErrored()) {
-      return protectionUnavailable(request);
+      return protectionUnavailable(kind);
     }
     if (decision.isDenied()) {
       const reason = decision.reason;
@@ -43,13 +43,13 @@ export async function protectRequest(
       );
     }
   } catch {
-    return protectionUnavailable(request);
+    return protectionUnavailable(kind);
   }
 }
 
-function protectionUnavailable(request: Request) {
+function protectionUnavailable(kind: RequestPolicy["kind"]) {
   console.warn("Arcjet request protection unavailable");
-  if (new URL(request.url).pathname.startsWith("/api/files/")) {
+  if (kind === "files-api") {
     return Response.json(
       { error: "unavailable" },
       { status: 503, headers: { "Cache-Control": "private, no-store" } }

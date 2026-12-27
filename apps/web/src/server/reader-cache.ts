@@ -36,12 +36,17 @@ export function cacheReaderResponse(
   if (tags.length === 0 || tags.length > 998) {
     return;
   }
+  if (!cache?.enabled || !readerPages.has(path) || locals.preview) {
+    return;
+  }
   if (
-    !(cache?.enabled && readerPages.has(path)) ||
     request.method !== "GET" ||
     request.headers.has("Authorization") ||
-    url.search ||
-    locals.preview ||
+    url.search
+  ) {
+    return;
+  }
+  if (
     response.status !== 200 ||
     response.headers.has("Set-Cookie") ||
     response.headers.has("Cache-Control")

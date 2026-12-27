@@ -1,4 +1,4 @@
-import type { LanyardDictionary } from "./content";
+import type { LanyardDictionary } from "./configuration";
 import {
   LANYARD_PREVIEW_VERSION,
   type LanyardPreviewManifest,

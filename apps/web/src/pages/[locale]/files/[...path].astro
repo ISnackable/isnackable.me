@@ -32,16 +32,14 @@ const image = new URL(
     <meta name="robots" content="noindex, nofollow" />
     <meta property="og:image" content={image.href} />
     <title>{dictionary.files.title}</title>
-    {
-      path && (
-        <link
-          rel="preload"
-          as="fetch"
-          href={filesApiHref("browse", path)}
-          crossorigin="anonymous"
-        />
-      )
-    }
+    {path && (
+      <link
+        rel="preload"
+        as="fetch"
+        href={filesApiHref("browse", path)}
+        crossorigin="anonymous"
+      />
+    )}
   </head>
   <body class="portfolio-theme">
     <PortfolioHeader siteName={siteName} />

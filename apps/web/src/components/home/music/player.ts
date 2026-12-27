@@ -1,12 +1,22 @@
+import { z } from "zod/mini";
 import { requireElement } from "@/lib/dom";
 import { createVisualizer } from "./visualizer";
-export interface Track {
-  artist: string;
-  cover: string;
-  coverSrcSet?: string;
-  src: string;
-  title: string;
+
+const trackList = z.array(
+  z.object({
+    artist: z.string(),
+    cover: z.string(),
+    coverSrcSet: z.optional(z.string()),
+    src: z.string(),
+    title: z.string(),
+  })
+);
+export type Track = z.infer<typeof trackList>[number];
+
+function readTracks(value: string) {
+  return trackList.parse(JSON.parse(value));
 }
+
 type LoopMode = "off" | "all" | "one";
 const nextLoopMode: Record<LoopMode, LoopMode> = {
   off: "all",
@@ -120,7 +130,7 @@ function mountPlayer(container: HTMLElement, tracks: Track[]) {
       ".cover:last-child"
     );
     const old = getElement(".ti-layer:last-child");
-    const incoming = image.cloneNode() as HTMLImageElement;
+    const incoming = document.importNode(image, false);
     incoming.className = "cover cover-enter";
     incoming.alt = `${track.title} — ${track.artist}`;
     if (track.coverSrcSet) {
@@ -132,7 +142,7 @@ function mountPlayer(container: HTMLElement, tracks: Track[]) {
     image.className = "cover cover-exit";
     image.alt = "";
     image.after(incoming);
-    const layer = old.cloneNode(true) as HTMLElement;
+    const layer = document.importNode(old, true);
     requireElement(layer, ".artist").textContent = track.artist;
     requireElement(layer, ".track").textContent = track.title;
     layer.style.setProperty("--dx", `${direction * 14}px`);
@@ -222,7 +232,8 @@ function mountPlayer(container: HTMLElement, tracks: Track[]) {
   function collapse(event: Event) {
     if (
       artwork.ariaPressed === "true" &&
-      !artwork.contains(event.target as Node)
+      event.target instanceof Node &&
+      !artwork.contains(event.target)
     ) {
       zoom(false);
     }
@@ -308,7 +319,10 @@ class MusicPlayer extends HTMLElement {
   private player?: ReturnType<typeof mountPlayer>;
   connectedCallback() {
     if (this.dataset.tracks) {
-      this.player = mountPlayer(this, JSON.parse(this.dataset.tracks));
+      const tracks = readTracks(this.dataset.tracks);
+      if (tracks.length) {
+        this.player = mountPlayer(this, tracks);
+      }
     }
   }
   disconnectedCallback() {
@@ -327,7 +341,7 @@ class MusicPlayer extends HTMLElement {
       this.player.visibility();
       return;
     }
-    const tracks: Track[] = JSON.parse(value ?? "[]");
+    const tracks = readTracks(value ?? "[]");
     if (!tracks.length) {
       this.remove();
       return;
@@ -336,7 +350,7 @@ class MusicPlayer extends HTMLElement {
     const [first] = tracks;
     // A media element can only be connected to one Web Audio source.
     const oldAudio = requireElement<HTMLAudioElement>(this, "audio");
-    const audio = oldAudio.cloneNode() as HTMLAudioElement;
+    const audio = document.importNode(oldAudio, false);
     audio.src = first.src;
     oldAudio.replaceWith(audio);
     const image = requireElement<HTMLImageElement>(this, ".cover:last-child");
@@ -350,7 +364,7 @@ class MusicPlayer extends HTMLElement {
     const layer = requireElement(this, ".ti-layer:last-child");
     requireElement(layer, ".track").textContent = first.title;
     requireElement(layer, ".artist").textContent = first.artist;
-    this.connectedCallback();
+    this.player = mountPlayer(this, tracks);
   }
 }
 customElements.define("music-player", MusicPlayer);

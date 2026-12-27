@@ -10,9 +10,7 @@ export const languageLabels: Record<Locale, string> = {
 };
 
 export function isLocale(value: unknown): value is Locale {
-  return (
-    typeof value === "string" && locales.some((locale) => locale === value)
-  );
+  return locales.some((locale) => locale === value);
 }
 
 export function resolveLocale(value: string): Locale {

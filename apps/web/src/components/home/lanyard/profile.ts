@@ -1,7 +1,7 @@
 import type { HeroSectionContent } from "@repo/cms/content/pages";
 import { contentText } from "@repo/cms/content/text";
 import { stegaClean } from "@sanity/client/stega";
-import type { LanyardDictionary } from "./content";
+import type { LanyardDictionary } from "./configuration";
 
 /** Keep snapshot inputs identical to the badge shown by the hero. */
 export function lanyardDictionary(

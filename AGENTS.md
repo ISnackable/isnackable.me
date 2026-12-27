@@ -4,6 +4,7 @@ Repo-specific guidance for AI agents working in this project. Read this before e
 
 ## Implementation priorities
 
+- Follow the [code and review rules](docs/code-rules.md), including the production bans and scoped test exceptions.
 - Do not add or retain backwards-compatibility paths.
 - Choose the simplest implementation that fully meets the current requirements.
 - Prefer established, well-maintained libraries over custom implementations.
@@ -13,10 +14,10 @@ Repo-specific guidance for AI agents working in this project. Read this before e
 All commands run from the repo root unless noted. Package manager is **pnpm** (workspaces in `apps/*` and `packages/*`).
 
 - `pnpm dev` runs the Astro site on port 3001, including `/files` and `/studio`.
-- `pnpm build` prepares the lanyard inputs and builds the Worker. Run tests separately.
+- Run `pnpm exec playwright install chromium` before the first build. `pnpm build` prepares the lanyard inputs and builds the Worker. Run tests separately.
 - `pnpm test` runs the workspace tests. Use `pnpm --filter web exec vitest run <path>` for a single test.
 - `pnpm build:browser` and `pnpm test:browser` build and exercise the Worker in Miniflare on port 3101.
-- `pnpm check` runs Biome via Ultracite, Astro formatting, Landmines via Oxlint, Turbo boundaries and Knip. Use `pnpm lint` to see test-double warnings. Lower the warning cap and remove per-file allowances as you fix them.
+- `pnpm check` runs Biome via Ultracite, Astro formatting, type-aware Oxlint with Cloudflare and Landmines, Turbo boundaries and Knip. Use `pnpm lint` to see test-double warnings. Lower the warning cap and remove per-file allowances as you fix them.
 - `pnpm fix` applies Biome fixes. Use the Astro Prettier plugin for `.astro` files.
 - `pnpm typecheck` checks all workspaces, Astro templates and the root Playwright test project. Use `pnpm --filter <pkg> typecheck` for one workspace.
 - `pnpm --filter @repo/cms typegen` regenerates Sanity types.
@@ -49,7 +50,7 @@ Excluded from Biome in `biome.jsonc` because they are regenerated:
 
 ## Deployment
 
-Build from the repository root. Verify with `pnpm --filter web exec wrangler deploy --dry-run`.
+Build from the repository root. Verify with `pnpm --filter web exec cf deploy --dry-run --prebuilt`.
 The [development guide](docs/development.md) describes Worker deployment and runtime configuration.
 
 ## Primary references

@@ -14,7 +14,9 @@
   "linter": {
     "rules": {
       "complexity": {
-        "noRedundantDefaultExport": "off"
+        "noRedundantDefaultExport": "off",
+        // Preserve direct guards such as if (!token || !session).
+        "useSimplifiedLogicExpression": "off"
       },
       "nursery": {
         "useTailwindSortedClasses": "off"
@@ -86,6 +88,7 @@
       "!**/dist",
       "!**/public",
       "!**/.wrangler",
+      "!**/.cloudflare",
       // Upstream skills contain example code, not project source.
       "!.agents",
       "!packages/design-system/components/ui",

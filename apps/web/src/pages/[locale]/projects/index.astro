@@ -37,37 +37,33 @@ if (route.page > pageCount) {
     <header class="page-heading">
       <p class="section-label">{content.projectsLabel}</p>
       <h1>{contentText(page?.title) || dictionary.web.projects.meta.title}</h1>
-      {
-        contentText(page?.description) && (
-          <p class="page-description">{page?.description}</p>
-        )
-      }
+      {contentText(page?.description) && (
+        <p class="page-description">{page?.description}</p>
+      )}
     </header>
-    {
-      items.length ? (
-        <div class="flex flex-col gap-8">
-          {items.map((project) => (
-            <ProjectCard
-              copy={content}
-              featured
-              headingLevel={2}
-              locale={locale}
-              project={project}
-            />
-          ))}
-          <Pagination
-            copy={dictionary.web.pagination}
-            route={route}
+    {items.length ? (
+      <div class="flex flex-col gap-8">
+        {items.map((project) => (
+          <ProjectCard
+            copy={content}
+            featured
+            headingLevel={2}
             locale={locale}
-            pageCount={pageCount}
+            project={project}
           />
-        </div>
-      ) : (
-        <ContentEmpty
-          description={content.projectsEmptyBody}
-          title={content.projectsEmpty}
+        ))}
+        <Pagination
+          copy={dictionary.web.pagination}
+          route={route}
+          locale={locale}
+          pageCount={pageCount}
         />
-      )
-    }
+      </div>
+    ) : (
+      <ContentEmpty
+        description={content.projectsEmptyBody}
+        title={content.projectsEmpty}
+      />
+    )}
   </main>
 </Layout>

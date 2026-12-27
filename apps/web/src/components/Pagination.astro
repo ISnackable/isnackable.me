@@ -18,61 +18,59 @@ const link = (page: number) =>
   readerHref(collectionHref(locale, { ...route, page }), Astro.locals.preview);
 ---
 
-{
-  pageCount > 1 && (
-    <nav aria-label={copy[route.kind]}>
-      <ul class="flex w-full items-center flex-wrap justify-between gap-2">
-        <li>
-          {route.page > 1 ? (
-            <a
-              class={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}
-              href={link(route.page - 1)}
-              rel="prev"
-            >
-              <ChevronLeftIcon aria-hidden="true" data-icon="inline-start" />
-              {copy.previous}
-            </a>
-          ) : (
-            <button
-              disabled
-              class={buttonVariants({ variant: "ghost", class: "min-h-11" })}
-            >
-              <ChevronLeftIcon aria-hidden="true" data-icon="inline-start" />
-              {copy.previous}
-            </button>
-          )}
-        </li>
-        <li>
-          <span
-            aria-current="page"
-            class="text-muted-foreground text-sm tabular-nums"
+{pageCount > 1 && (
+  <nav aria-label={copy[route.kind]}>
+    <ul class="flex w-full items-center flex-wrap justify-between gap-2">
+      <li>
+        {route.page > 1 ? (
+          <a
+            class={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}
+            href={link(route.page - 1)}
+            rel="prev"
           >
-            {copy.page
-              .replace("{page}", String(route.page))
-              .replace("{pages}", String(pageCount))}
-          </span>
-        </li>
-        <li>
-          {route.page < pageCount ? (
-            <a
-              class={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}
-              href={link(route.page + 1)}
-              rel="next"
-            >
-              {copy.next}
-              <ChevronRightIcon aria-hidden="true" data-icon="inline-end" />
-            </a>
-          ) : (
-            <button
-              disabled
-              class={buttonVariants({ variant: "ghost", class: "min-h-11" })}
-            >
-              {copy.next}
-              <ChevronRightIcon aria-hidden="true" data-icon="inline-end" />
-            </button>
-          )}
-        </li>
-      </ul>
-    </nav>
-  )
-}
+            <ChevronLeftIcon aria-hidden="true" data-icon="inline-start" />
+            {copy.previous}
+          </a>
+        ) : (
+          <button
+            disabled
+            class={buttonVariants({ variant: "ghost", class: "min-h-11" })}
+          >
+            <ChevronLeftIcon aria-hidden="true" data-icon="inline-start" />
+            {copy.previous}
+          </button>
+        )}
+      </li>
+      <li>
+        <span
+          aria-current="page"
+          class="text-muted-foreground text-sm tabular-nums"
+        >
+          {copy.page
+            .replace("{page}", String(route.page))
+            .replace("{pages}", String(pageCount))}
+        </span>
+      </li>
+      <li>
+        {route.page < pageCount ? (
+          <a
+            class={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}
+            href={link(route.page + 1)}
+            rel="next"
+          >
+            {copy.next}
+            <ChevronRightIcon aria-hidden="true" data-icon="inline-end" />
+          </a>
+        ) : (
+          <button
+            disabled
+            class={buttonVariants({ variant: "ghost", class: "min-h-11" })}
+          >
+            {copy.next}
+            <ChevronRightIcon aria-hidden="true" data-icon="inline-end" />
+          </button>
+        )}
+      </li>
+    </ul>
+  </nav>
+)}

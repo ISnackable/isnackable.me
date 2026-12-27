@@ -12,7 +12,7 @@ publishing. Clear it only after reviewing the folder.
 2. Add delegated Graph `Files.Read` permission and create a client secret.
    The connection uses authorization code flow with PKCE and `offline_access`.
 3. Set the following in `apps/web/.env.local` using the [example](../apps/web/.env.example) and in
-   Worker settings. Store both secrets and the Redis token as Worker secrets.
+   Worker settings. Store these as [Worker secrets](development.md#deploy-to-cloudflare-workers) so they survive deployments.
 
    | Variable | Value |
    | --- | --- |

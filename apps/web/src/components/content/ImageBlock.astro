@@ -12,11 +12,9 @@ if (!node.asset) {
 
 <figure class="my-6">
   <SanityImage image={node} sizes="(min-width: 1024px) 768px, 100vw" />
-  {
-    node.caption && (
-      <figcaption class="mt-2 text-center text-muted-foreground text-sm">
-        {node.caption}
-      </figcaption>
-    )
-  }
+  {node.caption && (
+    <figcaption class="mt-2 text-center text-muted-foreground text-sm">
+      {node.caption}
+    </figcaption>
+  )}
 </figure>

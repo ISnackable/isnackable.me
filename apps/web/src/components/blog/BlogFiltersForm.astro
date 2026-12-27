@@ -23,13 +23,11 @@ const field =
 
 <search>
   <form {action}>
-    <div
-      class="grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_auto]"
-    >
+    <div class="grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_auto]">
       <div class="flex min-w-0 flex-col gap-3">
-        <label class="text-sm font-medium" for={`${id}-query`}
-          >{copy.search}</label
-        >
+        <label class="text-sm font-medium" for={`${id}-query`}>
+          {copy.search}
+        </label>
         <input
           class:list={[field, "px-3"]}
           value={filters.q}
@@ -40,9 +38,9 @@ const field =
         />
       </div>
       <div class="flex min-w-0 flex-col gap-3">
-        <label class="text-sm font-medium" for={`${id}-topic`}
-          >{copy.topic}</label
-        >
+        <label class="text-sm font-medium" for={`${id}-topic`}>
+          {copy.topic}
+        </label>
         <div class="relative">
           <select
             class:list={[field, "pl-3 pr-9 forced-colors:appearance-auto"]}
@@ -50,20 +48,16 @@ const field =
             name="tag"
           >
             <option value="">{copy.allTopics}</option>
-            {
-              filters.tag && !tags.includes(filters.tag) ? (
-                <option value={filters.tag} selected>
-                  {filters.tag}
-                </option>
-              ) : null
-            }
-            {
-              tags.map((tag) => (
-                <option value={tag} selected={filters.tag === tag}>
-                  {tag}
-                </option>
-              ))
-            }
+            {filters.tag && !tags.includes(filters.tag) ? (
+              <option value={filters.tag} selected>
+                {filters.tag}
+              </option>
+            ) : null}
+            {tags.map((tag) => (
+              <option value={tag} selected={filters.tag === tag}>
+                {tag}
+              </option>
+            ))}
           </select>
           <ChevronDown
             aria-hidden="true"
@@ -75,16 +69,14 @@ const field =
         <button class={cn(buttonVariants(), "h-11")} type="submit">
           {copy.apply}
         </button>
-        {
-          filters.q || filters.tag ? (
-            <a
-              class={cn(buttonVariants({ variant: "ghost" }), "h-11")}
-              href={action}
-            >
-              {copy.clear}
-            </a>
-          ) : null
-        }
+        {filters.q || filters.tag ? (
+          <a
+            class={cn(buttonVariants({ variant: "ghost" }), "h-11")}
+            href={action}
+          >
+            {copy.clear}
+          </a>
+        ) : null}
       </div>
     </div>
   </form>

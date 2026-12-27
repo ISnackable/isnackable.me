@@ -53,29 +53,17 @@ async function loadCaptureInputs() {
   if (!process.env.TURBO_HASH) {
     return prepareInputs();
   }
-  return readInputs().catch((cause) => {
+  try {
+    return await readInputs();
+  } catch (error) {
     throw new Error(
       "Run pnpm build to prepare the CMS inputs before Turbo starts.",
-      { cause }
+      { cause: error }
     );
-  });
+  }
 }
 
 try {
-  const expectedBrowser = require(
-    path.join(
-      path.dirname(require.resolve("playwright-core/package.json")),
-      "browsers.json"
-    )
-  ).browsers.find((entry) => entry.name === "chromium").browserVersion;
-  const expectedMajor = expectedBrowser.split(".")[0];
-  const bundledBrowser = await packageVersion("@sparticuz/chromium");
-  if (bundledBrowser.split(".")[0] !== expectedMajor) {
-    throw new Error(
-      `Lanyard capture dependencies need the same Chromium major. playwright-core expects ${expectedBrowser}, while @sparticuz/chromium bundles ${bundledBrowser}.`
-    );
-  }
-
   const options = {
     config: false,
     platform: "node",
@@ -123,7 +111,6 @@ try {
   const modules = [
     "three",
     "playwright-core",
-    "@sparticuz/chromium",
     "sharp",
     "@fontsource/arimo",
     "@fontsource/noto-sans-jp",
@@ -172,7 +159,6 @@ try {
       sizes: LANYARD_PREVIEW_SIZES,
       fov: LANYARD_HERO_FOV,
       staging,
-      expectedBrowser,
     });
   }
   if (!(restored || smoke)) {

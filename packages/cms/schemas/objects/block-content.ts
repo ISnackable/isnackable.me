@@ -6,6 +6,7 @@ import {
   validateModuleAnchors,
 } from "../../modules/anchors";
 import { articleModuleMembers } from "../../modules/schema";
+import type { Post } from "../../sanity.types";
 import { imageAltField } from "../shared/editorial";
 
 /**
@@ -25,7 +26,9 @@ export const blockContentField = defineField({
   description:
     "Use the Quote text style for ordinary quotations. Insert modules for callouts, galleries, attributed quotes and expandable content.",
   validation: (rule) =>
-    rule.custom((value) => validateModuleAnchors(value, articleReservedIds)),
+    rule.custom((blocks: Post["content"]) =>
+      validateModuleAnchors(blocks, articleReservedIds)
+    ),
   of: [
     ...articleModuleMembers,
     defineArrayMember({

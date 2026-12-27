@@ -38,22 +38,20 @@ const widths = [160, 320, 480, 640, 828, 1024, 1280, 1600, 1920].filter(
 const attrs = { ...rest, alt: image.alt ?? "", width, height };
 ---
 
-{
-  svg ? (
-    <Image
-      src={svg}
-      inferSize
-      class:list={[className, fill && "absolute inset-0 size-full"]}
-      {...attrs}
-    />
-  ) : (
-    <SanityImage
-      src={image}
-      class:list={[className, fill && "absolute inset-0 size-full"]}
-      widths={[...widths, maxWidth]}
-      sizes={sizes}
-      placeholder={asset._id.endsWith("-jpg") ? "blur" : "empty"}
-      {...attrs}
-    />
-  )
-}
+{svg ? (
+  <Image
+    src={svg}
+    inferSize
+    class:list={[className, fill && "absolute inset-0 size-full"]}
+    {...attrs}
+  />
+) : (
+  <SanityImage
+    src={image}
+    class:list={[className, fill && "absolute inset-0 size-full"]}
+    widths={[...widths, maxWidth]}
+    sizes={sizes}
+    placeholder={asset._id.endsWith("-jpg") ? "blur" : "empty"}
+    {...attrs}
+  />
+)}

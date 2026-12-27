@@ -1,10 +1,7 @@
-import type { LanyardDictionary } from "./content";
+import type { BadgeConfiguration } from "./configuration";
 
 /** The page and capture script share the worker’s configuration and frame revisions. */
-export interface LanyardConfiguration {
-  avatarUrl?: string;
-  dictionary: LanyardDictionary;
-  fov: number;
+export interface LanyardConfiguration extends BadgeConfiguration {
   isDark: boolean;
   reducedMotion: boolean;
 }
@@ -15,6 +12,14 @@ export interface LanyardSize {
   width: number;
 }
 
+export const pointerEvents = [
+  "pointerdown",
+  "pointermove",
+  "pointerup",
+  "pointercancel",
+  "pointerleave",
+] as const;
+
 export interface LanyardPointer {
   button: number;
   clientX: number;
@@ -23,12 +28,7 @@ export interface LanyardPointer {
   pointerId: number;
   pointerType: string;
   time: number;
-  type:
-    | "pointerdown"
-    | "pointermove"
-    | "pointerup"
-    | "pointercancel"
-    | "pointerleave";
+  type: (typeof pointerEvents)[number];
   x: number;
   y: number;
 }

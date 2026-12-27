@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { filesSecurityHeaders } from "../server/security-headers";
 
 test("Files pages restrict uploads, embeds, and scripts", () => {
-  const headers = filesSecurityHeaders("/en/files");
+  const headers = filesSecurityHeaders("page");
   const policy = headers.get("Content-Security-Policy");
   expect(policy).toContain("form-action 'self'");
   expect(policy).toContain("frame-ancestors 'none'");
@@ -13,7 +13,7 @@ test("Files pages restrict uploads, embeds, and scripts", () => {
 });
 
 test("Files API responses cannot execute content", () => {
-  expect(
-    filesSecurityHeaders("/api/files/content").get("Content-Security-Policy")
-  ).toBe("default-src 'none'; sandbox;");
+  expect(filesSecurityHeaders("api").get("Content-Security-Policy")).toBe(
+    "default-src 'none'; sandbox;"
+  );
 });

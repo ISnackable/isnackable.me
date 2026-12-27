@@ -68,7 +68,8 @@ export async function renderPreview(
   const locale = readerLocale(path);
   // Check both the raw URL and Astro's normalized path before rewriting. This also rejects network-path redirects.
   if (
-    !(locale && encodedPath.startsWith(previewPrefix)) ||
+    !locale ||
+    !encodedPath.startsWith(previewPrefix) ||
     (request.method !== "GET" && request.method !== "HEAD") ||
     readerLocale(url.pathname.slice(previewPrefix.length)) !== locale
   ) {

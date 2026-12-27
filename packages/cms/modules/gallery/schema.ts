@@ -1,5 +1,6 @@
 import { ImagesIcon } from "@sanity/icons/Images";
-import { defineArrayMember, defineField } from "sanity";
+import { defineArrayMember, defineField, type PreviewValue } from "sanity";
+import type { GalleryModule } from "../../sanity.types";
 import { imageAltField } from "../../schemas/shared/editorial";
 import { defineModule } from "../define-module";
 
@@ -35,7 +36,15 @@ export const galleryModule = defineModule({
   ],
   preview: {
     select: { title: "title", media: "images.0", images: "images" },
-    prepare: ({ title, media, images }) => ({
+    prepare: ({
+      title,
+      media,
+      images,
+    }: {
+      title?: string;
+      media?: PreviewValue["media"];
+      images?: GalleryModule["images"];
+    }) => ({
       title: title || "Image gallery",
       subtitle: `${images?.length ?? 0} images`,
       media,

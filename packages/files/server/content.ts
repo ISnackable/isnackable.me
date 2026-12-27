@@ -22,7 +22,7 @@ function isValidRange(range: string | null, size?: number) {
     return true;
   }
   const parsed = singleRange.exec(range);
-  if (!(parsed && (parsed[1] || parsed[2]))) {
+  if (!parsed || (!parsed[1] && !parsed[2])) {
     return false;
   }
   const first = Number(parsed[1]);
@@ -95,12 +95,12 @@ async function fileResponse(
   }
   const headers = new Headers(publicContentHeaders);
   headers.set("Accept-Ranges", "bytes");
-  if (!(options.head || isValidRange(options.range, size))) {
+  if (!options.head && !isValidRange(options.range, size)) {
     return rangeUnavailable(headers, size);
   }
 
   headers.set("Content-Type", type.mime);
-  if (!(options.preview && media)) {
+  if (!options.preview || !media) {
     headers.set("Content-Disposition", attachment(name));
   }
   if (options.head) {
@@ -201,7 +201,7 @@ export async function serveThumbnailRequest(request: Request) {
       signal: request.signal,
     });
     const type = upstream.headers.get("content-type");
-    if (!(upstream.ok && type && thumbnailMime.test(type))) {
+    if (!upstream.ok || !type || !thumbnailMime.test(type)) {
       await upstream.body?.cancel();
       throw new FilesError("missing");
     }

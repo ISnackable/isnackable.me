@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { FilesError } from "../contracts/errors";
-import type { BrowsePage } from "../contracts/types";
+import type { BrowsePage } from "../contracts/responses";
 import { readCachedFirstPage, type WaitUntil } from "./browse-cache";
 import { readCursor, sealCursor } from "./cursor";
 import { openPublishedDrive, type PublishedDrive } from "./drive/connection";

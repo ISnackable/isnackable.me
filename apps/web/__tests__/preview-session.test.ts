@@ -89,6 +89,8 @@ test.each([
   ["/preview/enable", "drafts"],
   ["/preview/ja/blog", "raw"],
   ["/preview/ja/blog", "release-a,raw"],
+  ["/preview/ja/blog", "release-a,previewDrafts"],
+  ["/preview/ja/blog", "release-a,,drafts"],
   ["/preview/ja/blog", "invalid/name"],
 ])(
   "rejects preview target %s with perspective %s",
@@ -103,6 +105,7 @@ test.each([
   ["drafts", "drafts"],
   ["published", "published"],
   ["release-a,drafts", ["release-a", "drafts"]],
+  ["a_single-release", ["a_single-release"]],
 ] as const)(
   "Presentation signs a scoped %s session and strips preview parameters",
   async (perspective, expected) => {
@@ -152,15 +155,23 @@ test("expired, tampered or rotated sessions cannot switch perspective", async ()
   ).toBe(403);
 });
 
-test.for(["raw", [], ["release", 4], "invalid/name", {}, null])(
-  "rejects malformed picker value %#",
-  async (invalid) => {
-    const session = await createPreviewSession(token, "drafts");
-    expect((await switchPerspective(picker(session, invalid))).status).toBe(
-      400
-    );
-  }
-);
+test.for([
+  "raw",
+  "previewDrafts",
+  [],
+  ["release", 4],
+  ["raw", "drafts"],
+  ["release", ""],
+  ["release,other"],
+  "invalid/name",
+  {},
+  null,
+])("rejects malformed picker value %#", async (invalid) => {
+  const session = await createPreviewSession(token, "drafts");
+  const ctx = picker(session, invalid);
+  expect((await switchPerspective(ctx)).status).toBe(400);
+  expect([...ctx.cookies.headers()]).toEqual([]);
+});
 
 test("switching perspective preserves the original signed expiration", async () => {
   vi.useFakeTimers();
@@ -182,7 +193,7 @@ test("switching perspective preserves the original signed expiration", async () 
 test.each([
   ["/preview/zh/blog/50%25?page=2", "/zh/blog/50%25?page=2"],
   ["/preview//other.example", "/"],
-  ["/preview/\\other.example", "/"],
+  [String.raw`/preview/\other.example`, "/"],
   ["https://other.example/preview/en", "/"],
   ["/preview/disable", "/"],
 ])(

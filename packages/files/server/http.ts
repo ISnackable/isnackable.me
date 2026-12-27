@@ -33,8 +33,8 @@ export function pathFromQuery(query: URLSearchParams) {
 }
 
 export function attachment(name: string) {
-  const fallback = name.replace(/[^A-Za-z0-9._ -]/g, "_");
-  const encoded = encodeURIComponent(name).replace(
+  const fallback = name.replaceAll(/[^A-Za-z0-9._ -]/g, "_");
+  const encoded = encodeURIComponent(name).replaceAll(
     /[!'()*]/g,
     (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`
   );

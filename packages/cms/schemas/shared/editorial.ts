@@ -4,6 +4,7 @@ import {
   type ArrayOptions,
   defineField,
   type ObjectOptions,
+  type PreviewValue,
 } from "sanity";
 import { i18nLocales } from "../../studio/localization";
 
@@ -41,3 +42,21 @@ export const imageAltField = defineField({
   description: "Describe what the image conveys for someone who cannot see it.",
   validation: (rule) => rule.required(),
 });
+
+export function prepareEntryPreview({
+  title,
+  subtitle,
+  media,
+  language,
+}: {
+  title?: string;
+  subtitle?: string;
+  media?: PreviewValue["media"];
+  language?: string;
+}) {
+  return {
+    title,
+    subtitle: [language?.toUpperCase(), subtitle].filter(Boolean).join(" · "),
+    media,
+  };
+}

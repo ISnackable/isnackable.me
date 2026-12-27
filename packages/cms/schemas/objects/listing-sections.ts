@@ -36,7 +36,7 @@ export const projectsSection = defineModule({
   fields: introductionFields,
   preview: {
     select: { subtitle: "title" },
-    prepare({ subtitle }) {
+    prepare({ subtitle }: { subtitle?: string }) {
       return {
         title: "Projects",
         subtitle: subtitle || "Recent work from the project collection",
@@ -54,7 +54,7 @@ export const writingSection = defineModule({
   fields: introductionFields,
   preview: {
     select: { subtitle: "title" },
-    prepare({ subtitle }) {
+    prepare({ subtitle }: { subtitle?: string }) {
       return {
         title: "Writing",
         subtitle: subtitle || "Recent posts from the blog collection",

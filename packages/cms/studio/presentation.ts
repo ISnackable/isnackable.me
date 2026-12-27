@@ -2,7 +2,9 @@ import {
   type ContentCollection,
   contentPath,
   isContentSlug,
+  localizedPath,
   previewPrefix,
+  routes,
 } from "@repo/config/routes";
 import {
   defaultLocale,
@@ -16,12 +18,22 @@ import {
 } from "sanity/presentation";
 import { pageLabels, pageRoutes } from "../content/pages";
 import { pageIdentityFilter } from "../queries/pages";
+import type { Page, Resume } from "../sanity.types";
+
+// Sanity resolves the selected paths, so slug.current arrives as a string.
+interface EntryLocation {
+  language?: string;
+  slug?: string;
+  title?: string;
+}
+type PageLocation = Pick<Page, "route" | "language" | "title">;
+type ResumeLocation = Pick<Resume, "language" | "displayName">;
 
 function detailLocations(collection: ContentCollection) {
   return defineLocations({
     select: { title: "title", slug: "slug.current", language: "language" },
-    resolve: (doc) => {
-      if (!(isLocale(doc?.language) && isContentSlug(collection, doc?.slug))) {
+    resolve: (doc: EntryLocation | null) => {
+      if (!isLocale(doc?.language) || !isContentSlug(collection, doc.slug)) {
         return { locations: [] };
       }
       const locations = [
@@ -33,7 +45,7 @@ function detailLocations(collection: ContentCollection) {
       if (collection !== "legal") {
         locations.push({
           title: pageLabels[collection],
-          href: `${previewPrefix}/${doc.language}/${collection}`,
+          href: previewPrefix + localizedPath(doc.language, routes[collection]),
         });
       }
       return { locations };
@@ -58,16 +70,16 @@ export const resolve: PresentationPluginOptions["resolve"] = {
     }),
     page: defineLocations({
       select: { route: "route", language: "language", title: "title" },
-      resolve: (doc) => {
-        const route = pageRoutes.find((value) => value === doc?.route);
-        if (!(route && isLocale(doc?.language))) {
+      resolve: (doc: PageLocation | null) => {
+        const route = doc?.route;
+        if (!isLocale(doc?.language) || !route || !pageRoutes.includes(route)) {
           return { locations: [] };
         }
         return {
           locations: [
             {
               title: doc.title || pageLabels[route],
-              href: `${previewPrefix}/${doc.language}${route === "home" ? "" : `/${route}`}`,
+              href: previewPrefix + localizedPath(doc.language, routes[route]),
             },
           ],
         };
@@ -77,26 +89,29 @@ export const resolve: PresentationPluginOptions["resolve"] = {
     legalPage: detailLocations("legal"),
     project: detailLocations("projects"),
     resume: defineLocations({
-      select: { title: "title", language: "language" },
-      resolve: (doc) => ({
-        locations: isLocale(doc?.language)
-          ? [
-              {
-                title: doc.title || "Resume",
-                href: `${previewPrefix}/${doc.language}/resume`,
-              },
-            ]
-          : [],
-      }),
+      select: { displayName: "displayName", language: "language" },
+      resolve: (doc: ResumeLocation | null) => {
+        if (!isLocale(doc?.language)) {
+          return { locations: [] };
+        }
+        return {
+          locations: [
+            {
+              title: doc.displayName || "Resume",
+              href: previewPrefix + localizedPath(doc.language, routes.resume),
+            },
+          ],
+        };
+      },
     }),
   },
   mainDocuments: defineDocuments([
     ...pageRoutes.map((route) => ({
-      route: `${previewPrefix}/:locale${route === "home" ? "" : `/${route}`}`,
+      route: `${previewPrefix}/:locale${routes[route]}`,
       filter: `${pageIdentityFilter} && route == "${route}" && language == $locale`,
     })),
     {
-      route: `${previewPrefix}/:locale/resume`,
+      route: `${previewPrefix}/:locale${routes.resume}`,
       filter: '_type == "resume" && language == $locale',
     },
     {

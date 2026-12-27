@@ -51,7 +51,7 @@ jobs:
           git diff --exit-code -- packages/cms/sanity.types.ts
       - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm build:browser
-      - run: pnpm --filter web exec wrangler deploy --dry-run
+      - run: pnpm --filter web exec cf deploy --dry-run --prebuilt
       - name: Exercise the built Worker
         run: pnpm test:browser
       - name: Exercise configured Giscus without contacting GitHub

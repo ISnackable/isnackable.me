@@ -17,17 +17,15 @@ const hasDate = publishedAt && !Number.isNaN(publishedAt.getTime());
   data-article-meta
 >
   {author ? <li>{author}</li> : null}
-  {
-    hasDate ? (
-      <li>
-        <time datetime={publishedAt.toISOString()}>
-          {new Intl.DateTimeFormat(locale, {
-            dateStyle: "medium",
-            timeZone: "UTC",
-          }).format(publishedAt)}
-        </time>
-      </li>
-    ) : null
-  }
+  {hasDate ? (
+    <li>
+      <time datetime={publishedAt.toISOString()}>
+        {new Intl.DateTimeFormat(locale, {
+          dateStyle: "medium",
+          timeZone: "UTC",
+        }).format(publishedAt)}
+      </time>
+    </li>
+  ) : null}
   {readingTime ? <li>{readingTime}</li> : null}
 </ul>

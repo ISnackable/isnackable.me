@@ -12,9 +12,7 @@ const { config, copy, term, locale } = Astro.props;
 ---
 
 <section aria-labelledby="comments-heading" class="article-measure">
-  <div
-    class="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2"
-  >
+  <div class="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
     <h2 class="font-semibold text-2xl" id="comments-heading">
       {copy.comments}
     </h2>
@@ -38,7 +36,8 @@ const { config, copy, term, locale } = Astro.props;
     mapping="specific"
     reactionsenabled="1"
     strict="1"
-    term={term}></giscus-widget>
+    term={term}
+  ></giscus-widget>
 </section>
 <script>
   const widget = document.querySelector("giscus-widget");

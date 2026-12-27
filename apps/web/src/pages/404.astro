@@ -22,20 +22,18 @@ const content = {
 };
 ---
 
-{
-  layout ? (
-    <Layout {...layout}>
-      <ErrorState {...content} />
-    </Layout>
-  ) : (
-    <html lang={locale} class={fonts}>
-      <head>
-        <SiteHead />
-        <title>{content.title}</title>
-      </head>
-      <body class="portfolio-theme">
-        <ErrorState {...content} fullscreen />
-      </body>
-    </html>
-  )
-}
+{layout ? (
+  <Layout {...layout}>
+    <ErrorState {...content} />
+  </Layout>
+) : (
+  <html lang={locale} class={fonts}>
+    <head>
+      <SiteHead />
+      <title>{content.title}</title>
+    </head>
+    <body class="portfolio-theme">
+      <ErrorState {...content} fullscreen />
+    </body>
+  </html>
+)}

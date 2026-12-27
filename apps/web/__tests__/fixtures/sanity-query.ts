@@ -12,7 +12,8 @@ export async function evaluateSanityQuery(
       : {
           query: searchParams.get("query"),
           params: Object.fromEntries(
-            [...searchParams]
+            searchParams
+              .entries()
               .filter(([key]) => key.startsWith("$"))
               .map(([key, value]) => [key.slice(1), JSON.parse(value)])
           ),

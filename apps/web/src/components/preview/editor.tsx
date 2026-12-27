@@ -15,21 +15,24 @@ export function PreviewEditor({
   const change = useCallback<
     NonNullable<VisualEditingOptions["onPerspectiveChange"]>
   >(
-    async (next) => {
+    (next) => {
       // Presentation announces its current perspective on connection, including after a reload.
       if (String(next) === String(perspective)) {
         return;
       }
-      const result = await fetch(`${previewPrefix}/perspective`, {
+      fetch(`${previewPrefix}/perspective`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ perspective: next }),
-      }).catch(() => undefined);
-      if (result?.status === 204) {
-        location.reload();
-      } else {
-        setFailed(true);
-      }
+      })
+        .then((response) => {
+          if (response.status === 204) {
+            location.reload();
+          } else {
+            setFailed(true);
+          }
+        })
+        .catch(() => setFailed(true));
     },
     [perspective]
   );

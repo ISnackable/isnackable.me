@@ -119,17 +119,10 @@ async function captureBadge(
   return preview;
 }
 
-export async function renderPreviews({
-  inputs,
-  output,
-  sizes,
-  fov,
-  staging,
-  expectedBrowser,
-}) {
+export async function renderPreviews({ inputs, output, sizes, fov, staging }) {
   const { portraits, portraitAssets } = await downloadPortraits(inputs, output);
   const previews = {};
-  await withCapturePage({ staging, expectedBrowser }, async (page) => {
+  await withCapturePage(staging, async (page) => {
     for (const input of inputs) {
       previews[input.key] = await captureBadge(page, {
         input,

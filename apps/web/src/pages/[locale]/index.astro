@@ -63,35 +63,31 @@ for (const section of sections) {
 <Layout {...layout}>
   <main>
     <h1 class="sr-only">
-      {
-        contentText(hero?.displayName) ||
-          dictionary.web.home.hero.placeholderName
-      }
+      {contentText(hero?.displayName) ||
+        dictionary.web.home.hero.placeholderName}
     </h1>
-    {
-      groups.map((group) =>
-        Array.isArray(group) ? (
-          <div class="portfolio-content site-shell home-sections">
-            {group.map((section) => (
-              <SectionReveal>
-                <HomeSection
-                  section={section}
-                  github={site.social.github}
-                  {...previews.get(section)}
-                />
-              </SectionReveal>
-            ))}
-          </div>
-        ) : (
-          <ModuleFrame
-            attributes={group.attributes}
-            moduleKey={group._key}
-            type={group._type}
-          >
-            <Hero content={group} site={site} />
-          </ModuleFrame>
-        ),
-      )
-    }
+    {groups.map((group) =>
+      Array.isArray(group) ? (
+        <div class="portfolio-content site-shell home-sections">
+          {group.map((section) => (
+            <SectionReveal>
+              <HomeSection
+                section={section}
+                github={site.social.github}
+                {...previews.get(section)}
+              />
+            </SectionReveal>
+          ))}
+        </div>
+      ) : (
+        <ModuleFrame
+          attributes={group.attributes}
+          moduleKey={group._key}
+          type={group._type}
+        >
+          <Hero content={group} site={site} />
+        </ModuleFrame>
+      ),
+    )}
   </main>
 </Layout>

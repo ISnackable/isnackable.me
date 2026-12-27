@@ -1,9 +1,8 @@
-import { access, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
-import chromium from "@sparticuz/chromium";
-import { chromium as playwright } from "playwright-core";
+import { chromium } from "playwright-core";
 import { withDeadline } from "./deadline.mjs";
 
 const require = createRequire(import.meta.url);
@@ -15,29 +14,29 @@ const fonts = new Map(
   ])
 );
 
+async function serveAsset(request, response) {
+  const url = new URL(request.url, "http://localhost");
+  if (url.pathname === "/") {
+    response.setHeader("Content-Type", "text/html; charset=utf-8");
+    response.end(
+      '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style><canvas></canvas>'
+    );
+    return;
+  }
+  const [, kind, name, filename] = url.pathname.split("/");
+  if (kind === "fonts" && fonts.has(name) && FONT_FILE.test(filename)) {
+    response.setHeader("Content-Type", "font/woff2");
+    response.end(await readFile(path.join(fonts.get(name), "files", filename)));
+    return;
+  }
+  response.writeHead(404).end();
+}
+
 async function startAssetServer() {
-  const server = createServer(async (request, response) => {
-    try {
-      const url = new URL(request.url, "http://localhost");
-      if (url.pathname === "/") {
-        response.setHeader("Content-Type", "text/html; charset=utf-8");
-        response.end(
-          '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style><canvas></canvas>'
-        );
-        return;
-      }
-      const [, kind, name, filename] = url.pathname.split("/");
-      if (kind === "fonts" && fonts.has(name) && FONT_FILE.test(filename)) {
-        response.setHeader("Content-Type", "font/woff2");
-        response.end(
-          await readFile(path.join(fonts.get(name), "files", filename))
-        );
-        return;
-      }
-      response.writeHead(404).end();
-    } catch (error) {
-      response.writeHead(500).end(String(error));
-    }
+  const server = createServer((request, response) => {
+    serveAsset(request, response).catch(() => {
+      response.writeHead(500).end();
+    });
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -46,53 +45,21 @@ async function startAssetServer() {
 
   return server;
 }
-async function launchBrowser() {
-  const launchOptions = { headless: true };
-  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
-    launchOptions.executablePath =
-      process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
-  } else if (process.platform === "linux") {
-    launchOptions.executablePath = await chromium.executablePath();
-    launchOptions.args = chromium.args;
-  } else {
-    const macChrome =
-      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-    try {
-      await access(playwright.executablePath());
-    } catch {
-      await access(macChrome).catch(() => {
-        throw new Error(
-          "Install the capture browser with pnpm exec playwright install chromium, or set PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH."
-        );
-      });
-      launchOptions.executablePath = macChrome;
-    }
-  }
-  launchOptions.args = [
-    ...(launchOptions.args ?? []),
-    "--enable-webgl",
-    "--use-angle=swiftshader",
-    "--enable-unsafe-swiftshader",
-  ];
-  return playwright.launch(launchOptions);
-}
-
 /** Keep one browser and GPU context for all captures, closing both on failure. */
-export async function withCapturePage({ staging, expectedBrowser }, capture) {
+export async function withCapturePage(staging, capture) {
   const server = await startAssetServer();
   let browser;
   try {
-    browser = await launchBrowser();
+    browser = await chromium.launch({
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+      args: [
+        "--enable-webgl",
+        "--use-angle=swiftshader",
+        "--enable-unsafe-swiftshader",
+      ],
+    });
     const origin = `http://127.0.0.1:${server.address().port}`;
     const actualBrowser = browser.version();
-    if (
-      process.platform === "linux" &&
-      actualBrowser.split(".")[0] !== expectedBrowser.split(".")[0]
-    ) {
-      throw new Error(
-        `Lanyard capture launched Chromium ${actualBrowser}, while playwright-core expects ${expectedBrowser}. Update the capture dependencies together.`
-      );
-    }
     console.info(
       `Lanyard: capture browser ${actualBrowser} (${process.platform}/${process.arch}).`
     );
@@ -106,7 +73,9 @@ export async function withCapturePage({ staging, expectedBrowser }, capture) {
   } finally {
     await browser?.close();
     server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
+    await new Promise((resolve) => {
+      server.close(resolve);
+    });
   }
 }
 
@@ -116,7 +85,7 @@ async function readFontCss(family, weight) {
     "utf8"
   );
   return css
-    .replace(/font-family: '[^']+';/g, "font-family: 'Arial';")
+    .replaceAll(/font-family: '[^']+';/g, "font-family: 'Arial';")
     .replaceAll("url(./files/", `url(/fonts/${family}/`);
 }
 
@@ -138,7 +107,7 @@ export async function loadCaptureFonts(page, input) {
     const style = document.createElement("style");
     style.id = "capture-fonts";
     style.textContent = fontCss;
-    document.head.appendChild(style);
+    document.head.append(style);
   }, styles.join("\n"));
   const text = JSON.stringify(input.dictionary);
   await withDeadline(

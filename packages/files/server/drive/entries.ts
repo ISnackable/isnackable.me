@@ -5,7 +5,7 @@ import type {
   FileMetadata,
   FileProperties,
   FolderMetadata,
-} from "../../contracts/types";
+} from "../../contracts/responses";
 import {
   type DriveBinding,
   type GraphDrive,
@@ -71,10 +71,8 @@ function publishedEntry(
 ): PublishedEntry | null {
   const absolute = driveItemPath(item, drive.driveId);
   if (
-    !(
-      absolute &&
-      drive.rootPath.every((part, index) => part === absolute[index])
-    )
+    !absolute ||
+    drive.rootPath.some((part, index) => part !== absolute[index])
   ) {
     return null;
   }
@@ -112,7 +110,7 @@ export async function resolveEntry(
   }
   const item = await getGraphItem(drive, path, options);
   const resolved = publishedEntry(drive, item);
-  if (!(resolved && sameOneDrivePath(resolved.entry.path, path))) {
+  if (!resolved || !sameOneDrivePath(resolved.entry.path, path)) {
     throw new FilesError(path.length === 0 ? "unconfigured" : "missing");
   }
   return resolved;

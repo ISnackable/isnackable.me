@@ -9,7 +9,8 @@ const { analytics } = Astro.props;
   is:inline
   type="text/partytown"
   async
-  src={`https://www.googletagmanager.com/gtag/js?id=${analytics}`}></script>
+  src={`https://www.googletagmanager.com/gtag/js?id=${analytics}`}
+></script>
 <script type="text/partytown" define:vars={{ analytics }}>
   window.dataLayer = window.dataLayer || [];
   function gtag() {

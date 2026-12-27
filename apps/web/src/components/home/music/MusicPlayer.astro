@@ -36,26 +36,29 @@ const range = Array.from({ length: 10 }, (_, index) => index);
         width={240}
       />
     </div>
-    <div class="hole"><div class="hole-inner"></div></div>
+    <div class="hole">
+      <div class="hole-inner"></div>
+    </div>
   </button>
   <div class="info">
     <svg aria-hidden="true" class="scales" viewBox="0 0 98 108">
-      <mask id={maskId}><rect fill="#fff" height="10" width="10"></rect></mask>
-      {
-        range.map((c) => (
-          <g data-column style={`transform:translateX(${c * 10}px)`}>
-            {range.map((r) => (
-              <g mask={`url(#${maskId})`} transform={`translate(0 ${r * 10})`}>
-                <circle cx="5" cy="5" r="5" />
-              </g>
-            ))}
-          </g>
-        ))
-      }
+      <mask id={maskId}>
+        <rect fill="#fff" height="10" width="10"></rect>
+      </mask>
+      {range.map((c) => (
+        <g data-column style={`transform:translateX(${c * 10}px)`}>
+          {range.map((r) => (
+            <g mask={`url(#${maskId})`} transform={`translate(0 ${r * 10})`}>
+              <circle cx="5" cy="5" r="5" />
+            </g>
+          ))}
+        </g>
+      ))}
     </svg>
     <div class="track-info" aria-live="polite">
       <div class="ti-layer">
-        <p class="artist">{track.artist}</p><h2 class="track">{track.title}</h2>
+        <p class="artist">{track.artist}</p>
+        <h2 class="track">{track.title}</h2>
       </div>
     </div>
     <div
@@ -70,9 +73,9 @@ const range = Array.from({ length: 10 }, (_, index) => index);
       <div class="bar-fill" style="width:0"></div>
     </div>
     <div class="time">
-      <span class="current">0:00</span><span class="sep">/</span><span
-        class="total">0:00</span
-      >
+      <span class="current">0:00</span>
+      <span class="sep">/</span>
+      <span class="total">0:00</span>
     </div>
     <div class="controls">
       <button
@@ -125,7 +128,8 @@ const range = Array.from({ length: 10 }, (_, index) => index);
             <title>{labels.pause}</title>
             <path d="M6 5h3v14H6zM15 5h3v14H15z"></path>
           </svg>
-        </span><span class="contents" data-play-icon>
+        </span>
+        <span class="contents" data-play-icon>
           <svg fill="currentColor" height="14" viewBox="0 0 24 24" width="14">
             <title>{labels.play}</title>
             <path d="M7 5v14l11-7z"></path>

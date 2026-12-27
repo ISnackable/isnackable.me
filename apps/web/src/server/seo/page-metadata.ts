@@ -57,11 +57,10 @@ async function getSectionSeo(
     getPage(kind, locale, "published"),
     getPortfolioDictionary(locale),
   ]);
-  const suffix = kind === "home" ? "" : routes[kind];
+  const suffix = routes[kind];
+  const sectionPath = localizedPath(locale, suffix);
   const path =
-    route.kind === "home"
-      ? localizedPath(locale, "")
-      : collectionHref(locale, route);
+    route.kind === "home" ? sectionPath : collectionHref(locale, route);
   const seo = document?.seo;
   const filtered = route.kind === "blog" && Boolean(route.q || route.tag);
   return {
@@ -72,8 +71,7 @@ async function getSectionSeo(
     noIndex: filtered || seo?.noIndex,
     path,
     // Localized collections can have different page counts and search results.
-    languages:
-      path === localizedPath(locale, suffix) ? sectionLinks(suffix) : {},
+    languages: path === sectionPath ? sectionLinks(suffix) : {},
   };
 }
 
@@ -95,7 +93,7 @@ async function getResumeSeo(locale: Locale): Promise<SeoContent | null> {
     getResumeLanguages(),
     getPortfolioDictionary(locale),
   ]);
-  if (!(profile?.firstName && profile.lastName)) {
+  if (!profile?.firstName || !profile.lastName) {
     return null;
   }
   const path = localizedPath(locale, routes.resume);

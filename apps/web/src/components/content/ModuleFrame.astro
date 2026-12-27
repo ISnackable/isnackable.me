@@ -10,14 +10,12 @@ interface Props {
 const { attributes, moduleKey, type } = Astro.props;
 ---
 
-{
-  !attributes?.hidden && (
-    <div
-      class:list={["scroll-mt-24", Astro.props.class]}
-      data-module={type}
-      id={moduleAnchorId(moduleKey, attributes)}
-    >
-      <slot />
-    </div>
-  )
-}
+{!attributes?.hidden && (
+  <div
+    class:list={["scroll-mt-24", Astro.props.class]}
+    data-module={type}
+    id={moduleAnchorId(moduleKey, attributes?.uid)}
+  >
+    <slot />
+  </div>
+)}

@@ -1,5 +1,6 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { readBuildOutput } from "@cloudflare/build-output-utils";
 import { Miniflare } from "miniflare";
 import {
   codeFixture,
@@ -11,23 +12,15 @@ import { hostname as host, webOrigin, webPort } from "./browser-servers.mjs";
 import { filesBindings, filesFetch } from "./files-services.mjs";
 import { draftResumePdf, draftTitle, previewToken } from "./preview.mjs";
 
-const root = path.resolve("apps/web/dist/server");
-const config = JSON.parse(
-  await readFile(path.join(root, "wrangler.json"), "utf8")
-);
-const files = await readdir(root, { recursive: true });
-const modules = Object.fromEntries(
-  await Promise.all(
-    files
-      .filter((file) => file.endsWith(".mjs") || file.endsWith(".wasm"))
-      .map(async (file) => [
-        file,
-        {
-          type: file.endsWith(".wasm") ? "wasm" : "esm",
-          contents: await readFile(path.join(root, file)),
-        },
-      ])
-  )
+const { workers } = await readBuildOutput("apps/web");
+const { config, assetsDir, bundleDir } = workers.default;
+// Cloudflare resolves module names and formats. Miniflare also needs their bytes.
+const { mainModule, modules } = config.manifest;
+const loadedModules = await Promise.all(
+  Object.entries(modules).map(async ([name, { type }]) => [
+    name,
+    { type, contents: await readFile(path.join(bundleDir, name)) },
+  ])
 );
 const bindings = {
   ...filesBindings,
@@ -194,17 +187,15 @@ const server = new Miniflare({
   workers: [
     {
       config: {
-        name: config.name,
-        compatibilityDate: config.compatibility_date,
-        compatibilityFlags: config.compatibility_flags,
-        manifest: { mainModule: config.main, modulesRoot: root, modules },
-        assets: {
-          directory: path.resolve(root, config.assets.directory),
-          htmlHandling: config.assets.html_handling,
-          hasUserWorker: true,
+        ...config,
+        manifest: {
+          mainModule,
+          modulesRoot: bundleDir,
+          modules: Object.fromEntries(loadedModules),
         },
+        assets: { ...config.assets, directory: assetsDir, hasUserWorker: true },
         env: {
-          ASSETS: { type: "assets" },
+          ...config.env,
           ...Object.fromEntries(
             Object.entries(bindings).map(([key, value]) => [
               key,

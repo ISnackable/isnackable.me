@@ -22,39 +22,37 @@ const { paths, viewBox, label } = Astro.props;
   <title>{label}</title>
   <defs>
     <mask id="signature-reveal" maskUnits="userSpaceOnUse">
-      {
-        paths.map((d, i) => (
-          <path
-            class="trace"
-            d={d}
-            fill="none"
-            stroke="white"
-            stroke-linecap="round"
-            stroke-width="14"
-            pathLength="1"
-            style={`animation-delay:${i * 0.3}s`}
-            vector-effect="non-scaling-stroke"
-          />
-        ))
-      }
+      {paths.map((d, i) => (
+        <path
+          class="trace"
+          d={d}
+          fill="none"
+          stroke="white"
+          stroke-linecap="round"
+          stroke-width="14"
+          pathLength="1"
+          style={`animation-delay:${i * 0.3}s`}
+          vector-effect="non-scaling-stroke"
+        />
+      ))}
     </mask>
   </defs>
-  {
-    paths.map((d, i) => (
-      <path
-        class="trace"
-        d={d}
-        fill="none"
-        stroke-width="2"
-        pathLength="1"
-        style={`animation-delay:${i * 0.3}s`}
-        vector-effect="non-scaling-stroke"
-      />
-    ))
-  }
-  <g mask="url(#signature-reveal)"
-    >{paths.map((d) => <path d={d} fill="currentColor" />)}</g
-  >
+  {paths.map((d, i) => (
+    <path
+      class="trace"
+      d={d}
+      fill="none"
+      stroke-width="2"
+      pathLength="1"
+      style={`animation-delay:${i * 0.3}s`}
+      vector-effect="non-scaling-stroke"
+    />
+  ))}
+  <g mask="url(#signature-reveal)">
+    {paths.map((d) => (
+      <path d={d} fill="currentColor" />
+    ))}
+  </g>
 </svg>
 <style>
   @media (prefers-reduced-motion: no-preference) {

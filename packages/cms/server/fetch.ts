@@ -3,9 +3,10 @@ import type {
   ClientParams,
   ClientReturn,
   QueryParams,
+  RawQuerylessQueryResponse,
   SanityQueries,
 } from "@sanity/client";
-import { hasSyncTags } from "../sync-tags";
+import { syncTagList } from "../sync-tags";
 import { createPreviewClient, sanityClient } from "./client";
 import type { PreviewPerspective } from "./preview-session";
 
@@ -49,13 +50,13 @@ export async function withSanity(
 function recordSyncTags(
   state: RequestState | undefined,
   operation: string,
-  result: unknown,
-  tags: unknown
+  response: RawQuerylessQueryResponse<unknown>
 ) {
   if (!state?.tags) {
     return;
   }
-  if (result === undefined || !hasSyncTags(tags)) {
+  const { data: tags } = syncTagList.safeParse(response.syncTags);
+  if (response.result === undefined || !tags) {
     state.tags = undefined;
     console.warn({ operation, outcome: "incomplete" });
     return;
@@ -97,14 +98,15 @@ export function sanityFetch<Q extends keyof SanityQueries>(
   ]);
   const pending = state?.queries.get(key);
   if (pending) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The key includes the exact GROQ query that determines ClientReturn<Q>.
     return pending as Promise<ClientReturn<Q>>;
   }
   const started = Date.now();
   const read = (state?.reader ?? sanityClient)
     .fetch<unknown, QueryParams, Q>(query, params, options)
-    .then(({ result, syncTags }) => {
-      recordSyncTags(state, operation, result, syncTags);
-      return result;
+    .then((response) => {
+      recordSyncTags(state, operation, response);
+      return response.result;
     })
     .catch((error: unknown) => {
       if (state) {

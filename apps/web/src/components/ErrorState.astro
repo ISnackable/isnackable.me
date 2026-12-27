@@ -69,23 +69,23 @@ const folder =
       <path
         class="fill-card stroke-border"
         d={folder}
-        transform="translate(36 41) rotate(-8 144 71)"></path>
+        transform="translate(36 41) rotate(-8 144 71)"
+      ></path>
       <path
         class="fill-secondary stroke-border"
         d={folder}
-        transform="translate(36 48) rotate(6 144 71)"></path>
+        transform="translate(36 48) rotate(6 144 71)"
+      ></path>
     </svg>
     <div
       class="flex w-max font-mono font-semibold text-[clamp(4rem,17vw,8rem)] text-primary leading-none tracking-[-0.08em]"
       data-digits
     >
-      {
-        Array.from(errorCode, (glyph) => (
-          <span class="motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-[cubic-bezier(.2,1.35,.4,1)] motion-reduce:translate-none!">
-            {glyph}
-          </span>
-        ))
-      }
+      {Array.from(errorCode, (glyph) => (
+        <span class="motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-[cubic-bezier(.2,1.35,.4,1)] motion-reduce:translate-none!">
+          {glyph}
+        </span>
+      ))}
     </div>
   </div>
   <p class="sr-only">{errorCode}</p>
@@ -100,27 +100,33 @@ const folder =
     {description}
   </p>
   <div class="mt-2 flex flex-wrap justify-center gap-3">
-    <a class={buttonVariants({ size: "lg" })} href={homeHref}>{actionLabel}</a>
-    {
-      secondaryActionLabel && secondaryHref && (
-        <a
-          class={buttonVariants({ size: "lg", variant: "outline" })}
-          href={secondaryHref}
-        >
-          {secondaryActionLabel}
-        </a>
-      )
-    }
+    <a class={buttonVariants({ size: "lg" })} href={homeHref}>
+      {actionLabel}
+    </a>
+    {secondaryActionLabel && secondaryHref && (
+      <a
+        class={buttonVariants({ size: "lg", variant: "outline" })}
+        href={secondaryHref}
+      >
+        {secondaryActionLabel}
+      </a>
+    )}
   </div>
 </main>
 <script>
+  import { requireElement } from "@/lib/dom";
   document.getElementById("error-title")?.focus({ preventScroll: true });
-  const digits = document.querySelector<HTMLElement>("[data-digits]")!;
-  const illustration = digits.parentElement!;
+  const illustration = requireElement(
+    document,
+    '[data-slot="error-illustration"]',
+  );
+  const digits = requireElement(illustration, "[data-digits]");
   const glyphs = digits.querySelectorAll("span");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   illustration.onpointermove = (event) => {
-    if (reduced.matches || event.pointerType !== "mouse") return;
+    if (reduced.matches || event.pointerType !== "mouse") {
+      return;
+    }
     const box = digits.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width;
     const y = (event.clientY - box.top) / box.height;
@@ -134,6 +140,8 @@ const folder =
     });
   };
   illustration.onpointerleave = () => {
-    for (const glyph of glyphs) glyph.style.translate = "";
+    for (const glyph of glyphs) {
+      glyph.style.translate = "";
+    }
   };
 </script>

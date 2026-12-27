@@ -40,11 +40,9 @@ const filtered = filters.q || filters.tag;
     <header class="page-heading">
       <p class="section-label">{content.writingLabel}</p>
       <h1>{contentText(page?.title) || copy.meta.title}</h1>
-      {
-        contentText(page?.description) && (
-          <p class="page-description">{page?.description}</p>
-        )
-      }
+      {contentText(page?.description) && (
+        <p class="page-description">{page?.description}</p>
+      )}
     </header>
     <div class="flex min-w-0 flex-col gap-6">
       <BlogFiltersForm
@@ -56,27 +54,25 @@ const filtered = filters.q || filters.tag;
       <p class="text-muted-foreground text-sm" role="status">
         {copy.discovery.results.replace("{count}", String(total))}
       </p>
-      {
-        posts.length ? (
-          <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {posts.map((post) => (
-              <BlogCard
-                copy={content}
-                headingLevel={2}
-                locale={locale}
-                post={post}
-              />
-            ))}
-          </div>
-        ) : (
-          <ContentEmpty
-            description={
-              filtered ? copy.discovery.noResultsBody : content.writingEmptyBody
-            }
-            title={filtered ? copy.discovery.noResults : content.writingEmpty}
-          />
-        )
-      }
+      {posts.length ? (
+        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {posts.map((post) => (
+            <BlogCard
+              copy={content}
+              headingLevel={2}
+              locale={locale}
+              post={post}
+            />
+          ))}
+        </div>
+      ) : (
+        <ContentEmpty
+          description={
+            filtered ? copy.discovery.noResultsBody : content.writingEmptyBody
+          }
+          title={filtered ? copy.discovery.noResults : content.writingEmpty}
+        />
+      )}
       <Pagination
         copy={dictionary.web.pagination}
         route={route}

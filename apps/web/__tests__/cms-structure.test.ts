@@ -11,8 +11,8 @@ import { expect, test } from "vitest";
 
 test.each(pageRoutes)(
   "%s opens its source singleton with the route's initial value template",
-  (route) => {
-    const root = createStudioStructure();
+  async (route) => {
+    const root = await createStudioStructure();
     const pages = childList(root.items.find((item) => item.id === "pages"));
     expect(
       pages.items.slice(0, pageRoutes.length).map((item) => item.id)
@@ -32,7 +32,7 @@ const collections = localizedSchemaTypes.filter((type) => type !== "page");
 test.each(collections)(
   "%s lists only source-language content",
   async (type) => {
-    const result = createStudioStructure();
+    const result = await createStudioStructure();
     const pages = childList(result.items.find((entry) => entry.id === "pages"));
     const items = ["resume", "legalPage"].includes(type)
       ? pages.items
@@ -58,8 +58,8 @@ test.each(collections)(
   }
 );
 
-test("Pages and Site Settings are singletons, collections remain available", () => {
-  const result = createStudioStructure();
+test("Pages and Site Settings are singletons, collections remain available", async () => {
+  const result = await createStudioStructure();
   expect(result.items.some((item) => item.id === "page")).toBe(false);
   expect(result.items.find((item) => item.id === "settings")).toMatchObject({
     singletonDocumentId: "settings",

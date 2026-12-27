@@ -14,7 +14,7 @@ import {
   readFilePath,
 } from "../contracts/paths";
 import { previewType, shortcutUrl } from "../contracts/preview";
-import type { BrowsePage } from "../contracts/types";
+import type { BrowsePage } from "../contracts/responses";
 import { serveBrowseRequest } from "../server/browse";
 import { serveFileRequest } from "../server/content";
 import { readCursor, sealCursor } from "../server/cursor";
@@ -44,8 +44,9 @@ function downloadArchive(roots: readonly ArchiveItem[] = [documentFolder]) {
   return createArchive(roots, new AbortController().signal);
 }
 
+// Exercise streaming overflow without allocating a 500 MB test archive.
 vi.mock("../contracts/limits", async (load) => ({
-  ...(await load<typeof import("../contracts/limits")>()),
+  ...(await load<object>()),
   archiveByteLimit: 32,
 }));
 
@@ -147,7 +148,7 @@ test("filename links encode spaces, Unicode, and literal percent and hash charac
   expect(readFilePath("literal%2F.txt")).toEqual(["literal%2F.txt"]);
 });
 
-test.each(["..", "a//b", "a/../b", "/absolute", ".PASSWORD", "a\\b"])(
+test.each(["..", "a//b", "a/../b", "/absolute", ".PASSWORD", String.raw`a\b`])(
   "rejects unsafe path %s",
   (path) => {
     expect(readFilePath(path)).toBeNull();
@@ -163,7 +164,7 @@ test("browser ZIPs reject selections beyond the displayed limit before fetching"
   expect(network.requests).toHaveLength(0);
 });
 
-test.each([[".."], ["a/b"], ["a\\b"], [".password"]])(
+test.each([[".."], ["a/b"], [String.raw`a\b`], [".password"]])(
   "rejects unsafe ZIP name %s before fetching",
   async (name) => {
     await expect(

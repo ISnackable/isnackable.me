@@ -1,29 +1,8 @@
+import type { LanyardDictionary } from "./configuration";
 export type BadgeCanvas = HTMLCanvasElement | OffscreenCanvas;
 export type BadgeContext =
-  | CanvasRenderingContext2D
-  | OffscreenCanvasRenderingContext2D;
+  CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export type BadgePortrait = HTMLImageElement | ImageBitmap;
-
-interface BadgeProfile {
-  details: string[];
-  handle: string;
-  name: string;
-  pass: string;
-  status: string;
-  summary: string;
-}
-
-interface CardBackProfile {
-  description: string;
-  footer: string;
-  subtitle: string;
-  title: string;
-}
-
-export interface LanyardDictionary {
-  badgeProfile: BadgeProfile;
-  cardBackProfile: CardBackProfile;
-}
 
 const WHITESPACE = /\s+/u;
 const FONT = 'Arial, "Helvetica Neue", sans-serif';
@@ -159,13 +138,14 @@ function socialMark(
   ctx.translate(x + 8, 878);
   ctx.scale(1.25, 1.25);
   ctx.fillStyle = isDark ? "#a3a3a3" : "#666666";
+  // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- Canvas fill draws the path once.
   ctx.fill(new Path2D(path));
   ctx.restore();
 }
 
 function paintFront(
   ctx: BadgeContext,
-  profile: BadgeProfile,
+  profile: LanyardDictionary["badgeProfile"],
   isDark: boolean,
   avatar: BadgePortrait | null
 ) {
@@ -242,7 +222,7 @@ function paintFront(
 
 function paintBack(
   ctx: BadgeContext,
-  profile: CardBackProfile,
+  profile: LanyardDictionary["cardBackProfile"],
   isDark: boolean
 ) {
   drawText(ctx, profile.title, {
@@ -287,7 +267,7 @@ export function paintBadgeFace(
   isDark: boolean,
   avatar: BadgePortrait | null
 ) {
-  const ctx = canvas.getContext("2d") as BadgeContext | null;
+  const ctx = canvas.getContext("2d");
   if (!ctx) {
     return;
   }

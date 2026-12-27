@@ -27,9 +27,10 @@ const FACE_OVERSAMPLE = 3;
 const scheduleFrame = (callback: FrameRequestCallback) =>
   typeof requestAnimationFrame === "function"
     ? requestAnimationFrame(callback)
-    : (setTimeout(() => callback(performance.now()), 16) as unknown as number);
-const cancelFrame = (id: number) =>
-  typeof cancelAnimationFrame === "function"
+    : setTimeout(() => callback(performance.now()), 16);
+type FrameId = ReturnType<typeof scheduleFrame>;
+const cancelFrame = (id: FrameId) =>
+  typeof id === "number" && typeof cancelAnimationFrame === "function"
     ? cancelAnimationFrame(id)
     : clearTimeout(id);
 const closePortrait = (portrait: BadgePortrait | null) => {
@@ -112,7 +113,7 @@ export function createLanyardRenderer(
   let revision = initialRevision;
   let preparation = 0;
   let avatarTask: Promise<boolean> = Promise.resolve(true);
-  let frameId = 0;
+  let frameId: FrameId = 0;
   let lastFrameTime = performance.now();
   let simulationTime = 0;
   let accumulatedTime = 0;
@@ -454,7 +455,9 @@ export function createLanyardRenderer(
         flip();
       }
     },
-    pointer: pointer.handle,
+    pointer(event) {
+      pointer.handle(event);
+    },
     setVisible(next) {
       visible = next;
       if (visible) {

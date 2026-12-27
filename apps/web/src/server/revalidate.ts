@@ -1,9 +1,6 @@
+import type { cache as workerCache } from "cloudflare:workers";
 import { readBodyWeb } from "@arcjet/body";
-import {
-  maxBatchBytes,
-  maxBatchTags,
-  syncTagPattern,
-} from "@repo/cms/sync-tags";
+import { maxBatchBytes, maxBatchTags, syncTagList } from "@repo/cms/sync-tags";
 import {
   assertValidSignature,
   decodeSignatureHeader,
@@ -13,7 +10,7 @@ import { z } from "zod";
 
 const maxAge = 5 * 60 * 1000;
 const batch = z.strictObject({
-  syncTags: z.array(z.string().regex(syncTagPattern)).min(1).max(maxBatchTags),
+  syncTags: syncTagList.max(maxBatchTags),
 });
 
 function receipt(status: number) {
@@ -25,7 +22,7 @@ function receipt(status: number) {
 
 async function signedBody(request: Request, secret: string) {
   const signature = request.headers.get(SIGNATURE_HEADER_NAME);
-  if (!(signature && request.body)) {
+  if (!signature || !request.body) {
     return;
   }
   try {
@@ -42,11 +39,11 @@ async function signedBody(request: Request, secret: string) {
   }
 }
 
-type PurgeCache = Pick<typeof import("cloudflare:workers").cache, "purge">;
+type PurgeCache = Pick<typeof workerCache, "purge">;
 
 export async function revalidate(request: Request, cache?: PurgeCache) {
   const secret = process.env.SANITY_REVALIDATE_SECRET;
-  if (!(secret && cache)) {
+  if (!secret || !cache) {
     return receipt(503);
   }
   const raw = await signedBody(request, secret);

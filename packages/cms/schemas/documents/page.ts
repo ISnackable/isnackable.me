@@ -6,8 +6,30 @@ import { defineArrayMember, defineField, defineType } from "sanity";
 import { pageLabels } from "../../content/pages";
 import { validateModuleAnchors } from "../../modules/anchors";
 import { articleModuleMembers } from "../../modules/schema";
+import type { Page } from "../../sanity.types";
 import { hiddenAllFieldsGroup, languageField } from "../shared/editorial";
 import { validateLocalizedIdentity } from "../utils/identity";
+
+const singletonSections = [
+  "heroSection",
+  "aboutSection",
+  "projectsSection",
+  "writingSection",
+];
+
+function validateSections(sections: Page["sections"] = []) {
+  const seen = new Set<string>();
+  for (const { _type } of sections) {
+    if (!singletonSections.includes(_type)) {
+      continue;
+    }
+    if (seen.has(_type)) {
+      return "Hero, About, Projects and Writing can appear only once each.";
+    }
+    seen.add(_type);
+  }
+  return validateModuleAnchors(sections);
+}
 
 /** Pages share the document translation workflow used by posts and projects. */
 export const page = defineType({
@@ -87,10 +109,7 @@ export const page = defineType({
         "Hero, About, Projects and Writing can appear once each. Other modules can repeat.",
       hidden: ({ document }) => document?.route !== "home",
       of: [
-        defineArrayMember({ type: "heroSection" }),
-        defineArrayMember({ type: "aboutSection" }),
-        defineArrayMember({ type: "projectsSection" }),
-        defineArrayMember({ type: "writingSection" }),
+        ...singletonSections.map((type) => defineArrayMember({ type })),
         ...articleModuleMembers,
       ],
       options: {
@@ -103,12 +122,7 @@ export const page = defineType({
             {
               name: "sections",
               title: "Page sections",
-              of: [
-                "heroSection",
-                "aboutSection",
-                "projectsSection",
-                "writingSection",
-              ],
+              of: singletonSections,
             },
             {
               name: "blocks",
@@ -118,38 +132,18 @@ export const page = defineType({
           ],
         },
       },
-      validation: (rule) =>
-        rule.max(30).custom((sections) => {
-          const anchors = validateModuleAnchors(sections);
-          if (anchors !== true) {
-            return anchors;
-          }
-          const types =
-            sections?.flatMap((section) =>
-              section && typeof section === "object" && "_type" in section
-                ? [section._type]
-                : []
-            ) ?? [];
-          const fixed = types.filter((type) =>
-            [
-              "heroSection",
-              "aboutSection",
-              "projectsSection",
-              "writingSection",
-            ].includes(type as string)
-          );
-          return (
-            new Set(fixed).size === fixed.length ||
-            "Hero, About, Projects and Writing can appear only once each."
-          );
-        }),
+      validation: (rule) => rule.max(30).custom(validateSections),
     }),
   ],
   validation: (rule) =>
     rule.custom((_value, context) => validateLocalizedIdentity(context)),
   preview: {
     select: { title: "title", language: "language", route: "route" },
-    prepare({ title, language, route }) {
+    prepare({
+      title,
+      language,
+      route,
+    }: Pick<Page, "title" | "language" | "route">) {
       return {
         title: route === "home" ? pageLabels.home : title || route,
         subtitle: `${language?.toUpperCase()} · /${route === "home" ? "" : route}`,

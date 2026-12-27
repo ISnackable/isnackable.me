@@ -18,21 +18,17 @@ const { action, description, label, title } = Astro.props;
   <div class="flex max-w-2xl flex-col gap-4">
     <p class="section-label">{label}</p>
     <h2 class="section-title">{title}</h2>
-    {
-      description ? (
-        <p class="max-w-xl text-muted-foreground leading-7">{description}</p>
-      ) : null
-    }
+    {description ? (
+      <p class="max-w-xl text-muted-foreground leading-7">{description}</p>
+    ) : null}
   </div>
-  {
-    action ? (
-      <a
-        class={cn(buttonVariants({ variant: "outline" }))}
-        href={readerHref(action.href, Astro.locals.preview)}
-      >
-        {action.label}
-        <ArrowUpRightIcon data-icon="inline-end" />
-      </a>
-    ) : null
-  }
+  {action ? (
+    <a
+      class={cn(buttonVariants({ variant: "outline" }))}
+      href={readerHref(action.href, Astro.locals.preview)}
+    >
+      {action.label}
+      <ArrowUpRightIcon data-icon="inline-end" />
+    </a>
+  ) : null}
 </div>

@@ -1,6 +1,7 @@
 import { siteConfig } from "./site";
 
 export const routes = {
+  home: "",
   blog: "/blog",
   projects: "/projects",
   resume: "/resume",

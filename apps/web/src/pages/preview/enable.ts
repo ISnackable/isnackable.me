@@ -41,7 +41,7 @@ export const GET: APIRoute = async (context) => {
     return new Response("Invalid preview secret", { status: 401 });
   }
 
-  const perspective = previewPerspective(
+  const { data: perspective } = previewPerspective.safeParse(
     preview.studioPreviewPerspective ?? "drafts"
   );
   if (!perspective) {

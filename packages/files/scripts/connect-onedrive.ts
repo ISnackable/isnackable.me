@@ -168,11 +168,9 @@ async function connect() {
   });
   const rootPath = driveItemPath(folder, drive.id);
   if (
-    !(
-      folder.folder &&
-      rootPath &&
-      sameOneDrivePath(rootPath, settings.baseDirectory)
-    )
+    !folder.folder ||
+    !rootPath ||
+    !sameOneDrivePath(rootPath, settings.baseDirectory)
   ) {
     throw new SetupError("Choose a folder owned by this OneDrive account.");
   }

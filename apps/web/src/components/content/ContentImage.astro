@@ -13,20 +13,18 @@ const { image, sizes } = Astro.props;
 
 <div class="content-image relative aspect-[16/10] overflow-hidden bg-muted">
   <div class="absolute inset-0 overflow-hidden">
-    {
-      image?.asset ? (
-        <SanityImage
-          class="content-image-picture object-cover"
-          fill
-          image={image}
-          sizes={sizes}
-        />
-      ) : (
-        <div aria-hidden="true" class="project-placeholder">
-          <span>{"</>"}</span>
-        </div>
-      )
-    }
+    {image?.asset ? (
+      <SanityImage
+        class="content-image-picture object-cover"
+        fill
+        image={image}
+        sizes={sizes}
+      />
+    ) : (
+      <div aria-hidden="true" class="project-placeholder">
+        <span>{"</>"}</span>
+      </div>
+    )}
   </div>
   <span aria-hidden="true" class="content-image-arrow">
     <ArrowUpRightIcon class="arrow-out size-5" />

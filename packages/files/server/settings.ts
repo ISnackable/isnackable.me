@@ -31,7 +31,9 @@ function loadSettings(): FilesSettings {
     FILES_SIGNING_SECRET: secret,
     FILES_TENANT_ID: tenantId,
   } = env;
-  const baseDirectory = readFilePath(configuredPath.replace(outerSlashes, ""));
+  const baseDirectory = readFilePath(
+    configuredPath.replaceAll(outerSlashes, "")
+  );
   if (!baseDirectory?.length) {
     throw new FilesError("unconfigured");
   }

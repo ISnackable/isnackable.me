@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
-import regular from "@fontsource/arimo/files/arimo-latin-400-normal.woff?url";
-import bold from "@fontsource/arimo/files/arimo-latin-700-normal.woff?url";
-import japanese from "@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-700-normal.woff?url";
-import chinese from "@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-700-normal.woff?url";
+import regular from "@fontsource/arimo/files/arimo-latin-400-normal.woff2?url";
+import bold from "@fontsource/arimo/files/arimo-latin-700-normal.woff2?url";
+import japanese from "@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-700-normal.woff2?url";
+import chinese from "@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-700-normal.woff2?url";
 import type { Locale } from "@repo/internationalization/locales";
 import { initSync, Renderer } from "@takumi-rs/wasm";
 import wasm from "@takumi-rs/wasm/auto";

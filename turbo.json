@@ -6,8 +6,7 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": [
-        "dist/**",
-        ".wrangler/deploy/config.json",
+        ".cloudflare/output/**",
         "public/assets/lanyard/generated/**"
       ],
       "env": [

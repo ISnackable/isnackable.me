@@ -240,95 +240,89 @@ const { photos, caption } = Astro.props;
           `,
     }}
   >
-    {
-      photos.slice(0, PHOTO_LAYOUTS.length).map((image, index) => {
-        const data = PHOTO_LAYOUTS[index];
-        return (
-          <div
-            class="group absolute z-[var(--z)] select-none rounded-[2px] bg-[#fafaf8] transition-all duration-[350ms] ease-[cubic-bezier(0.25,1.5,0.5,1)] [box-shadow:var(--sd)] [transform:rotate(var(--rot))] hover:z-[100] motion-reduce:transition-none hover:[box-shadow:var(--sh)] hover:[transform:rotate(var(--rot-hover))_translateY(-15px)_scale(1.08)] motion-reduce:hover:[transform:rotate(var(--rot))]"
-            style={{
-              top: `${data.top}px`,
-              left: `${data.left}px`,
-              padding: `${PAD}px ${PAD}px ${BOT}px`,
-              width: `${data.w + PAD * 2}px`,
-              "--z": data.z,
-              "--rot": `${data.rotate}deg`,
-              "--rot-hover": `${data.rotate * 0.1}deg`,
-              "--sd":
-                "0 8px 25px rgba(0,0,0,0.4), 0 3px 10px rgba(0,0,0,0.2), 0 0 0 1px rgba(0,0,0,0.05)",
-              "--sh":
-                "0 25px 50px rgba(0,0,0,0.5), 0 10px 20px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.5)",
-            }}
-          >
-            <SanityImage
-              class="block bg-[#ddd] object-cover shadow-[inset_0_0_10px_rgba(0,0,0,0.1)]"
-              draggable={false}
-              height={data.h}
-              image={image}
-              sizes="310px"
-              width={data.w}
-            />
-          </div>
-        );
-      })
-    }
-    {
-      TAPES.map((t) => (
+    {photos.slice(0, PHOTO_LAYOUTS.length).map((image, index) => {
+      const data = PHOTO_LAYOUTS[index];
+      return (
         <div
-          class="pointer-events-none absolute z-[60] rounded-[1px] shadow-[0_1px_3px_rgba(0,0,0,0.2),_inset_0_1px_2px_rgba(255,255,255,0.3)]"
+          class="group absolute z-[var(--z)] select-none rounded-[2px] bg-[#fafaf8] transition-all duration-[350ms] ease-[cubic-bezier(0.25,1.5,0.5,1)] [box-shadow:var(--sd)] [transform:rotate(var(--rot))] hover:z-[100] motion-reduce:transition-none hover:[box-shadow:var(--sh)] hover:[transform:rotate(var(--rot-hover))_translateY(-15px)_scale(1.08)] motion-reduce:hover:[transform:rotate(var(--rot))]"
           style={{
-            top: `${t.top}px`,
-            left: `${t.left}px`,
-            width: `${t.w}px`,
-            height: `${t.h}px`,
-            transform: `rotate(${t.rotate}deg)`,
-            "background-color": t.bg,
-            "background-image": t.bgImage,
-            "background-size": "8px 8px",
-            "clip-path":
-              "polygon(2% 0, 98% 0, 100% 10%, 98% 20%, 100% 30%, 98% 40%, 100% 50%, 98% 60%, 100% 70%, 98% 80%, 100% 90%, 98% 100%, 2% 100%, 0 90%, 2% 80%, 0 70%, 2% 60%, 0 50%, 2% 40%, 0 30%, 2% 20%, 0 10%)",
-          }}
-        />
-      ))
-    }
-    {
-      PROPS.map((p) => (
-        <div
-          class="pointer-events-none absolute"
-          style={{
-            top: `${p.top}px`,
-            left: `${p.left}px`,
-            width: `${p.w}px`,
-            height: `${p.h}px`,
-            transform: `rotate(${p.rotate}deg)`,
-            "z-index": 70 + (p.z || 0),
+            top: `${data.top}px`,
+            left: `${data.left}px`,
+            padding: `${PAD}px ${PAD}px ${BOT}px`,
+            width: `${data.w + PAD * 2}px`,
+            "--z": data.z,
+            "--rot": `${data.rotate}deg`,
+            "--rot-hover": `${data.rotate * 0.1}deg`,
+            "--sd":
+              "0 8px 25px rgba(0,0,0,0.4), 0 3px 10px rgba(0,0,0,0.2), 0 0 0 1px rgba(0,0,0,0.05)",
+            "--sh":
+              "0 25px 50px rgba(0,0,0,0.5), 0 10px 20px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.5)",
           }}
         >
-          {!p.url ? (
-            <div class="box-border flex h-full w-full items-center justify-center rounded border-2 border-white/50 border-dashed bg-black/15 p-1 text-center font-bold text-[0.8rem] text-white/90">
-              {p.label}
-            </div>
-          ) : (
-            <img
-              alt={p.label}
-              class="h-full w-full object-contain"
-              height={p.h}
-              loading="lazy"
-              sizes={`${p.w}px`}
-              src={p.url ?? ""}
-              style={{
-                filter:
-                  p.blend === "multiply"
-                    ? "none"
-                    : "drop-shadow(0 4px 6px rgba(0,0,0,0.4))",
-                "mix-blend-mode": p.blend || "normal",
-              }}
-              width={p.w}
-            />
-          )}
+          <SanityImage
+            class="block bg-[#ddd] object-cover shadow-[inset_0_0_10px_rgba(0,0,0,0.1)]"
+            draggable={false}
+            height={data.h}
+            image={image}
+            sizes="310px"
+            width={data.w}
+          />
         </div>
-      ))
-    }
+      );
+    })}
+    {TAPES.map((t) => (
+      <div
+        class="pointer-events-none absolute z-[60] rounded-[1px] shadow-[0_1px_3px_rgba(0,0,0,0.2),_inset_0_1px_2px_rgba(255,255,255,0.3)]"
+        style={{
+          top: `${t.top}px`,
+          left: `${t.left}px`,
+          width: `${t.w}px`,
+          height: `${t.h}px`,
+          transform: `rotate(${t.rotate}deg)`,
+          "background-color": t.bg,
+          "background-image": t.bgImage,
+          "background-size": "8px 8px",
+          "clip-path":
+            "polygon(2% 0, 98% 0, 100% 10%, 98% 20%, 100% 30%, 98% 40%, 100% 50%, 98% 60%, 100% 70%, 98% 80%, 100% 90%, 98% 100%, 2% 100%, 0 90%, 2% 80%, 0 70%, 2% 60%, 0 50%, 2% 40%, 0 30%, 2% 20%, 0 10%)",
+        }}
+      />
+    ))}
+    {PROPS.map((p) => (
+      <div
+        class="pointer-events-none absolute"
+        style={{
+          top: `${p.top}px`,
+          left: `${p.left}px`,
+          width: `${p.w}px`,
+          height: `${p.h}px`,
+          transform: `rotate(${p.rotate}deg)`,
+          "z-index": 70 + (p.z || 0),
+        }}
+      >
+        {!p.url ? (
+          <div class="box-border flex h-full w-full items-center justify-center rounded border-2 border-white/50 border-dashed bg-black/15 p-1 text-center font-bold text-[0.8rem] text-white/90">
+            {p.label}
+          </div>
+        ) : (
+          <img
+            alt={p.label}
+            class="h-full w-full object-contain"
+            height={p.h}
+            loading="lazy"
+            sizes={`${p.w}px`}
+            src={p.url ?? ""}
+            style={{
+              filter:
+                p.blend === "multiply"
+                  ? "none"
+                  : "drop-shadow(0 4px 6px rgba(0,0,0,0.4))",
+              "mix-blend-mode": p.blend || "normal",
+            }}
+            width={p.w}
+          />
+        )}
+      </div>
+    ))}
 
     <div
       class="pointer-events-none absolute z-[80] text-right font-['Dancing_Script',cursive] font-bold text-[#faf5e6]/95 text-[2rem] leading-snug whitespace-pre-line [text-shadow:0_2px_8px_rgba(0,0,0,0.8)] [transform:rotate(-2.5deg)]"

@@ -1,33 +1,26 @@
 import { jwtVerify, SignJWT } from "jose";
+import { z } from "zod";
 
 export const previewCookie = "sanity-preview-session";
 export const previewLifetimeSeconds = 4 * 60 * 60;
-export type PreviewPerspective = "drafts" | "published" | string[];
 const audience = "studio-preview";
-const releaseId = /^[a-zA-Z0-9_-]+$/;
 
-// Presentation sends comma-separated perspectives on entry and arrays on picker changes.
-export function previewPerspective(
-  value: unknown
-): PreviewPerspective | undefined {
-  if (value === "drafts" || value === "published") {
-    return value;
-  }
-  const stack = typeof value === "string" ? value.split(",") : value;
-  if (
-    Array.isArray(stack) &&
-    stack.length &&
-    stack.every(
-      (id) =>
-        typeof id === "string" &&
-        id !== "raw" &&
-        id !== "previewDrafts" &&
-        releaseId.test(id)
-    )
-  ) {
-    return stack;
-  }
-}
+const releaseId = z
+  .string()
+  .regex(/^[a-zA-Z0-9_-]+$/)
+  .refine((id) => id !== "raw" && id !== "previewDrafts");
+const releaseStack = z.array(releaseId).nonempty();
+
+// The picker sends an array. The entry URL carries the same stack as CSV.
+export const previewPerspective = z.union([
+  z.enum(["drafts", "published"]),
+  releaseStack,
+  z
+    .string()
+    .transform((value) => value.split(","))
+    .pipe(releaseStack),
+]);
+export type PreviewPerspective = z.infer<typeof previewPerspective>;
 
 // Rotating the server's Viewer token also invalidates every preview session.
 function signingKey(token: string) {
@@ -53,7 +46,9 @@ export async function verifyPreviewSession(session: string, token: string) {
       audience,
       requiredClaims: ["exp"],
     });
-    const perspective = previewPerspective(payload.perspective);
+    const { data: perspective } = previewPerspective.safeParse(
+      payload.perspective
+    );
     if (perspective && payload.exp) {
       return { perspective, expiresAt: payload.exp };
     }

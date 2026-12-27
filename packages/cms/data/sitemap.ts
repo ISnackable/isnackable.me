@@ -26,7 +26,7 @@ function sectionPaths(data: SITEMAP_QUERY_RESULT) {
       // These routes render a neutral shell even for an empty dataset.
       if (!page?.noIndex) {
         entries.push({
-          href: localizedPath(locale, route === "home" ? "" : routes[route]),
+          href: localizedPath(locale, routes[route]),
           _updatedAt: page?._updatedAt,
         });
       }

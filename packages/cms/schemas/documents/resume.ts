@@ -4,7 +4,12 @@ import { ControlsIcon } from "@sanity/icons/Controls";
 import { DocumentPdfIcon } from "@sanity/icons/DocumentPdf";
 import { TagIcon } from "@sanity/icons/Tag";
 import { UserIcon } from "@sanity/icons/User";
-import { defineArrayMember, defineField, defineType } from "sanity";
+import {
+  defineArrayMember,
+  defineField,
+  defineType,
+  type PreviewValue,
+} from "sanity";
 import { resumeEntryFields } from "../objects/resume-entries";
 import {
   collectionEditorOptions,
@@ -196,7 +201,7 @@ export const resume = defineType({
             prepare({ title, items }: { title?: string; items?: string[] }) {
               return {
                 title,
-                subtitle: Array.isArray(items) ? items.join(", ") : undefined,
+                subtitle: items?.join(", "),
               };
             },
           },
@@ -225,7 +230,15 @@ export const resume = defineType({
       language: "language",
       media: "profilePhoto",
     },
-    prepare({ displayName, language, media }) {
+    prepare({
+      displayName,
+      language,
+      media,
+    }: {
+      displayName?: string;
+      language?: string;
+      media?: PreviewValue["media"];
+    }) {
       return {
         title: displayName || "Your name",
         subtitle: language ? language.toUpperCase() : "Resume",

@@ -16,7 +16,9 @@ export function ShareButton({
   return (
     <Button
       aria-label={compact ? label : undefined}
-      onClick={() => copyFileLinks(href, messages)}
+      onClick={() => {
+        void copyFileLinks(href, messages);
+      }}
       size={compact ? "icon-sm" : "sm"}
       title={compact ? label : undefined}
       type="button"

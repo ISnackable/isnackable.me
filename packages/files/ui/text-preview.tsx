@@ -29,7 +29,10 @@ async function fetchText(url: string) {
 }
 
 function useFileText(path: readonly string[]) {
-  return useSWR(filesApiHref("content", path, { preview: "1" }), fetchText);
+  return useSWR<string | null, Error>(
+    filesApiHref("content", path, { preview: "1" }),
+    fetchText
+  );
 }
 
 function TextPreviewLoading({ label }: { readonly label: string }) {
@@ -153,7 +156,7 @@ export function FolderReadme({
   readonly title: string;
 }) {
   const { data, isLoading } = useFileText(path);
-  if (!(data || isLoading)) {
+  if (!data && !isLoading) {
     return null;
   }
   return (

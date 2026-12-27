@@ -14,7 +14,7 @@ import { siteUrl } from "../../lib/site-url";
 import { getSeoSite, resumeText, type SeoRoute } from "./page-metadata";
 
 function shorten(value: string | null | undefined, maxLength: number) {
-  const characters = Array.from(contentText(value).replace(/\s+/g, " "));
+  const characters = Array.from(contentText(value).replaceAll(/\s+/g, " "));
   return characters.length <= maxLength
     ? characters.join("")
     : `${characters

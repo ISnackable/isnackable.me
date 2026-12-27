@@ -8,6 +8,7 @@ import {
   hiddenAllFieldsGroup,
   imageAltField,
   languageField,
+  prepareEntryPreview,
 } from "../shared/editorial";
 import { isUniqueSlug, validateContentSlug } from "../utils/slug";
 
@@ -125,13 +126,10 @@ export const project = defineType({
       validation: (rule) =>
         rule.custom((endDate, context) => {
           const startDate = context.document?.startDate;
-          return (
-            !(
-              typeof startDate === "string" &&
-              endDate &&
-              endDate < startDate
-            ) || "End date must be on or after the start date."
-          );
+          if (typeof startDate === "string" && endDate && endDate < startDate) {
+            return "End date must be on or after the start date.";
+          }
+          return true;
         }),
     }),
     defineField({
@@ -192,14 +190,6 @@ export const project = defineType({
       media: "coverImage",
       language: "language",
     },
-    prepare({ title, subtitle, media, language }) {
-      return {
-        title,
-        subtitle: [language?.toUpperCase(), subtitle]
-          .filter(Boolean)
-          .join(" · "),
-        media,
-      };
-    },
+    prepare: prepareEntryPreview,
   },
 });

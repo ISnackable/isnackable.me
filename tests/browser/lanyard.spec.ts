@@ -156,7 +156,9 @@ async function mountFixture(
     </head><body><button id="startup-action" style="position:fixed;right:0;bottom:0" onclick="this.textContent='Clicked'">Outside control</button><div id="lanyard-fixture"></div></body></html>`;
   await page.context().route("https://lanyard.test/**", async (route) => {
     if (route.request().url() === "https://lanyard.test/portrait.png") {
-      await new Promise((resolve) => setTimeout(resolve, portraitDelay));
+      await new Promise((resolve) => {
+        setTimeout(resolve, portraitDelay);
+      });
       return route.fulfill({
         status: portraitError ? 500 : 200,
         contentType: "image/png",
@@ -764,9 +766,10 @@ test("the preview covers loading and physics waits for the completed handoff", a
     path: testInfo.outputPath("loading-preview.png"),
     omitBackground: true,
   });
-  const loaded = requests
-    .map((url) => new URL(url).pathname)
-    .filter((pathname) => pathname.startsWith("/assets/lanyard/generated/"));
+  const loaded = requests.flatMap((url) => {
+    const { pathname } = new URL(url);
+    return pathname.startsWith("/assets/lanyard/generated/") ? [pathname] : [];
+  });
   expect(loaded).toEqual([
     isMobile
       ? fixturePreview.mobile.light.entrance.src2x

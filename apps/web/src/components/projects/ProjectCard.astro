@@ -54,22 +54,20 @@ const Heading = headingLevel === 2 ? "h2" : "h3";
     </div>
     <div class="project-copy">
       <div class="grid auto-rows-min items-start gap-4">
-        {
-          project.featured || project.organization ? (
-            <div class="flex flex-wrap items-center gap-2">
-              {project.featured ? (
-                <span class={badgeVariants({ variant: "secondary" })}>
-                  {copy.featured}
-                </span>
-              ) : null}
-              {project.organization ? (
-                <span class="text-muted-foreground text-sm">
-                  {project.organization}
-                </span>
-              ) : null}
-            </div>
-          ) : null
-        }
+        {project.featured || project.organization ? (
+          <div class="flex flex-wrap items-center gap-2">
+            {project.featured ? (
+              <span class={badgeVariants({ variant: "secondary" })}>
+                {copy.featured}
+              </span>
+            ) : null}
+            {project.organization ? (
+              <span class="text-muted-foreground text-sm">
+                {project.organization}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         <div class="text-base leading-normal font-medium">
           <Heading
             class={cn(
@@ -80,28 +78,22 @@ const Heading = headingLevel === 2 ? "h2" : "h3";
             {project.title ?? copy.untitled}
           </Heading>
         </div>
-        {
-          project.summary ? (
-            <div class="text-muted-foreground text-sm">
-              <p class="max-w-lg text-base leading-7">{project.summary}</p>
-            </div>
-          ) : null
-        }
-      </div>
-      {
-        project.technologies?.length ? (
-          <div class="p-0">
-            <ContentTags
-              limit={5}
-              values={project.technologies}
-              variant="outline"
-            />
+        {project.summary ? (
+          <div class="text-muted-foreground text-sm">
+            <p class="max-w-lg text-base leading-7">{project.summary}</p>
           </div>
-        ) : null
-      }
-      <div
-        class="mt-auto flex items-center justify-between gap-3 border-t pt-5"
-      >
+        ) : null}
+      </div>
+      {project.technologies?.length ? (
+        <div class="p-0">
+          <ContentTags
+            limit={5}
+            values={project.technologies}
+            variant="outline"
+          />
+        </div>
+      ) : null}
+      <div class="mt-auto flex items-center justify-between gap-3 border-t pt-5">
         <span class="text-muted-foreground">
           {project.role ?? copy.projectDetails}
         </span>

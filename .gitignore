@@ -22,6 +22,7 @@ node_modules/
 .turbo/
 .astro/
 .wrangler/
+.cloudflare/
 .sanity/
 dist/
 *.tsbuildinfo

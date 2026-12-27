@@ -113,7 +113,7 @@
     width: calc(12px * var(--folder-scale) / 0.9);
     height: calc(12px * var(--folder-scale) / 0.9);
   }
-  .hero-folder-card-meta svg:last-child {
+  .hero-folder-card-meta svg:where(:last-child) {
     margin-inline-start: auto;
   }
   .hero-folder-card-title,

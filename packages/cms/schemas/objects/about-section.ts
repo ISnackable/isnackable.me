@@ -1,7 +1,7 @@
 import { BlockContentIcon } from "@sanity/icons/BlockContent";
 import { ImageIcon } from "@sanity/icons/Image";
 import { UserIcon } from "@sanity/icons/User";
-import { defineArrayMember, defineField } from "sanity";
+import { defineArrayMember, defineField, type PreviewValue } from "sanity";
 import { defineModule } from "../../modules/define-module";
 import {
   collectionEditorOptions,
@@ -100,7 +100,15 @@ const aboutFields = [
             description: "description",
             media: "image",
           },
-          prepare({ title, description, media }) {
+          prepare({
+            title,
+            description,
+            media,
+          }: {
+            title?: string;
+            description?: string;
+            media?: PreviewValue["media"];
+          }) {
             return {
               title: title || "Untitled interest",
               subtitle: description,
@@ -132,7 +140,7 @@ export const aboutSection = defineModule({
   fields: aboutFields,
   preview: {
     select: { headline: "headline" },
-    prepare({ headline }) {
+    prepare({ headline }: { headline?: string }) {
       return {
         title: "About",
         subtitle: headline || "Biography and interests",

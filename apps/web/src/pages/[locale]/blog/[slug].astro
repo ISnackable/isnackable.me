@@ -17,7 +17,9 @@ import { getReaderPage } from "@/server/reader-layout";
 
 const { locale, dictionary, preview } = Astro.locals;
 const slug = getContentSlug(Astro.request);
-if (!slug) return Astro.rewrite("/404");
+if (!slug) {
+  return Astro.rewrite("/404");
+}
 const [post, layout] = await Promise.all([
   getPost(slug, locale),
   getReaderPage(locale, { kind: "post", slug }),
@@ -57,12 +59,8 @@ const permalink = new URL(
       isAccessibleForFree: true,
     }}
   />
-  <main
-    class="portfolio-content mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14"
-  >
-    <div
-      class="grid min-w-0 grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_14rem]"
-    >
+  <main class="portfolio-content mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+    <div class="grid min-w-0 grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_14rem]">
       <div class="flex min-w-0 flex-col gap-8">
         <div class="article-measure text-lg">
           <a
@@ -86,20 +84,16 @@ const permalink = new URL(
             readingTime={readingTime}
           />
         </ArticleBody>
-        {
-          comments && (
-            <Comments
-              config={comments}
-              copy={dictionary.web.blog.discovery}
-              locale={locale}
-              term={articleDiscussionTerm(post._id)}
-            />
-          )
-        }
+        {comments && (
+          <Comments
+            config={comments}
+            copy={dictionary.web.blog.discovery}
+            locale={locale}
+            term={articleDiscussionTerm(post._id)}
+          />
+        )}
       </div>
-      <aside
-        class="sticky top-24 hidden max-h-[calc(100dvh-8rem)] self-start overflow-y-auto lg:block"
-      >
+      <aside class="sticky top-24 hidden max-h-[calc(100dvh-8rem)] self-start overflow-y-auto lg:block">
         <Sidebar
           copy={content}
           tags={post.tags ?? []}

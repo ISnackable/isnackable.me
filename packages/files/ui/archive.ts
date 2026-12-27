@@ -6,8 +6,8 @@ import {
   archiveSelectionLimit,
 } from "../contracts/limits";
 import { filesApiHref, isFilePath } from "../contracts/paths";
-import type { BrowsePage, FileEntry } from "../contracts/types";
-import { fetchFilesJson } from "./client";
+import type { BrowsePage, FileEntry } from "../contracts/responses";
+import { fetchBrowsePage } from "./client";
 
 export type ArchiveItem = Pick<
   FileEntry,
@@ -43,7 +43,7 @@ async function listFolders(
       }
       const url = filesApiHref("browse", item.path, cursor ? { cursor } : {});
       // biome-ignore lint/performance/noAwaitInLoops: Each page supplies the next signed cursor.
-      const page: BrowsePage = await fetchFilesJson<BrowsePage>(url, signal);
+      const page: BrowsePage = await fetchBrowsePage(url, signal);
       if (page.kind !== "folder") {
         throw new FilesError("missing");
       }

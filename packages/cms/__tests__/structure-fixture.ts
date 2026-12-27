@@ -1,20 +1,30 @@
-import { createSchema, type Source } from "sanity";
+// Sanity 7 exposes its workspace and structure builders only through these test-only imports.
+import { createClient } from "@sanity/client";
 import {
-  createStructureBuilder,
-  type DocumentList,
-  type List,
-} from "sanity/structure";
+  createMockAuthStore,
+  createWorkspaceFromConfig,
+} from "sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy";
+import { createStructureBuilder } from "sanity/_dangerously_use_private_internals_that_do_not_follow_semver/structure";
+import type { DocumentList, List } from "sanity/structure";
 import { schemaTypes } from "../schemas";
 import { pageSingletons, structure } from "../studio/structure";
 
 /** Exercise Sanity’s structure serializer without an authenticated Studio session. */
-export function createStudioStructure() {
-  const source = {
+export async function createStudioStructure() {
+  const workspace = await createWorkspaceFromConfig({
     name: "test",
+    auth: createMockAuthStore({
+      client: createClient({
+        projectId: "example",
+        dataset: "test",
+        apiVersion: "2026-01-01",
+        useCdn: false,
+      }),
+      currentUser: null,
+    }),
     projectId: "example",
     dataset: "test",
-    schema: createSchema({
-      name: "test",
+    schema: {
       types: schemaTypes
         .filter((type) => type.type === "document")
         .map(({ name, title }) => ({
@@ -23,24 +33,11 @@ export function createStudioStructure() {
           type: "document",
           fields: [{ name: "title", type: "string" }],
         })),
-    }),
-    document: {
-      singletons: [
-        ...pageSingletons,
-        { id: "settings", schemaType: "settings", documentId: "settings" },
-      ],
-      resolveNewDocumentOptions: () => [],
     },
-    templates: pageSingletons.map(({ id, schemaType, initialValue }) => ({
-      id,
-      singleton: id,
-      schemaType,
-      value: initialValue,
-    })),
-    i18n: { t: (key: string) => key },
-  } as unknown as Source;
+    document: { singletons: ["settings", ...pageSingletons] },
+  });
   const builder = createStructureBuilder({
-    source,
+    workspace,
     perspectiveStack: ["published"],
   });
   return structure(builder).serialize();

@@ -35,6 +35,7 @@ server and open [Presentation](docs/development.md#studio-and-preview) in Studio
 Run `pnpm check`, `pnpm typecheck` and `pnpm test` before opening a pull request.
 
 - [Find the code for a feature](docs/architecture.md)
+- [Follow the code and review rules](docs/code-rules.md)
 - [Build, test and deploy the Worker](docs/development.md)
 - [Connect OneDrive and verify public downloads](docs/files.md)
 

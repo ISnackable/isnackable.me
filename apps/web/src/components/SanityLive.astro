@@ -52,10 +52,10 @@ const { updates } = Astro.locals.dictionary.web;
         } catch {
           return;
         }
+        if (!update || typeof update !== "object" || !("tags" in update)) {
+          return;
+        }
         if (
-          update &&
-          typeof update === "object" &&
-          "tags" in update &&
           Array.isArray(update.tags) &&
           update.tags.some((tag) => tags.has(tag))
         ) {
@@ -76,7 +76,9 @@ const { updates } = Astro.locals.dictionary.web;
     // Close the stream for history navigation and resume on back/forward cache restores.
     window.addEventListener("pagehide", () => events.close());
     window.addEventListener("pageshow", (event) => {
-      if (event.persisted && notice.hidden) events = subscribe();
+      if (event.persisted && notice.hidden) {
+        events = subscribe();
+      }
     });
   }
 </script>

@@ -9,7 +9,7 @@ const [profile, layout] = await Promise.all([
   getResume(locale),
   getReaderPage(locale, { kind: "resume" }),
 ]);
-if (!(profile?.firstName && profile.lastName)) {
+if (!profile?.firstName || !profile.lastName) {
   return Astro.rewrite("/404");
 }
 ---

@@ -73,6 +73,10 @@ export const markdownImageOrigins = [
 ] as const;
 const documentPreviewLimit = 25 * 1024 * 1024;
 
+function isDocumentFormat(extension: string): extension is DocumentFormat {
+  return Object.hasOwn(documents, extension);
+}
+
 function mimeFrom<T extends Record<string, string>>(
   table: T,
   extension: string
@@ -96,12 +100,11 @@ export function previewType(name: string) {
   if (videoType) {
     return { kind: "video", mime: videoType } as const;
   }
-  const documentType = mimeFrom(documents, extension);
-  if (documentType) {
+  if (isDocumentFormat(extension)) {
     return {
-      format: extension as DocumentFormat,
+      format: extension,
       kind: "document",
-      mime: documentType,
+      mime: documents[extension],
     } as const;
   }
   if (markdown.has(extension)) {

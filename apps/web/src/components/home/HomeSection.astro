@@ -23,41 +23,39 @@ const { dictionary, locale } = Astro.locals;
 const { content, home } = dictionary.web;
 ---
 
-{
-  isVisualModule(section) ? (
-    <VisualModule node={section} />
-  ) : (
-    <ModuleFrame
-      attributes={section.attributes}
-      moduleKey={section._key}
-      type={section._type}
-    >
-      {section._type === "aboutSection" && (
-        <AboutSection
-          about={home.about}
-          github={github}
-          locale={locale}
-          section={section}
-        />
-      )}
-      {section._type === "projectsSection" && (
-        <ProjectsSection
-          content={content}
-          copy={home.projects.exploration}
-          items={items}
-          locale={locale}
-          projectsLabel={dictionary.common.navigation.projects}
-          section={section}
-        />
-      )}
-      {section._type === "writingSection" && (
-        <BlogSection
-          dictionary={dictionary}
-          locale={locale}
-          posts={posts}
-          section={section}
-        />
-      )}
-    </ModuleFrame>
-  )
-}
+{isVisualModule(section) ? (
+  <VisualModule node={section} />
+) : (
+  <ModuleFrame
+    attributes={section.attributes}
+    moduleKey={section._key}
+    type={section._type}
+  >
+    {section._type === "aboutSection" && (
+      <AboutSection
+        about={home.about}
+        github={github}
+        locale={locale}
+        section={section}
+      />
+    )}
+    {section._type === "projectsSection" && (
+      <ProjectsSection
+        content={content}
+        copy={home.projects.exploration}
+        items={items}
+        locale={locale}
+        projectsLabel={dictionary.common.navigation.projects}
+        section={section}
+      />
+    )}
+    {section._type === "writingSection" && (
+      <BlogSection
+        dictionary={dictionary}
+        locale={locale}
+        posts={posts}
+        section={section}
+      />
+    )}
+  </ModuleFrame>
+)}

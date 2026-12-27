@@ -1,10 +1,12 @@
+import { badgeConfiguration } from "./configuration";
 import styles from "./lanyard.module.css";
-import type {
-  LanyardCommand,
-  LanyardConfiguration,
-  LanyardEvent,
-  LanyardPointer,
-  LanyardSize,
+import {
+  type LanyardCommand,
+  type LanyardConfiguration,
+  type LanyardEvent,
+  type LanyardPointer,
+  type LanyardSize,
+  pointerEvents,
 } from "./protocol";
 
 function mountBadge(container: HTMLElement) {
@@ -13,7 +15,7 @@ function mountBadge(container: HTMLElement) {
   }
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const readConfiguration = (): LanyardConfiguration => ({
-    ...JSON.parse(container.dataset.config ?? "{}"),
+    ...badgeConfiguration.parse(JSON.parse(container.dataset.config ?? "{}")),
     reducedMotion: motion.matches,
     isDark: document.documentElement.classList.contains("dark"),
   });
@@ -219,20 +221,20 @@ function mountBadge(container: HTMLElement) {
       handoff();
     }
   };
-  const pointer = (event: PointerEvent) => {
+  const pointer = (type: LanyardPointer["type"], event: PointerEvent) => {
     if (!interactive || failed) {
       return;
     }
-    if (event.type === "pointerdown" && event.isPrimary && event.button === 0) {
+    if (type === "pointerdown" && event.isPrimary && event.button === 0) {
       control.setPointerCapture(event.pointerId);
       captured = event.pointerId;
     }
-    if (event.type === "pointerup" || event.type === "pointercancel") {
+    if (type === "pointerup" || type === "pointercancel") {
       releasePointer();
     }
     const bounds = canvas.getBoundingClientRect();
     const data: LanyardPointer = {
-      type: event.type as LanyardPointer["type"],
+      type,
       x: ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
       y: -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
       clientX: event.clientX,
@@ -314,13 +316,6 @@ function mountBadge(container: HTMLElement) {
     visible = entry.isIntersecting;
     visibility();
   });
-  const pointerEvents = [
-    "pointerdown",
-    "pointermove",
-    "pointerup",
-    "pointercancel",
-    "pointerleave",
-  ] as const;
   const updateConfiguration = () => {
     configuration = readConfiguration();
     describe(control.ariaPressed === "true");
@@ -351,11 +346,15 @@ function mountBadge(container: HTMLElement) {
   });
   resizeObserver.observe(container);
   intersection.observe(container);
-  window.addEventListener("resize", configure);
-  document.addEventListener("visibilitychange", visibility);
-  motion.addEventListener("change", updateConfiguration);
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  window.addEventListener("resize", configure, { signal });
+  document.addEventListener("visibilitychange", visibility, { signal });
+  motion.addEventListener("change", updateConfiguration, { signal });
   for (const type of pointerEvents) {
-    container.addEventListener(type, pointer);
+    container.addEventListener(type, (event) => pointer(type, event), {
+      signal,
+    });
   }
 
   // Avoid fetching Three.js or allocating a WebGL context for an unseen hero.
@@ -386,12 +385,7 @@ function mountBadge(container: HTMLElement) {
     control.remove();
     resizeObserver.disconnect();
     intersection.disconnect();
-    window.removeEventListener("resize", configure);
-    document.removeEventListener("visibilitychange", visibility);
-    motion.removeEventListener("change", updateConfiguration);
-    for (const type of pointerEvents) {
-      container.removeEventListener(type, pointer);
-    }
+    listeners.abort();
   };
 }
 

@@ -3,6 +3,7 @@ import { SETTINGS_QUERY } from "@repo/cms/queries/settings";
 import { PAGE_CARD_QUERY } from "@repo/cms/queries/social";
 import { sanityClient } from "@repo/cms/server/client";
 import { getSyncTags, sanityFetch, withSanity } from "@repo/cms/server/fetch";
+import type { PreviewPerspective } from "@repo/cms/server/preview-session";
 import { stegaClean } from "@sanity/client/stega";
 import { beforeEach, expect, test } from "vitest";
 
@@ -159,7 +160,7 @@ test.for([
   "drafts",
   "published",
   ["release-a", "drafts"],
-] satisfies import("@repo/cms/server/preview-session").PreviewPerspective[])(
+] satisfies PreviewPerspective[])(
   "a %s preview keeps SEO published and isolates concurrent public reads",
   async (perspective) => {
     const check = async () => {

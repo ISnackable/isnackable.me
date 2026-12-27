@@ -1,16 +1,23 @@
 import { FilesError } from "../contracts/errors";
-import type { FilesErrorCode } from "../contracts/types";
+import {
+  type BrowsePage,
+  browsePageSchema,
+  errorResponseSchema,
+} from "../contracts/responses";
 
-export async function fetchFilesJson<T>(
+export async function fetchBrowsePage(
   url: string,
   signal?: AbortSignal
-): Promise<T> {
+): Promise<BrowsePage> {
   const response = await fetch(url, { signal, redirect: "error" });
+  const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const body: { error?: FilesErrorCode } | null = await response
-      .json()
-      .catch(() => null);
-    throw new FilesError(body?.error ?? "unavailable");
+    const { data } = errorResponseSchema.safeParse(body);
+    throw new FilesError(data?.error ?? "unavailable");
   }
-  return await response.json();
+  const result = browsePageSchema.safeParse(body);
+  if (!result.success) {
+    throw new FilesError("unavailable");
+  }
+  return result.data;
 }

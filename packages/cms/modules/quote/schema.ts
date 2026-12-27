@@ -31,7 +31,7 @@ export const quoteModule = defineModule({
   ],
   preview: {
     select: { title: "quote", subtitle: "attribution" },
-    prepare: ({ title, subtitle }) => ({
+    prepare: ({ title, subtitle }: { title?: string; subtitle?: string }) => ({
       title: title || "Attributed quote",
       subtitle: subtitle || "Attributed quote · author or source",
     }),

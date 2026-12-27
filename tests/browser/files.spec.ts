@@ -396,7 +396,9 @@ test("page links and direct bytes support sharing, embeds, and ranges", async ({
       .toBe(1);
   } finally {
     embed.closeAllConnections();
-    await new Promise<void>((resolve) => embed.close(() => resolve()));
+    await new Promise<void>((resolve) => {
+      embed.close(() => resolve());
+    });
   }
 });
 

@@ -24,8 +24,9 @@ const tags = meta && !preview ? getSyncTags() : [];
 const events = new URL(
   sanityClient.getUrl(sanityClient.getDataUrl("live/events"), false),
 );
-if (PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION)
+if (PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION) {
   events.searchParams.set("waitFor", "function");
+}
 const telemetry = !preview && !Astro.url.searchParams.has("giscus");
 const analytics =
   telemetry && getMeasurementId(import.meta.env.PUBLIC_GA_MEASUREMENT_ID);
@@ -36,21 +37,17 @@ const dsn = telemetry && getSentryDsn(import.meta.env.PUBLIC_SENTRY_DSN);
 <html class:list={[fonts, "motion-safe:scroll-smooth"]} lang={locale}>
   <head>
     <SiteHead />
-    {
-      tags.length > 0 && (
-        <link rel="preconnect" href={events.origin} crossorigin="anonymous" />
-      )
-    }
-    {
-      meta !== undefined ? (
-        <Head meta={meta} />
-      ) : (
-        <>
-          <title>{dictionary.web.errors.notFoundTitle}</title>
-          <meta name="robots" content="noindex" />
-        </>
-      )
-    }
+    {tags.length > 0 && (
+      <link rel="preconnect" href={events.origin} crossorigin="anonymous" />
+    )}
+    {meta !== undefined ? (
+      <Head meta={meta} />
+    ) : (
+      <>
+        <title>{dictionary.web.errors.notFoundTitle}</title>
+        <meta name="robots" content="noindex" />
+      </>
+    )}
     {analytics && <Analytics analytics={analytics} />}
     {dsn && <meta name="sentry-dsn" content={dsn} />}
     <script>
@@ -58,7 +55,9 @@ const dsn = telemetry && getSentryDsn(import.meta.env.PUBLIC_SENTRY_DSN);
       const meta = document.head.querySelector<HTMLMetaElement>(
         'meta[name="sentry-dsn"]',
       );
-      if (meta) initializeSentry(meta.content);
+      if (meta) {
+        initializeSentry(meta.content);
+      }
     </script>
   </head>
   <body class="portfolio-theme">

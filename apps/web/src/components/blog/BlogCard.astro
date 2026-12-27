@@ -39,25 +39,19 @@ const readingTime = copy.readTime.replace(
     />
     <div class="flex flex-1 flex-col gap-4 pt-5">
       <ArticleMeta date={post.date} locale={locale} readingTime={readingTime} />
-      <Heading
-        class="text-balance font-medium text-xl leading-snug tracking-tight"
-      >
+      <Heading class="text-balance font-medium text-xl leading-snug tracking-tight">
         {post.title ?? copy.untitled}
       </Heading>
-      {
-        post.description ? (
-          <p class="line-clamp-3 text-muted-foreground text-sm leading-7">
-            {post.description}
-          </p>
-        ) : null
-      }
-      {
-        post.tags?.length ? (
-          <div class="mt-auto pt-1">
-            <ContentTags limit={3} values={post.tags} />
-          </div>
-        ) : null
-      }
+      {post.description ? (
+        <p class="line-clamp-3 text-muted-foreground text-sm leading-7">
+          {post.description}
+        </p>
+      ) : null}
+      {post.tags?.length ? (
+        <div class="mt-auto pt-1">
+          <ContentTags limit={3} values={post.tags} />
+        </div>
+      ) : null}
     </div>
   </article>
 </a>

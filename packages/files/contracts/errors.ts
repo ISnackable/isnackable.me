@@ -1,4 +1,4 @@
-import type { FilesErrorCode } from "./types";
+import type { FilesErrorCode } from "./responses";
 
 export class FilesError extends Error {
   readonly code: FilesErrorCode;

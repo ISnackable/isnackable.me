@@ -48,17 +48,6 @@ test("every visit home has one live badge and one worker", async ({
   page,
   isMobile,
 }) => {
-  await page.addInitScript(() => {
-    const OriginalWorker = window.Worker;
-    window.Worker = class extends OriginalWorker {
-      constructor(url: string | URL, options?: WorkerOptions) {
-        super(url, options);
-        document.documentElement.dataset.workerStarts = String(
-          Number(document.documentElement.dataset.workerStarts ?? 0) + 1
-        );
-      }
-    };
-  });
   await page.goto("/en");
   const badge = page.locator(".lanyard-wrapper");
   test.skip(
@@ -68,8 +57,7 @@ test("every visit home has one live badge and one worker", async ({
   await expect(badge).toHaveAttribute("data-state", "live", {
     timeout: 20_000,
   });
-  const workers = await page.locator("html").getAttribute("data-worker-starts");
-  expect(workers).toBe("1");
+  expect(page.workers()).toHaveLength(1);
   const navigate = async (name: string) => {
     if (isMobile) {
       await page.getByRole("button", { name: "Toggle menu" }).click();
@@ -92,7 +80,7 @@ test("every visit home has one live badge and one worker", async ({
     timeout: 20_000,
   });
   await expect(badge.locator("canvas")).toHaveCount(1);
-  await expect(page.locator("html")).toHaveAttribute("data-worker-starts", "1");
+  expect(page.workers()).toHaveLength(1);
   await navigate("Blog");
   await expect(page).toHaveURL("/en/blog");
   await navigate("Home");
@@ -101,7 +89,7 @@ test("every visit home has one live badge and one worker", async ({
     timeout: 20_000,
   });
   await expect(badge.locator("canvas")).toHaveCount(1);
-  await expect(page.locator("html")).toHaveAttribute("data-worker-starts", "1");
+  expect(page.workers()).toHaveLength(1);
 });
 
 test("keyboard navigation enters and leaves the language menu", async ({

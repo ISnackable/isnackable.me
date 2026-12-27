@@ -97,9 +97,6 @@ export async function readInputs() {
   return snapshot;
 }
 
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   await prepareInputs();
 }

@@ -27,6 +27,11 @@ function moduleText(node: VisualModule) {
   }
 }
 
+/** Inline objects without span text do not contribute to headings or reading time. */
+export function blockText(block: RichTextNode) {
+  return block.children?.map((span) => span.text ?? "").join("") ?? "";
+}
+
 function plainText(block: RichTextNode): string {
   if (block.attributes?.hidden) {
     return "";
@@ -37,14 +42,7 @@ function plainText(block: RichTextNode): string {
   if (block._type === "image" && block.asset) {
     return block.caption ?? "";
   }
-  if (block._type === "block") {
-    return Array.isArray(block.children)
-      ? block.children
-          .map((span) => (typeof span?.text === "string" ? span.text : ""))
-          .join("")
-      : "";
-  }
-  return "";
+  return block._type === "block" ? blockText(block) : "";
 }
 
 /** Reader-visible text, including module content and excluding presentation fields. */

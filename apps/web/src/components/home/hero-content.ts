@@ -79,7 +79,7 @@ function getTracks(hero: HeroSectionContent): Track[] {
     const src = httpsUrl(track.url);
     const title = stegaClean(contentText(track.title));
     const artist = stegaClean(contentText(track.artist));
-    if (!(src && title && artist && track.cover?.asset)) {
+    if (!src || !title || !artist || !track.cover?.asset) {
       return [];
     }
     const asset = track.cover.asset;

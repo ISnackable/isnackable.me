@@ -11,8 +11,8 @@ interface TaggedDocument {
   _id: string;
   _rev: string;
   _type: string;
-  tags?: unknown;
-  technologies?: unknown;
+  tags?: string[];
+  technologies?: string[];
 }
 
 export const handler = documentEventHandler<TagEvent>(
@@ -28,7 +28,7 @@ export const handler = documentEventHandler<TagEvent>(
       perspective: "raw",
     });
     const document = await client.getDocument<TaggedDocument>(data._id);
-    if (!(document && ["post", "project"].includes(document._type))) {
+    if (!document || !["post", "project"].includes(document._type)) {
       return;
     }
     // Ignore repeated deliveries and content superseded by a newer edit.
@@ -38,7 +38,8 @@ export const handler = documentEventHandler<TagEvent>(
 
     const isProject = document._type === "project";
     const field = isProject ? "technologies" : "tags";
-    const existing = uniqueLabels(document[field]);
+    const previousTags = document[field] ?? [];
+    const existing = uniqueLabels(previousTags);
     const result = await client.agent.action.generate({
       noWrite: true,
       instructionParams: {
@@ -65,11 +66,9 @@ export const handler = documentEventHandler<TagEvent>(
       forcePublishedWrite: true,
     });
     const tags = mergeLabels(existing, result[field], field);
-    const previousTags = document[field];
     if (
       !tags.length ||
-      (Array.isArray(previousTags) &&
-        tags.length === previousTags.length &&
+      (tags.length === previousTags.length &&
         tags.every((tag, index) => tag === previousTags[index]))
     ) {
       return;

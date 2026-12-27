@@ -27,7 +27,7 @@ export function tokenCredentials(
   previousRefreshToken?: string
 ) {
   const refreshToken = result.refresh_token ?? previousRefreshToken;
-  if (!(refreshToken && result.expires_in)) {
+  if (!refreshToken || !result.expires_in) {
     throw new Error("Incomplete OneDrive authorization");
   }
   return {

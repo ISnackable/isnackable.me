@@ -16,7 +16,7 @@ import {
   SRGBColorSpace,
   type WebGLRenderer,
 } from "three";
-import type { BadgeCanvas, BadgeContext } from "./content";
+import type { BadgeCanvas } from "./content";
 export const createCanvas = (): BadgeCanvas =>
   typeof document === "undefined"
     ? new OffscreenCanvas(1, 1)
@@ -85,7 +85,7 @@ export const buildGrainTexture = () => {
   const canvas = createCanvas();
   canvas.width = size;
   canvas.height = size;
-  const ctx = canvas.getContext("2d") as BadgeContext | null;
+  const ctx = canvas.getContext("2d");
   if (!ctx) {
     return new CanvasTexture(canvas);
   }
@@ -121,12 +121,15 @@ export const buildGrainTexture = () => {
   return texture;
 };
 
+const threadProfile = (offset: number) =>
+  Math.sqrt(Math.max(0, 1 - 4 * offset * offset));
+
 export const buildWeaveTexture = () => {
   const size = 128;
   const threads = 8;
   const random = seeded(19);
   const fiber = Float32Array.from({ length: size * size }, () => random());
-  const profile = (f: number) => Math.sqrt(Math.max(0, 1 - 4 * f * f));
+
   const height = (x: number, y: number) => {
     const px = ((x % size) + size) % size;
     const py = ((y % size) + size) % size;
@@ -138,9 +141,11 @@ export const buildWeaveTexture = () => {
     const fv = v - cv - 0.5;
     const lift = (cu + cv) % 2 === 0;
     const warp =
-      profile(fu) * (0.55 + 0.45 * Math.cos(fv * Math.PI * (lift ? 1 : 0.6)));
+      threadProfile(fu) *
+      (0.55 + 0.45 * Math.cos(fv * Math.PI * (lift ? 1 : 0.6)));
     const weft =
-      profile(fv) * (0.55 + 0.45 * Math.cos(fu * Math.PI * (lift ? 0.6 : 1)));
+      threadProfile(fv) *
+      (0.55 + 0.45 * Math.cos(fu * Math.PI * (lift ? 0.6 : 1)));
     return (
       (lift ? Math.max(warp, weft * 0.7) : Math.max(weft, warp * 0.7)) +
       fiber[py * size + px] * 0.08
@@ -174,7 +179,7 @@ export const paintStrap = (canvas: BadgeCanvas) => {
   const along = across * 2;
   canvas.width = across;
   canvas.height = along;
-  const ctx = canvas.getContext("2d") as BadgeContext | null;
+  const ctx = canvas.getContext("2d");
   if (!ctx) {
     return along / across;
   }

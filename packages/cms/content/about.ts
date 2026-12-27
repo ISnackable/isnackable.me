@@ -27,21 +27,18 @@ export function resolveAbout(
   for (const item of section?.interests ?? []) {
     // The illustration style is independent of the topic’s identity.
     const style = item.area;
-    if (
-      !(
-        (style === "software" || style === "systems" || style === "security") &&
-        item._key
-      ) ||
-      seen.has(item._key) ||
-      !contentText(item.title)
-    ) {
+    if (style !== "software" && style !== "systems" && style !== "security") {
+      continue;
+    }
+    const title = contentText(item.title);
+    if (!item._key || seen.has(item._key) || !title) {
       continue;
     }
     seen.add(item._key);
     interests.push({
       _key: item._key,
       style,
-      title: contentText(item.title),
+      title,
       description: contentText(item.description),
       image: item.image?.asset ? item.image : null,
     });

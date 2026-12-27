@@ -16,7 +16,9 @@ import { Font } from "astro:assets";
       let theme;
       try {
         theme = localStorage.getItem("theme");
-      } catch {}
+      } catch {
+        // Fall back to the system theme when storage is unavailable.
+      }
       const dark = theme === "dark" || (theme !== "light" && system.matches);
       const root = document.documentElement;
       root.classList.toggle("dark", dark);

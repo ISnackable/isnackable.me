@@ -18,7 +18,9 @@ const sanityPdf =
 export function resumeDownload(file: ResumeData["pdf"], locale: Locale) {
   const pdf = stegaClean(file);
   if (
-    !(pdf?.mimeType === "application/pdf" && pdf.url && sanityPdf.test(pdf.url))
+    pdf?.mimeType !== "application/pdf" ||
+    !pdf.url ||
+    !sanityPdf.test(pdf.url)
   ) {
     return null;
   }
