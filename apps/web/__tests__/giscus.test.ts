@@ -1,10 +1,13 @@
 import { POST_QUERY } from "@repo/cms/queries/blog";
-import { getGiscusConfig, giscusLanguage } from "@repo/comments/config";
 import zh from "@repo/internationalization/messages/zh.json";
 import { evaluate, parse } from "groq-js";
 import { expect, test } from "vitest";
 import Comments from "@/components/Comments.astro";
-import { articleDiscussionTerm } from "@/lib/comments";
+import {
+  articleDiscussionTerm,
+  getGiscusConfig,
+  giscusLanguage,
+} from "@/lib/giscus";
 import { render } from "./render";
 
 test("comments require a complete repository/category configuration", () => {

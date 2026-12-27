@@ -1,9 +1,9 @@
 // biome-ignore lint/style/noNamespace: Astro types request locals through the global App namespace.
 declare namespace App {
   interface Locals {
-    dictionary: import("@repo/internationalization").PortfolioDictionary;
+    dictionary: import("@repo/internationalization/dictionaries").PortfolioDictionary;
     locale: import("@repo/internationalization/locales").Locale;
-    preview?: import("@repo/cms/preview-session").PreviewPerspective;
+    preview?: import("@repo/cms/server/preview-session").PreviewPerspective;
   }
 }
 declare module "cloudflare:workers" {

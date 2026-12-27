@@ -1,8 +1,8 @@
 import { isContentSlug } from "@repo/config/routes";
 import { defaultLocale, type Locale } from "@repo/internationalization/locales";
-import { sanityFetch } from "../live";
 import { LEGAL_LINKS_QUERY } from "../queries/navigation";
 import type { LEGAL_LINKS_QUERY_RESULT } from "../sanity.types";
+import { sanityFetch } from "../server/fetch";
 
 export function selectLegalLinks(
   links: LEGAL_LINKS_QUERY_RESULT,

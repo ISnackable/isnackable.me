@@ -105,26 +105,14 @@ function directoryItems(items: readonly FileEntry[]): FileSystemItem[] {
   });
 }
 
-export function FilesDirectory({
-  entries,
-  folder,
-  hasMore,
-  loadError,
-  locale,
-  messages,
-  onLoadMore,
-  pending,
-}: DirectoryProps) {
-  const limits = messages.archiveLimits
-    .replace("{limit}", new Intl.NumberFormat(locale).format(archiveEntryLimit))
-    .replace("{size}", formatFileSize(archiveByteLimit, locale));
-  const archive = useArchive(messages, limits);
-  const [view, setView] = useDirectoryView();
+function useDirectorySelection(
+  items: readonly FileSystemItem[],
+  messages: FilesMessages
+) {
   const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(
     () => new Set()
   );
   const selectAll = useRef<HTMLElement>(null);
-  const items = useMemo(() => directoryItems(entries), [entries]);
   const selectedItems = items.filter((item) => selectedKeys.has(item.key));
   const selectedCount = selectedItems.length;
   const allSelected = selectedCount === items.length;
@@ -145,6 +133,60 @@ export function FilesDirectory({
     setSelectedKeys(new Set());
     selectAll.current?.focus();
   }
+
+  const selection =
+    items.length > 0
+      ? {
+          all: (
+            <Checkbox
+              aria-label={messages.selectAll}
+              checked={allSelected}
+              indeterminate={!allSelected && selectedCount > 0}
+              onCheckedChange={(checked) =>
+                setSelectedKeys(
+                  new Set(checked ? items.map((item) => item.key) : [])
+                )
+              }
+              ref={selectAll}
+              title={messages.selectAll}
+            />
+          ),
+          item: (item: FileSystemItem) => (
+            <Checkbox
+              aria-label={messages.selectItem.replace(
+                "{name}",
+                () => item.name
+              )}
+              checked={selectedKeys.has(item.key)}
+              onCheckedChange={(checked) => selectItem(item.key, checked)}
+            />
+          ),
+          selectedKeys,
+        }
+      : undefined;
+  return { clearSelection, selectedItems, selection };
+}
+
+export function FilesDirectory({
+  entries,
+  folder,
+  hasMore,
+  loadError,
+  locale,
+  messages,
+  onLoadMore,
+  pending,
+}: DirectoryProps) {
+  const limits = messages.archiveLimits
+    .replace("{limit}", new Intl.NumberFormat(locale).format(archiveEntryLimit))
+    .replace("{size}", formatFileSize(archiveByteLimit, locale));
+  const archive = useArchive(messages, limits);
+  const [view, setView] = useDirectoryView();
+  const items = useMemo(() => directoryItems(entries), [entries]);
+  const { clearSelection, selectedItems, selection } = useDirectorySelection(
+    items,
+    messages
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -200,41 +242,11 @@ export function FilesDirectory({
             {children}
           </BrowseLink>
         )}
-        selection={
-          items.length > 0
-            ? {
-                all: (
-                  <Checkbox
-                    aria-label={messages.selectAll}
-                    checked={allSelected}
-                    indeterminate={!allSelected && selectedCount > 0}
-                    onCheckedChange={(checked) =>
-                      setSelectedKeys(
-                        new Set(checked ? items.map((item) => item.key) : [])
-                      )
-                    }
-                    ref={selectAll}
-                    title={messages.selectAll}
-                  />
-                ),
-                item: (item) => (
-                  <Checkbox
-                    aria-label={messages.selectItem.replace(
-                      "{name}",
-                      () => item.name
-                    )}
-                    checked={selectedKeys.has(item.key)}
-                    onCheckedChange={(checked) => selectItem(item.key, checked)}
-                  />
-                ),
-                selectedKeys,
-              }
-            : undefined
-        }
+        selection={selection}
         view={view}
       />
       {items.length === 0 && !hasMore && <FilesStatus title={messages.empty} />}
-      {selectedCount > archiveSelectionLimit && (
+      {selectedItems.length > archiveSelectionLimit && (
         <p className="text-destructive text-sm" role="alert">
           {messages.selectionLimit.replace(
             "{limit}",

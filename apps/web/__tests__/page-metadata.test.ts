@@ -1,18 +1,18 @@
-import { client } from "@repo/cms/client";
 import {
   getEntryCard,
   getPageCard,
   getResumeCard,
 } from "@repo/cms/data/social";
+import { sanityClient } from "@repo/cms/server/client";
 import { beforeEach, expect, test } from "vitest";
-import { createWebMetadata } from "@/lib/metadata";
 import { siteUrl } from "@/lib/site-url";
+import { createWebMetadata } from "@/server/seo/page-metadata";
 import { evaluateSanityQuery } from "./fixtures/sanity-query";
 
 // Run real metadata reads and GROQ against a local dataset.
 let dataset: Record<string, unknown>[];
 const reads: URLSearchParams[] = [];
-client.config({
+sanityClient.config({
   resolveFetch: () => (input, init) => {
     const request = new Request(input, init);
     reads.push(new URL(request.url).searchParams);

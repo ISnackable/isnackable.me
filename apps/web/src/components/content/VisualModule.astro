@@ -19,8 +19,7 @@ const hidden = Boolean(node.attributes?.hidden);
 const text =
   "flex flex-col gap-3 [&_ol]:ml-5 [&_ol]:list-decimal [&_ul]:ml-5 [&_ul]:list-disc";
 const tone = node._type === "calloutModule" ? (node.tone ?? "note") : "note";
-const Icon =
-  tone === "warning" ? TriangleAlert : tone === "tip" ? Lightbulb : Info;
+const Icon = { warning: TriangleAlert, tip: Lightbulb, note: Info }[tone];
 const source =
   node._type === "quoteModule" ? stegaClean(node.sourceUrl ?? "") : "";
 const linked = /^https?:\/\//i.test(source);

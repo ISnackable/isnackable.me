@@ -6,8 +6,8 @@ import en from "@repo/internationalization/messages/en.json";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
+import { HeroFolder } from "../src/components/home/folder/hero-folder";
 import { getHeroContent } from "../src/components/home/hero-content";
-import { HeroFolder } from "../src/components/home/hero-folder";
 
 function heroContent(
   displayName: string | null,
@@ -162,30 +162,49 @@ const articleEntry = {
 };
 
 test.each([
-  { name: "collage only", collage: true, folder: false },
-  { name: "folder only", collage: false, folder: true },
-  { name: "both widgets", collage: true, folder: true },
-])("$name uses independent content", ({ collage, folder }) => {
+  {
+    name: "collage only",
+    collage: true,
+    folder: false,
+    expectedPhoto: "https://example.com/collage.png",
+  },
+  {
+    name: "folder only",
+    collage: false,
+    folder: true,
+    expectedPhoto: undefined,
+  },
+  {
+    name: "both widgets",
+    collage: true,
+    folder: true,
+    expectedPhoto: "https://example.com/collage.png",
+  },
+])("$name uses independent content", ({ collage, folder, expectedPhoto }) => {
   const content = heroContent("Main heading", null, {
     gallery: collage ? [photoFixture("collage")] : [],
     folderItems: folder ? [projectEntry, articleEntry] : [],
   });
   expect(Boolean(content.folderItems.length)).toBe(folder);
   expect(Boolean(content.collagePhotos.length)).toBe(collage);
-  if (folder) {
-    const html = renderFolder(content);
-    expect(html).toContain('href="/en/projects/selected-project"');
-    expect(html).toContain('href="/en/blog/selected-article"');
-    expect(html).toContain(projectEntry.document.summary);
-    expect(html).toContain(articleEntry.document.summary);
-    expect(html).toContain(en.web.home.folder.project);
-    expect(html).toContain(en.web.home.folder.article);
-  }
-  if (collage) {
-    expect(content.collagePhotos[0]?.asset?.url).toBe(
-      "https://example.com/collage.png"
-    );
-  }
+  expect(content.collagePhotos[0]?.asset?.url).toBe(expectedPhoto);
+});
+
+test.each([
+  { name: "without a collage", gallery: [] },
+  { name: "with a collage", gallery: [photoFixture("collage")] },
+])("renders both kinds of folder links $name", ({ gallery }) => {
+  const content = heroContent("Main heading", null, {
+    gallery,
+    folderItems: [projectEntry, articleEntry],
+  });
+  const html = renderFolder(content);
+  expect(html).toContain('href="/en/projects/selected-project"');
+  expect(html).toContain('href="/en/blog/selected-article"');
+  expect(html).toContain(projectEntry.document.summary);
+  expect(html).toContain(articleEntry.document.summary);
+  expect(html).toContain(en.web.home.folder.project);
+  expect(html).toContain(en.web.home.folder.article);
 });
 
 test("the folder uses an authored label and links within the current locale", () => {

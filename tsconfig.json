@@ -12,6 +12,6 @@
     "apps/web/.astro/types.d.ts",
     "playwright.config.ts",
     "tests/**/*.ts",
-    "apps/web/scripts/lanyard-capture.ts"
+    "apps/web/scripts/lanyard/capture.ts"
   ]
 }

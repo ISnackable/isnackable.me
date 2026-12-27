@@ -1,5 +1,5 @@
 import { siteUrl } from "@/lib/site-url";
-import { renderSocialCard } from "@/lib/social-image";
+import { renderSocialCard } from "@/server/seo/social-image";
 
 export function GET() {
   return renderSocialCard(

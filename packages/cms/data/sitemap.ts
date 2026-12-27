@@ -6,10 +6,14 @@ import {
 } from "@repo/config/routes";
 import { isLocale, locales } from "@repo/internationalization/locales";
 import { pageRoutes } from "../content/pages";
-import { sanityFetch } from "../live";
 import { SITEMAP_QUERY } from "../queries/sitemap";
 import type { SITEMAP_QUERY_RESULT } from "../sanity.types";
-import type { SitemapEntry } from "../types";
+import { sanityFetch } from "../server/fetch";
+
+interface SitemapEntry {
+  _updatedAt?: string | null;
+  href: string;
+}
 
 function sectionPaths(data: SITEMAP_QUERY_RESULT) {
   const entries: SitemapEntry[] = [];

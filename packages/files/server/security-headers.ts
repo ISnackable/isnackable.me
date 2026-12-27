@@ -1,4 +1,4 @@
-import { nosecone, noseconeOptions } from "@repo/security/proxy";
+import { nosecone, noseconeOptions } from "@repo/security/headers";
 import { markdownImageOrigins } from "../contracts/preview";
 
 const development = process.env.NODE_ENV === "development";

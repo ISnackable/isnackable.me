@@ -1,7 +1,7 @@
 import type { Locale } from "@repo/internationalization/locales";
 import type { PageRoute } from "../content/pages";
-import { sanityFetch } from "../live";
 import { PAGE_QUERY } from "../queries/pages";
+import { sanityFetch } from "../server/fetch";
 
 export function getPage(
   route: PageRoute,

@@ -9,7 +9,7 @@ import type { ComponentProps } from "astro/types";
 import { evaluate, parse } from "groq-js";
 import { JSDOM } from "jsdom";
 import { expect, test } from "vitest";
-import ArticleBody from "../src/components/ArticleBody.astro";
+import ArticleBody from "../src/components/content/ArticleBody.astro";
 import SanityImage from "../src/components/SanityImage.astro";
 import { render } from "./render";
 

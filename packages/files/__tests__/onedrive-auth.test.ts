@@ -5,12 +5,12 @@ import {
   type OneDriveConnection,
   openPublishedDrive,
   saveDriveConnection,
-} from "../server/connection";
+} from "../server/drive/connection";
 import {
   fetchGraphContent,
   getGraphItem,
   getOwnerDrive,
-} from "../server/graph";
+} from "../server/drive/graph";
 import {
   accessToken,
   clientId,
@@ -116,7 +116,7 @@ test("the folder path isolates the encrypted connection", async () => {
   await saveDriveConnection(record());
   vi.stubEnv("FILES_BASE_DIRECTORY", "Another folder");
   vi.resetModules();
-  const shifted = await import("../server/connection");
+  const shifted = await import("../server/drive/connection");
   await expect(shifted.openPublishedDrive()).rejects.toThrow("unconfigured");
   expect(network).not.toHaveBeenCalled();
 });
@@ -127,7 +127,7 @@ test("a work account uses its tenant and a separate saved connection", async () 
   vi.stubEnv("FILES_TENANT_ID", tenantId);
   vi.resetModules();
   try {
-    const work = await import("../server/connection");
+    const work = await import("../server/drive/connection");
     await expect(work.openPublishedDrive()).rejects.toThrow("unconfigured");
     await work.saveDriveConnection({
       ...record(filesTokenCache("work-token")),

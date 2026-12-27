@@ -1,6 +1,6 @@
 import type { Locale } from "@repo/internationalization/locales";
-import { sanityFetch } from "../live";
 import { LEGAL_PAGE_QUERY } from "../queries/legal";
+import { sanityFetch } from "../server/fetch";
 
 export function getLegalPage(
   slug: string,

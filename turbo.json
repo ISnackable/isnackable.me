@@ -60,18 +60,23 @@
           "allow": ["@repo/typescript-config"]
         }
       },
-      "shared": {
+      "cms": {
         "dependencies": {
-          "allow": ["foundation", "@repo/typescript-config"]
+          "allow": [
+            "@repo/config",
+            "@repo/internationalization",
+            "@repo/typescript-config"
+          ]
         }
       },
       "files": {
         "dependencies": {
-          "allow": [
-            "foundation",
-            "@repo/typescript-config",
-            "@repo/design-system"
-          ]
+          "allow": ["foundation", "@repo/typescript-config"]
+        }
+      },
+      "app": {
+        "dependents": {
+          "deny": ["foundation", "cms", "files"]
         }
       }
     }

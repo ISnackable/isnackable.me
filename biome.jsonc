@@ -64,7 +64,8 @@
                   {
                     "group": [
                       "**/server/**",
-                      "@repo/storage/**",
+                      "@upstash/redis",
+                      "@upstash/redis/**",
                       "@repo/files/scripts/**"
                     ],
                     "message": "Files UI and contracts must remain browser-safe. Access server data through the Files API."

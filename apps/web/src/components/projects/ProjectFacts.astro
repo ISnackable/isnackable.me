@@ -2,11 +2,11 @@
 import type { PROJECT_QUERY_RESULT } from "@repo/cms/sanity.types";
 import { cn } from "@repo/design-system/lib/utils";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
-import type { PortfolioDictionary } from "@repo/internationalization";
+import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
 import { stegaClean } from "@sanity/client/stega";
 import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
 import Code2Icon from "@lucide/astro/icons/code-xml";
-import ContentTags from "../ContentTags.astro";
+import ContentTags from "../content/ContentTags.astro";
 
 interface Props {
   project: NonNullable<PROJECT_QUERY_RESULT>;

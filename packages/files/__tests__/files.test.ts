@@ -15,12 +15,15 @@ import {
 } from "../contracts/paths";
 import { previewType, shortcutUrl } from "../contracts/preview";
 import type { BrowsePage } from "../contracts/types";
-import { resolveEntry } from "../server/access";
 import { serveBrowseRequest } from "../server/browse";
-import { openPublishedDrive, saveDriveConnection } from "../server/connection";
 import { serveFileRequest } from "../server/content";
 import { readCursor, sealCursor } from "../server/cursor";
-import type { GraphItem } from "../server/graph";
+import {
+  openPublishedDrive,
+  saveDriveConnection,
+} from "../server/drive/connection";
+import { resolveEntry } from "../server/drive/entries";
+import type { GraphItem } from "../server/drive/graph";
 import { type ArchiveItem, createArchive } from "../ui/archive";
 import { filesNetwork } from "./fixtures/files-network";
 import { filesTokenCache } from "./fixtures/files-token-cache.mjs";

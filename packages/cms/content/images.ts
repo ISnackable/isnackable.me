@@ -4,13 +4,13 @@ import {
   type InferImageValue,
   type SanityImageSource,
 } from "@sanity/image-url";
-import { keys } from "../keys";
+import { getSanityConfig } from "../config";
 import type { PAGE_QUERY_RESULT, POST_QUERY_RESULT } from "../sanity.types";
 
 export type ProjectedImage = InferImageValue<POST_QUERY_RESULT>;
 type SocialImage = NonNullable<PAGE_QUERY_RESULT>["seo"]["image"];
 
-const { PUBLIC_SANITY_PROJECT_ID, PUBLIC_SANITY_DATASET } = keys();
+const { PUBLIC_SANITY_PROJECT_ID, PUBLIC_SANITY_DATASET } = getSanityConfig();
 const builder = createImageUrlBuilder({
   projectId: PUBLIC_SANITY_PROJECT_ID,
   dataset: PUBLIC_SANITY_DATASET,

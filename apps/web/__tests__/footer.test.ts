@@ -7,7 +7,7 @@ import ja from "@repo/internationalization/messages/ja.json";
 import { evaluate, parse } from "groq-js";
 import { JSDOM } from "jsdom";
 import { expect, test } from "vitest";
-import Footer from "../src/components/Footer.astro";
+import Footer from "../src/components/layout/Footer.astro";
 import { render } from "./render";
 
 const { DOMParser } = new JSDOM().window;

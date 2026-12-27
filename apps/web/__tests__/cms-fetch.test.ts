@@ -1,8 +1,8 @@
-import { client } from "@repo/cms/client";
-import { getSyncTags, sanityFetch, withSanity } from "@repo/cms/live";
 import { POST_QUERY } from "@repo/cms/queries/blog";
 import { SETTINGS_QUERY } from "@repo/cms/queries/settings";
 import { PAGE_CARD_QUERY } from "@repo/cms/queries/social";
+import { sanityClient } from "@repo/cms/server/client";
+import { getSyncTags, sanityFetch, withSanity } from "@repo/cms/server/fetch";
 import { stegaClean } from "@sanity/client/stega";
 import { beforeEach, expect, test } from "vitest";
 
@@ -14,7 +14,7 @@ let failNext: boolean;
 let syncTags: unknown;
 
 // Exercise the SDK's CDN selection, stega, and serialization against a local transport.
-client.config({
+sanityClient.config({
   stega: { studioUrl: "/studio" },
   resolveFetch: () => async (input, init) => {
     const request = new Request(input, init);
@@ -159,7 +159,7 @@ test.for([
   "drafts",
   "published",
   ["release-a", "drafts"],
-] satisfies import("@repo/cms/preview-session").PreviewPerspective[])(
+] satisfies import("@repo/cms/server/preview-session").PreviewPerspective[])(
   "a %s preview keeps SEO published and isolates concurrent public reads",
   async (perspective) => {
     const check = async () => {

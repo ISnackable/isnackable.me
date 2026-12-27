@@ -16,6 +16,7 @@ pnpm --filter web start
 ```
 
 `pnpm check` covers formatting, linting, package boundaries and unused code.
+See the [codebase guide](architecture.md) for package ownership and lint rules.
 After changing Sanity schemas or GROQ projections, run
 `pnpm --filter @repo/cms typegen` and commit the updated types.
 
@@ -40,16 +41,16 @@ preview requests.
   helpers. Set the public project ID and dataset in `packages/cms/.env.local`
   before running TypeGen. Check its output for extraction errors.
 - Put reader functions in [data](../packages/cms/data) and call
-  [`sanityFetch`](../packages/cms/live.ts) with a generated query. It shares
+  [`sanityFetch`](../packages/cms/server/fetch.ts) with a generated query. It shares
   identical reads within a request and collects dependencies for both the
   cache and live updates. Finish these reads in page frontmatter.
 - Render images with [SanityImage](../apps/web/src/components/SanityImage.astro).
   Pass the projected image with crop, hotspot and asset metadata so Sanity
   can generate responsive sizes. Share cards use separate, fixed-size images.
   Fonts are self-hosted and link prefetching is opt-in.
-- Render Portable Text through [RichText](../apps/web/src/components/RichText.astro)
+- Render Portable Text through [RichText](../apps/web/src/components/content/RichText.astro)
   so articles and modules share heading anchors and link handling. When adding
-  a Studio code language, check the [server highlighter](../apps/web/src/lib/highlight.ts).
+  a Studio code language, check the [server highlighter](../apps/web/src/components/content/highlight.ts).
   Refractor registers grammars once per Worker isolate. Unrecognized languages
   render as escaped plain text.
 

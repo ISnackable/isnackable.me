@@ -7,8 +7,8 @@ import { PAGE_QUERY } from "@repo/cms/queries/pages";
 import { evaluate, parse } from "groq-js";
 import { JSDOM } from "jsdom";
 import { expect, test } from "vitest";
+import PortableText from "../src/components/content/RichText.astro";
 import VisualModuleView from "../src/components/content/VisualModule.astro";
-import PortableText from "../src/components/RichText.astro";
 import {
   codeFixture,
   moduleFixtures,

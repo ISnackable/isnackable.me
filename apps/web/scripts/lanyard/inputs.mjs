@@ -35,7 +35,7 @@ export async function prepareInputs() {
     await build({
       config: false,
       entry: {
-        inputs: path.join(appRoot, "scripts/lanyard-preview-inputs.ts"),
+        inputs: path.join(appRoot, "scripts/lanyard/preview-inputs.ts"),
       },
       platform: "node",
       format: ["cjs"],

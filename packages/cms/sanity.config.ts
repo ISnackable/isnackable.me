@@ -9,7 +9,7 @@ import { structureTool } from "sanity/structure";
 import { unsplashImageAsset } from "sanity-plugin-asset-source-unsplash";
 import { media } from "sanity-plugin-media";
 import { apiVersion } from "./api-version";
-import { keys } from "./keys";
+import { getSanityConfig } from "./config";
 import { schemaTypes } from "./schemas/index";
 import {
   SafeStudioField,
@@ -22,7 +22,7 @@ import { pageSingletons, structure } from "./studio/structure";
 
 // The Studio build exposes these two public values to the client.
 const { PUBLIC_SANITY_PROJECT_ID: projectId, PUBLIC_SANITY_DATASET: dataset } =
-  keys();
+  getSanityConfig();
 
 export default defineConfig({
   name: "default",

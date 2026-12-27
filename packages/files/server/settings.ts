@@ -6,7 +6,7 @@ import { readFilesEnv } from "./env";
 export const oneDriveId = z.string().regex(/^[A-Za-z0-9!_.-]{1,256}$/);
 export const contentHostname = z.string().regex(/^[a-z\d][a-z\d.-]*\.[a-z]+$/);
 const outerSlashes = /^\/|\/$/g;
-const oldFolderProtection = z.record(z.string(), z.unknown());
+const folderRestrictionsSchema = z.record(z.string(), z.unknown());
 
 export interface FilesSettings {
   readonly baseDirectory: readonly string[];
@@ -39,7 +39,7 @@ function loadSettings(): FilesSettings {
   try {
     // Require an explicit cutover before publishing a previously protected tree.
     if (
-      Object.keys(oldFolderProtection.parse(JSON.parse(protectedFolders)))
+      Object.keys(folderRestrictionsSchema.parse(JSON.parse(protectedFolders)))
         .length
     ) {
       throw new FilesError("unconfigured");

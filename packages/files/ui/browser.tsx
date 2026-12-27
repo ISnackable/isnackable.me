@@ -1,4 +1,4 @@
-import { DesignSystemProvider } from "@repo/design-system";
+import { DesignSystemProvider } from "@repo/design-system/provider";
 import type { FilesDictionary } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
 import { SWRConfig } from "swr";

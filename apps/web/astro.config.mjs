@@ -6,7 +6,6 @@ import react from "@astrojs/react";
 import { apiVersion } from "@repo/cms/api-version.ts";
 import { getBaseUrl } from "@repo/config/base-url.ts";
 import { defaultLocale } from "@repo/internationalization/locales.ts";
-import { getMeasurementId } from "@repo/observability/analytics.ts";
 import sanity, { sanityImageService } from "@sanity/astro";
 import tailwindcss from "@tailwindcss/vite";
 import {
@@ -16,6 +15,7 @@ import {
   svgoOptimizer,
 } from "astro/config";
 import { loadEnv } from "vite";
+import { getMeasurementId } from "./src/lib/telemetry/config.ts";
 
 const env = loadEnv(
   process.env.NODE_ENV ?? "development",

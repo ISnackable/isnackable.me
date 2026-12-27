@@ -1,30 +1,38 @@
 import type { TypedObject } from "@portabletext/types";
-import { isVisualModule } from "../../modules/types";
+import { isVisualModule, type VisualModule } from "../../modules/types";
 import type { RichTextNode } from "./types";
 
-function plainText(node: TypedObject): string {
-  if (isVisualModule(node)) {
-    if (node.attributes?.hidden) {
+function moduleText(node: VisualModule) {
+  switch (node._type) {
+    case "calloutModule":
+      return `${node.title ?? ""} ${toPlainText(node.body)}`;
+    case "quoteModule":
+      return [node.quote, node.attribution, node.sourceLabel]
+        .filter(Boolean)
+        .join(" ");
+    case "galleryModule": {
+      const captions = node.images
+        ?.map((image) => image.caption ?? "")
+        .join(" ");
+      return `${node.title ?? ""} ${captions ?? ""}`;
+    }
+    case "accordionModule": {
+      const items = node.items
+        ?.map((item) => `${item.title ?? ""} ${toPlainText(item.body)}`)
+        .join(" ");
+      return `${node.title ?? ""} ${items ?? ""}`;
+    }
+    default:
       return "";
-    }
-    switch (node._type) {
-      case "calloutModule":
-        return `${node.title ?? ""} ${toPlainText(node.body)}`;
-      case "quoteModule":
-        return [node.quote, node.attribution, node.sourceLabel]
-          .filter(Boolean)
-          .join(" ");
-      case "galleryModule":
-        return `${node.title ?? ""} ${node.images?.map((image) => image.caption ?? "").join(" ") ?? ""}`;
-      case "accordionModule":
-        return `${node.title ?? ""} ${node.items?.map((item) => `${item.title ?? ""} ${toPlainText(item.body)}`).join(" ") ?? ""}`;
-      default:
-        return "";
-    }
   }
-  const block = node as RichTextNode;
+}
+
+function plainText(block: RichTextNode): string {
   if (block.attributes?.hidden) {
     return "";
+  }
+  if (isVisualModule(block)) {
+    return moduleText(block);
   }
   if (block._type === "image" && block.asset) {
     return block.caption ?? "";

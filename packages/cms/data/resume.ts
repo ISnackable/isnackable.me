@@ -1,7 +1,7 @@
 import type { Locale } from "@repo/internationalization/locales";
-import { sanityFetch } from "../live";
 import { RESUME_LANGUAGES_QUERY, RESUME_QUERY } from "../queries/resume";
 import type { RESUME_QUERY_RESULT } from "../sanity.types";
+import { sanityFetch } from "../server/fetch";
 
 export type ResumeData = NonNullable<RESUME_QUERY_RESULT>;
 

@@ -1,6 +1,6 @@
 import pdfiumUrl from "@embedpdf/pdfium/pdfium.wasm?url";
-import { useTheme } from "@repo/design-system/client";
 import { Skeleton } from "@repo/design-system/components/ui/skeleton";
+import { useTheme } from "@repo/design-system/use-theme";
 import { Component, lazy, type ReactNode, Suspense, useState } from "react";
 import type { DocumentFormat } from "../contracts/preview";
 

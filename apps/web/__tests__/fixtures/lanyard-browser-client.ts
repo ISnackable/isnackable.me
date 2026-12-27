@@ -1,6 +1,6 @@
-import "../../src/components/home/lanyard";
-import styles from "../../src/components/home/lanyard.module.css";
-import type { LanyardPreview } from "../../src/components/home/lanyard-preview";
+import "../../src/components/home/lanyard/controller";
+import styles from "../../src/components/home/lanyard/lanyard.module.css";
+import type { LanyardPreview } from "../../src/components/home/lanyard/preview";
 import { fixtureDictionary, fixturePortrait } from "./lanyard-data";
 
 declare global {

@@ -1,6 +1,6 @@
-import { getGiscusConfig } from "@repo/comments/config.ts";
 import { loadEnv } from "vite";
 import { z } from "zod";
+import { getGiscusConfig } from "../src/lib/giscus.ts";
 
 const release = z.object({
   PUBLIC_WEB_URL: z

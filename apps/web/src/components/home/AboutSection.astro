@@ -7,12 +7,12 @@ import type { AboutSectionContent } from "@repo/cms/content/pages";
 import { contentText } from "@repo/cms/content/text";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
-import type { PortfolioDictionary } from "@repo/internationalization";
+import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
 import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
 import FileCode from "@lucide/astro/icons/file-code-corner";
-import Explorer from "./Explorer.astro";
+import Explorer from "./folder/Explorer.astro";
 import ArtifactPlaceholder from "./ArtifactPlaceholder.astro";
-import { interestPresentation } from "./explorer-content";
+import { interestPresentation } from "./folder/explorer-content";
 
 interface Props {
   section: AboutSectionContent;

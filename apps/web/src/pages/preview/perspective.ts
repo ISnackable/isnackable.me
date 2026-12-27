@@ -1,4 +1,4 @@
-import { previewPerspective } from "@repo/cms/preview-session";
+import { previewPerspective } from "@repo/cms/server/preview-session";
 import type { APIRoute } from "astro";
 import { readPreview, setPreview } from "@/server/preview";
 

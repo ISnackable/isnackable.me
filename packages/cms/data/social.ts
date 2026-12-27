@@ -1,6 +1,5 @@
 import type { Locale } from "@repo/internationalization/locales";
 import type { PageRoute } from "../content/pages";
-import { sanityFetch } from "../live";
 import {
   LEGAL_CARD_QUERY,
   PAGE_CARD_QUERY,
@@ -8,6 +7,7 @@ import {
   PROJECT_CARD_QUERY,
   RESUME_CARD_QUERY,
 } from "../queries/social";
+import { sanityFetch } from "../server/fetch";
 
 const entryQueries = {
   legal: LEGAL_CARD_QUERY,

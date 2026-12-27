@@ -5,9 +5,9 @@ import {
 } from "@repo/cms/content/site";
 import { SETTINGS_QUERY } from "@repo/cms/queries/settings";
 import type { SETTINGS_QUERY_RESULT } from "@repo/cms/sanity.types";
-import { createMetadata } from "@repo/seo/metadata";
 import { evaluate, parse } from "groq-js";
 import { expect, test } from "vitest";
+import { createMetadata } from "@/server/seo/metadata";
 
 const settings = (
   overrides: Partial<NonNullable<SETTINGS_QUERY_RESULT>> = {}

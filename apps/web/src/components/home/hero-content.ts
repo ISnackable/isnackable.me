@@ -2,12 +2,12 @@ import { portraitUrl, urlFor } from "@repo/cms/content/images";
 import type { HeroSectionContent } from "@repo/cms/content/pages";
 import { githubUsername, httpsUrl } from "@repo/cms/content/site";
 import { contentText } from "@repo/cms/content/text";
-import type { PortfolioDictionary } from "@repo/internationalization";
+import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
 import { stegaClean } from "@sanity/client/stega";
-import { getLanyardPreview } from "@/lib/lanyard-previews";
-import { LANYARD_HERO_FOV } from "./lanyard-preview";
-import { lanyardDictionary } from "./lanyard-profile";
-import type { Track } from "./music-player";
+import { getLanyardPreview } from "@/components/home/lanyard/previews";
+import { LANYARD_HERO_FOV } from "./lanyard/preview";
+import { lanyardDictionary } from "./lanyard/profile";
+import type { Track } from "./music/player";
 
 type HomeCopy = PortfolioDictionary["web"]["home"];
 

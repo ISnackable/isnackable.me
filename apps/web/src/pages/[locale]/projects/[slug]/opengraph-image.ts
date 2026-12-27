@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { getContentSlug } from "@/lib/routes";
-import { socialImage } from "@/lib/social-image";
+import { socialImage } from "@/server/seo/social-image";
 
 export const GET: APIRoute = ({ locals, request }) => {
   const slug = getContentSlug(request);

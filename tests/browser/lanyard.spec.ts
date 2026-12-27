@@ -1,24 +1,19 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { build, type Options } from "tsup";
 import { fixturePortrait } from "../../apps/web/__tests__/fixtures/lanyard-data";
 import type {
   LanyardPreview,
   LanyardPreviewManifest,
-} from "../../apps/web/src/components/home/lanyard-preview";
+} from "../../apps/web/src/components/home/lanyard/preview";
+import { bundleLanyard } from "../fixtures/lanyard-bundle";
 
 let clientBundle: string;
 let workerBundle: string;
 let clientStyles: string;
 let fixturePreview: LanyardPreview;
 const previewDirectory = path.resolve("apps/web/.cache/lanyard-smoke");
-let fixtureDirectory: string;
 const PORTRAIT_IMAGE = fixturePortrait.split(",")[1];
-const browserDependencies = /.*/;
-const LANYARD_FILE = /\/lanyard\.ts$/;
-const RENDERER_FILE = /\/lanyard-renderer\.ts$/;
 const ORIGINAL_TEXT = /Alex.*Access Profile/;
 const UPDATED_TEXT = /Updated identity.*Updated back/;
 
@@ -28,119 +23,7 @@ test.beforeAll(async () => {
     await readFile(path.join(previewDirectory, "previews.json"), "utf8")
   );
   fixturePreview = manifest.previews.smoke;
-  fixtureDirectory = await mkdtemp(path.join(tmpdir(), "lanyard-browser-"));
-  const options: Options = {
-    config: false,
-    outDir: fixtureDirectory,
-    outExtension: () => ({ js: ".js" }),
-    format: ["iife"],
-    platform: "browser",
-    target: "es2022",
-    tsconfig: "apps/web/tsconfig.json",
-    noExternal: [browserDependencies],
-    esbuildOptions(esbuild) {
-      esbuild.jsx = "automatic";
-      esbuild.define = {
-        "process.env": "{}",
-        "process.env.NODE_ENV": '"production"',
-      };
-    },
-    esbuildPlugins: [
-      {
-        name: "renderer-diagnostics",
-        setup(bundler) {
-          bundler.onLoad({ filter: RENDERER_FILE }, async ({ path: file }) => ({
-            contents: (await readFile(file, "utf8"))
-              .replace(
-                "await renderer.compileAsync(scene, camera);",
-                "await new Promise(resolve => setTimeout(resolve, globalThis.__fixtureStartupDelay || 0));await renderer.compileAsync(scene, camera);"
-              )
-              .replace(
-                "const response = await fetch(url, { signal });",
-                'if (url.endsWith("/stalled.png")) await new Promise(() => {});const response = await fetch(url, { signal });'
-              )
-              .replace(
-                'emit({ type: "ready", revision });',
-                `emit({type:"fixture-metrics", data:{
-              bodyY: sim.body.position.y,
-              calls: renderer.info.render.calls,
-              triangles: renderer.info.render.triangles,
-              geometries: renderer.info.memory.geometries,
-              textures: renderer.info.memory.textures,
-              faceWidth: frontCanvas.width,
-              faceHeight: frontCanvas.height,
-              pixelRatio: renderer.getPixelRatio(),
-              antialias: renderer.getContext().getContextAttributes()?.antialias,
-              graphicsRenderer: renderer.getContext().getParameter(renderer.getContext().getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL || renderer.getContext().RENDERER),
-            }});emit({type:"ready",revision});`
-              )
-              .replace(
-                "released = true;",
-                'emit({type:"fixture-release",y:sim.body.position.y});released = true;'
-              )
-              .replace(
-                "const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000));",
-                "const dt=globalThis.__fixtureFrameJitter?[16.3,17.2,15.5,18,16.8][globalThis.__fixtureJitterIndex++%5]/1000:Math.min(1/30,Math.max(0,(now-last)/1000));"
-              )
-              .replace(
-                "const resting = sim.calm > 1.2 && current.breeze === 0;",
-                'const resting = sim.calm > 1.2 && current.breeze === 0;if(resting){emit({type:"fixture-sleep"});}if(time > 1.5 && !globalThis.__fixturePoseCaptured){globalThis.__fixturePoseCaptured=true;emit({type:"fixture-pose",y:sim.body.position.y});}'
-              ),
-            loader: "ts",
-          }));
-        },
-      },
-    ],
-    minify: true,
-    silent: true,
-  };
-  await build({
-    ...options,
-    entry: {
-      worker: path.resolve("apps/web/src/components/home/lanyard.worker.ts"),
-    },
-  });
-  await build({
-    ...options,
-    loader: { ".css": "local-css" },
-    entry: {
-      lanyard: path.resolve(
-        "apps/web/__tests__/fixtures/lanyard-browser-client.ts"
-      ),
-    },
-    esbuildPlugins: [
-      {
-        name: "fixture-renderer-urls",
-        setup(bundler) {
-          bundler.onLoad({ filter: LANYARD_FILE }, async ({ path: file }) => ({
-            contents: (await readFile(file, "utf8")).replace(
-              'new URL("./lanyard.worker.ts", import.meta.url)',
-              "globalThis.__lanyardWorkerUrl"
-            ),
-            loader: "tsx",
-          }));
-        },
-      },
-    ],
-  });
-  clientStyles = await readFile(
-    path.join(fixtureDirectory, "lanyard.css"),
-    "utf8"
-  );
-  workerBundle = await readFile(
-    path.join(fixtureDirectory, "worker.js"),
-    "utf8"
-  );
-  clientBundle = await readFile(
-    path.join(fixtureDirectory, "lanyard.js"),
-    "utf8"
-  );
-});
-
-test.afterAll(async () => {
-  if (fixtureDirectory) {
-    await rm(fixtureDirectory, { recursive: true, force: true });
-  }
+  ({ clientBundle, clientStyles, workerBundle } = await bundleLanyard());
 });
 
 // Read the area occupied by the back title. It is blank on the front, so this

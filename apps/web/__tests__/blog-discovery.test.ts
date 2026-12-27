@@ -2,7 +2,7 @@ import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
 import { BLOG_INDEX_QUERY, blogSearchTerms } from "@repo/cms/queries/blog";
 import { evaluate, parse } from "groq-js";
 import { expect, test } from "vitest";
-import { parseBlogFilters } from "@/lib/blog-discovery";
+import { parseBlogFilters } from "@/components/blog/discovery";
 import { collectionHref } from "@/lib/pagination";
 import { moduleFixtures, textBlocks } from "./fixtures/cms-modules";
 

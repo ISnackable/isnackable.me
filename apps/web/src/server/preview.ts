@@ -1,13 +1,13 @@
-import { withSanity } from "@repo/cms/live";
+import { withSanity } from "@repo/cms/server/fetch";
 import {
   createPreviewSession,
   type PreviewPerspective,
   previewCookie,
   previewLifetimeSeconds,
   verifyPreviewSession,
-} from "@repo/cms/preview-session";
+} from "@repo/cms/server/preview-session";
 import { previewPrefix } from "@repo/config/routes";
-import { getPortfolioDictionary } from "@repo/internationalization";
+import { getPortfolioDictionary } from "@repo/internationalization/dictionaries";
 import { withoutSecretSearchParams } from "@sanity/preview-url-secret/without-secret-search-params";
 import type { APIContext, MiddlewareNext } from "astro";
 import { readerLocale } from "@/lib/routes";

@@ -1,19 +1,19 @@
 ---
 import "../styles.css";
 import { PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION } from "astro:env/client";
-import { client } from "@repo/cms/client";
-import { getSyncTags } from "@repo/cms/live";
-import Analytics from "../components/Analytics.astro";
+import { sanityClient } from "@repo/cms/server/client";
+import { getSyncTags } from "@repo/cms/server/fetch";
+import Analytics from "../components/layout/Analytics.astro";
 import SanityLive from "../components/SanityLive.astro";
 import type { getReaderLayout } from "@/server/reader-layout";
 import { fonts } from "@repo/design-system/lib/fonts";
-import { getMeasurementId, getSentryDsn } from "@repo/observability/analytics";
-import type { createWebMetadata } from "@/lib/metadata";
-import Head from "../components/Head.astro";
-import SiteHead from "../components/SiteHead.astro";
-import PortfolioHeader from "../components/PortfolioHeader.astro";
-import Footer from "../components/Footer.astro";
-import DraftTools from "../components/DraftTools.astro";
+import { getMeasurementId, getSentryDsn } from "@/lib/telemetry/config";
+import type { createWebMetadata } from "@/server/seo/page-metadata";
+import Head from "../components/layout/Head.astro";
+import SiteHead from "../components/layout/SiteHead.astro";
+import PortfolioHeader from "../components/layout/PortfolioHeader.astro";
+import Footer from "../components/layout/Footer.astro";
+import DraftTools from "../components/preview/PreviewTools.astro";
 
 interface Props extends Awaited<ReturnType<typeof getReaderLayout>> {
   meta?: Awaited<ReturnType<typeof createWebMetadata>>;
@@ -21,7 +21,9 @@ interface Props extends Awaited<ReturnType<typeof getReaderLayout>> {
 const { site, legal, meta } = Astro.props;
 const { dictionary, preview, locale } = Astro.locals;
 const tags = meta && !preview ? getSyncTags() : [];
-const events = new URL(client.getUrl(client.getDataUrl("live/events"), false));
+const events = new URL(
+  sanityClient.getUrl(sanityClient.getDataUrl("live/events"), false),
+);
 if (PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION)
   events.searchParams.set("waitFor", "function");
 const telemetry = !preview && !Astro.url.searchParams.has("giscus");
@@ -52,7 +54,7 @@ const dsn = telemetry && getSentryDsn(import.meta.env.PUBLIC_SENTRY_DSN);
     {analytics && <Analytics analytics={analytics} />}
     {dsn && <meta name="sentry-dsn" content={dsn} />}
     <script>
-      import { initializeSentry } from "@repo/observability/client";
+      import { initializeSentry } from "@/lib/telemetry/sentry";
       const meta = document.head.querySelector<HTMLMetaElement>(
         'meta[name="sentry-dsn"]',
       );

@@ -1,7 +1,4 @@
-// biome-ignore-all lint/performance/noAwaitInLoops: Reuse one graphics context and bound capture memory by processing frames sequentially.
-import { createHash } from "node:crypto";
 import {
-  access,
   cp,
   mkdir,
   mkdtemp,
@@ -10,46 +7,22 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
-import { createServer } from "node:http";
-import { createRequire } from "node:module";
+import { createRequire, findPackageJSON } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import chromium from "@sparticuz/chromium";
-import { chromium as playwright } from "playwright-core";
-import sharp from "sharp";
 import { build } from "tsup";
 import { fingerprint, restoreCapture } from "./cache.mjs";
-import { withDeadline } from "./deadline.mjs";
 import { prepareInputs, readInputs } from "./inputs.mjs";
+import { renderPreviews } from "./render-previews.mjs";
 
-const FONT_FILE = /^[a-z0-9-]+\.woff2?$/;
 async function packageVersion(name) {
-  let location;
-  try {
-    location = require.resolve(`${name}/package.json`);
-  } catch (error) {
-    let directory = path.dirname(require.resolve(name));
-    while (true) {
-      try {
-        const file = path.join(directory, "package.json");
-        if (JSON.parse(await readFile(file, "utf8")).name === name) {
-          location = file;
-          break;
-        }
-      } catch {
-        // Continue to the package root when an intermediate directory has no manifest.
-      }
-      const parent = path.dirname(directory);
-      if (parent === directory) {
-        throw new Error(`Cannot locate capture dependency ${name}`, {
-          cause: error,
-        });
-      }
-      directory = parent;
-    }
+  const manifest = findPackageJSON(name, import.meta.url);
+  if (!manifest) {
+    throw new Error(`Cannot locate capture dependency ${name}`);
   }
-  return JSON.parse(await readFile(location, "utf8")).version;
+  return JSON.parse(await readFile(manifest, "utf8")).version;
 }
+
 const appRoot = fileURLToPath(new URL("../../", import.meta.url));
 const require = createRequire(import.meta.url);
 const smoke = process.argv.includes("--smoke");
@@ -62,8 +35,31 @@ const assetRoot = smoke
   : path.join(appRoot, "public/assets/lanyard/generated");
 await mkdir(manifestRoot, { recursive: true });
 const staging = await mkdtemp(path.join(manifestRoot, ".capture-"));
-let browser;
-let server;
+
+async function loadCaptureInputs() {
+  if (smoke) {
+    const fixture = await import("../../__tests__/fixtures/lanyard-data.ts");
+    return {
+      inputs: [
+        {
+          key: "smoke",
+          locale: "ja",
+          portrait: fixture.fixturePortrait,
+          dictionary: fixture.fixtureDictionary,
+        },
+      ],
+    };
+  }
+  if (!process.env.TURBO_HASH) {
+    return prepareInputs();
+  }
+  return readInputs().catch((cause) => {
+    throw new Error(
+      "Run pnpm build to prepare the CMS inputs before Turbo starts.",
+      { cause }
+    );
+  });
+}
 
 try {
   const expectedBrowser = require(
@@ -95,7 +91,7 @@ try {
   await build({
     ...options,
     entry: {
-      preset: path.join(appRoot, "src/components/home/lanyard-preview.ts"),
+      preset: path.join(appRoot, "src/components/home/lanyard/preview.ts"),
     },
   });
   const {
@@ -103,37 +99,26 @@ try {
     LANYARD_PREVIEW_VERSION,
     LANYARD_PREVIEW_SIZES,
   } = require(path.join(staging, "preset.cjs"));
-  const fixture = smoke
-    ? await import("../../__tests__/fixtures/lanyard-data.ts")
-    : undefined;
-  const snapshot = fixture
-    ? {
-        inputs: [
-          {
-            key: "smoke",
-            locale: "ja",
-            portrait: fixture.fixturePortrait,
-            dictionary: fixture.fixtureDictionary,
-          },
-        ],
-      }
-    : process.env.TURBO_HASH
-      ? await readInputs().catch(() => {
-          throw new Error(
-            "Prepare CMS inputs before starting Turbo: pnpm build (or pnpm --filter web lanyard:inputs first)."
-          );
-        })
-      : await prepareInputs();
+
+  const snapshot = await loadCaptureInputs();
   const uniqueInputs = [
     ...new Map(snapshot.inputs.map((input) => [input.key, input])).values(),
   ];
   const sourceFiles = [
     "scripts/lanyard/generate.mjs",
-    "scripts/lanyard-capture.ts",
-    "src/components/home/lanyard-renderer.ts",
-    "src/components/home/lanyard-simulation.ts",
-    "src/components/home/lanyard-content.ts",
-    "src/components/home/lanyard-preview.ts",
+    "scripts/lanyard/render-previews.mjs",
+    "scripts/lanyard/capture-browser.mjs",
+    "scripts/lanyard/capture.ts",
+    "src/components/home/lanyard/renderer.ts",
+    "src/components/home/lanyard/pointer.ts",
+    "src/components/home/lanyard/scene.ts",
+    "src/components/home/lanyard/textures.ts",
+    "src/components/home/lanyard/geometry.ts",
+    "src/components/home/lanyard/strap.ts",
+    "src/components/home/lanyard/protocol.ts",
+    "src/components/home/lanyard/simulation.ts",
+    "src/components/home/lanyard/content.ts",
+    "src/components/home/lanyard/preview.ts",
   ];
   const modules = [
     "three",
@@ -176,211 +161,19 @@ try {
       format: ["iife"],
       target: "es2022",
       outExtension: () => ({ js: ".mjs" }),
-      entry: { capture: path.join(appRoot, "scripts/lanyard-capture.ts") },
+      entry: { capture: path.join(appRoot, "scripts/lanyard/capture.ts") },
       noExternal: [/.*/],
       minify: true,
     });
-    const fonts = new Map(
-      ["arimo", "noto-sans-jp", "noto-sans-sc"].map((font) => [
-        font,
-        path.dirname(require.resolve(`@fontsource/${font}/package.json`)),
-      ])
-    );
-    // Download shared artwork once. Keep capture local and surface CDN errors
-    // before starting Chromium, where an HTTP error becomes a failed decode.
-    const portraits = new Map();
-    const portraitAssets = new Map();
-    for (const { portrait } of uniqueInputs) {
-      if (!portrait || portraits.has(portrait)) {
-        continue;
-      }
-      const image = await fetch(portrait, {
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (!image.ok) {
-        throw new Error(`Portrait download failed (${image.status})`);
-      }
-      const mime = image.headers.get("content-type") || "image/png";
-      const bytes = Buffer.from(await image.arrayBuffer());
-      // Serve the same public portrait from the Worker so WebGL does not
-      // depend on a cross-origin image fetch during the first interaction.
-      const name = `portrait-${fingerprint(portrait).slice(0, 16)}.webp`;
-      await sharp(bytes)
-        .webp({ lossless: true })
-        .toFile(path.join(output, name));
-      portraitAssets.set(portrait, `/assets/lanyard/generated/${name}`);
-      portraits.set(
-        portrait,
-        `data:${mime};base64,${bytes.toString("base64")}`
-      );
-    }
-    server = createServer(async (request, response) => {
-      try {
-        const url = new URL(request.url, "http://localhost");
-        if (url.pathname === "/") {
-          response.setHeader("Content-Type", "text/html; charset=utf-8");
-          response.end(
-            '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style><canvas></canvas>'
-          );
-          return;
-        }
-        const [, kind, name, filename] = url.pathname.split("/");
-        if (kind === "fonts" && fonts.has(name) && FONT_FILE.test(filename)) {
-          response.setHeader("Content-Type", "font/woff2");
-          response.end(
-            await readFile(path.join(fonts.get(name), "files", filename))
-          );
-          return;
-        }
-        response.writeHead(404).end();
-      } catch (error) {
-        response.writeHead(500).end(String(error));
-      }
-    });
-    await new Promise((resolve, reject) => {
-      server.once("error", reject);
-      server.listen(0, "127.0.0.1", resolve);
-    });
-    const origin = `http://127.0.0.1:${server.address().port}`;
-    const launchOptions = { headless: true };
-    if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
-      launchOptions.executablePath =
-        process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
-    } else if (process.platform === "linux") {
-      launchOptions.executablePath = await chromium.executablePath();
-      launchOptions.args = chromium.args;
-    } else {
-      const macChrome =
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-      try {
-        await access(playwright.executablePath());
-      } catch {
-        await access(macChrome).catch(() => {
-          throw new Error(
-            "Install the capture browser with pnpm exec playwright install chromium, or set PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH."
-          );
-        });
-        launchOptions.executablePath = macChrome;
-      }
-    }
-    launchOptions.args = [
-      ...(launchOptions.args ?? []),
-      "--enable-webgl",
-      "--use-angle=swiftshader",
-      "--enable-unsafe-swiftshader",
-    ];
-    browser = await playwright.launch(launchOptions);
-    const actualBrowser = browser.version();
-    if (
-      process.platform === "linux" &&
-      actualBrowser.split(".")[0] !== expectedMajor
-    ) {
-      throw new Error(
-        `Lanyard capture launched Chromium ${actualBrowser}, while playwright-core expects ${expectedBrowser}. Update the capture dependencies together.`
-      );
-    }
-    console.info(
-      `Lanyard: capture browser ${actualBrowser} (${process.platform}/${process.arch}).`
-    );
-    const context = await browser.newContext({ deviceScaleFactor: 2 });
-    const page = await context.newPage();
-    page.setDefaultTimeout(30_000);
-    await page.goto(origin);
-    await page.addScriptTag({ path: path.join(staging, "capture.mjs") });
 
-    for (const input of uniqueInputs) {
-      const preview = {
-        contentKey: input.key,
-        portrait: portraitAssets.get(input.portrait),
-        desktop: { light: {}, dark: {} },
-        mobile: { light: {}, dark: {} },
-      };
-      // Alias build-only fonts to Arial. Arimo has Arial-compatible Latin
-      // metrics; Noto supplies CJK glyphs missing from headless Linux images.
-      const families =
-        input.locale === "ja"
-          ? ["noto-sans-sc", "noto-sans-jp", "arimo"]
-          : ["noto-sans-jp", "noto-sans-sc", "arimo"];
-      let css = "";
-      for (const family of families) {
-        for (const weight of [400, 700]) {
-          css += (
-            await readFile(
-              path.join(fonts.get(family), `${weight}.css`),
-              "utf8"
-            )
-          )
-            .replace(/font-family: '[^']+';/g, "font-family: 'Arial';")
-            .replaceAll("url(./files/", `url(/fonts/${family}/`);
-        }
-      }
-      await page.evaluate((fontCss) => {
-        document.querySelector("#capture-fonts")?.remove();
-        const style = document.createElement("style");
-        style.id = "capture-fonts";
-        style.textContent = fontCss;
-        document.head.appendChild(style);
-      }, css);
-      const text = JSON.stringify(input.dictionary);
-      await withDeadline(
-        page.evaluate(async (value) => {
-          await Promise.all(
-            [400, 700].map((weight) =>
-              document.fonts.load(`${weight} 24px Arial`, value)
-            )
-          );
-          await document.fonts.ready;
-        }, text),
-        "Loading capture fonts"
-      );
-      for (const [layout, size] of Object.entries(LANYARD_PREVIEW_SIZES)) {
-        await page.setViewportSize({
-          width: Math.ceil(size.width),
-          height: Math.ceil(size.height),
-        });
-        for (const theme of ["light", "dark"]) {
-          for (const pose of ["entrance", "rest"]) {
-            await withDeadline(
-              page.evaluate(
-                ({ configuration, size: dimensions }) =>
-                  window.captureLanyard(configuration, dimensions),
-                {
-                  configuration: {
-                    dictionary: input.dictionary,
-                    avatarUrl: portraits.get(input.portrait),
-                    fov: LANYARD_HERO_FOV,
-                    isDark: theme === "dark",
-                    reducedMotion: pose === "rest",
-                  },
-                  size,
-                }
-              ),
-              `Preparing ${layout}/${theme}/${pose}`
-            );
-            const png = await page
-              .locator("canvas")
-              .screenshot({ omitBackground: true });
-            const images = {};
-            for (const pixelRatio of [1, 2]) {
-              const image = await sharp(png)
-                .resize({ width: Math.round(size.width * pixelRatio) })
-                .webp({ lossless: true })
-                .toBuffer();
-              const hash = createHash("sha256")
-                .update(image)
-                .digest("hex")
-                .slice(0, 16);
-              const filename = `${input.key}-${layout}-${theme}-${pose}-${pixelRatio}x-${hash}.webp`;
-              await writeFile(path.join(output, filename), image);
-              images[pixelRatio === 1 ? "src" : "src2x"] =
-                `/assets/lanyard/generated/${filename}`;
-            }
-            preview[layout][theme][pose] = images;
-          }
-        }
-      }
-      manifest.previews[input.key] = preview;
-    }
+    manifest.previews = await renderPreviews({
+      inputs: uniqueInputs,
+      output,
+      sizes: LANYARD_PREVIEW_SIZES,
+      fov: LANYARD_HERO_FOV,
+      staging,
+      expectedBrowser,
+    });
   }
   if (!(restored || smoke)) {
     await mkdir(cachedDirectory, { recursive: true });
@@ -405,10 +198,5 @@ try {
     `Lanyard: ${restored ? "reused" : "generated"} ${uniqueInputs.length * 16} preview images for ${uniqueInputs.length} unique badge(s).`
   );
 } finally {
-  await browser?.close();
-  if (server) {
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
-  }
   await rm(staging, { recursive: true, force: true });
 }

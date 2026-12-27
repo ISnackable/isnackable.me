@@ -2,7 +2,7 @@ import { resolveSiteSettings } from "@repo/cms/content/site";
 import { getLegalLinks } from "@repo/cms/data/navigation";
 import { getSettings } from "@repo/cms/data/settings";
 import type { Locale } from "@repo/internationalization/locales";
-import { createWebMetadata, type SeoRoute } from "@/lib/metadata";
+import { createWebMetadata, type SeoRoute } from "@/server/seo/page-metadata";
 
 export async function getReaderLayout(locale: Locale) {
   const [document, legal] = await Promise.all([

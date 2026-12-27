@@ -2,10 +2,10 @@
 import type { WritingSectionContent } from "@repo/cms/content/pages";
 import { contentText } from "@repo/cms/content/text";
 import type { LATEST_POSTS_QUERY_RESULT } from "@repo/cms/sanity.types";
-import type { PortfolioDictionary } from "@repo/internationalization";
+import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
 import BlogCard from "../blog/BlogCard.astro";
-import ContentEmpty from "../ContentEmpty.astro";
-import SectionHeading from "../SectionHeading.astro";
+import ContentEmpty from "../content/ContentEmpty.astro";
+import SectionHeading from "../content/SectionHeading.astro";
 
 interface Props {
   section: WritingSectionContent;

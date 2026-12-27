@@ -1,10 +1,10 @@
-import { client } from "@repo/cms/client";
+import { sanityClient } from "@repo/cms/server/client";
 import {
   createPreviewSession,
   previewCookie,
   previewLifetimeSeconds,
   verifyPreviewSession,
-} from "@repo/cms/preview-session";
+} from "@repo/cms/server/preview-session";
 import { createContext } from "astro/middleware";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { readerHref, richTextHref } from "@/lib/routes";
@@ -24,7 +24,7 @@ let unavailable: boolean;
 const requests: Request[] = [];
 
 // Exercise @sanity/preview-url-secret and the client's actual authenticated request.
-client.config({
+sanityClient.config({
   resolveFetch: () => (input, init) => {
     requests.push(new Request(input, init));
     return Promise.resolve(

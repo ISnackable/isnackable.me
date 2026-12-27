@@ -12,7 +12,7 @@
     "@repo/design-system": "workspace:*",
     "@repo/internationalization": "workspace:*",
     "@repo/security": "workspace:*",
-    "@repo/storage": "workspace:*",
+    "@upstash/redis": "^1.41.0",
     "client-zip": "2.5.1",
     "dompurify": "^3.5.0",
     "lucide-react": "^1.77.0",

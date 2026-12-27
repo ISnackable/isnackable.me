@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { LANYARD_PREVIEW_VERSION } from "../src/components/home/lanyard-preview";
-import { lanyardPreviewKey } from "../src/lib/lanyard-preview-key";
-import { findLanyardPreview } from "../src/lib/lanyard-previews";
+import { LANYARD_PREVIEW_VERSION } from "../src/components/home/lanyard/preview";
+import { lanyardPreviewKey } from "../src/components/home/lanyard/preview-key";
+import { findLanyardPreview } from "../src/components/home/lanyard/previews";
 import { fixtureDictionary } from "./fixtures/lanyard-data";
 
 const portrait =

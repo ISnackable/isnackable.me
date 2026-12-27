@@ -1,4 +1,4 @@
-import { previewCookie } from "@repo/cms/preview-session";
+import { previewCookie } from "@repo/cms/server/preview-session";
 import { previewPrefix } from "@repo/config/routes";
 import type { APIRoute } from "astro";
 import { previewTarget } from "@/server/preview";

@@ -8,7 +8,7 @@
     "apps/web": {
       "entry": [
         "scripts/lanyard/{generate,inputs}.mjs!",
-        "scripts/{release-check,lanyard-capture,lanyard-preview-inputs}.ts!",
+        "scripts/{release-check,lanyard/capture,lanyard/preview-inputs}.ts!",
         "__tests__/fixtures/{folder-browser-client.tsx,lanyard-browser-client.ts}"
       ],
       "project": [
@@ -45,10 +45,6 @@
     "packages/files": {
       "entry": ["scripts/**/*.{ts,mjs}!"],
       "project": ["**/*.{ts,tsx,mts,mjs}!", "!__tests__/**!"]
-    },
-    "packages/ai": {
-      "entry": ["index.ts!", "lib/*!", "components/*!", "keys.ts!"],
-      "project": ["**/*.{ts,tsx}!"]
     }
   },
   "ignoreIssues": {

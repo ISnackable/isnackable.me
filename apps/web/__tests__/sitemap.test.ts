@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { client } from "@repo/cms/client";
 import { pageRoutes } from "@repo/cms/content/pages";
 import { RESUME_QUERY } from "@repo/cms/queries/resume";
+import { sanityClient } from "@repo/cms/server/client";
 import { locales } from "@repo/internationalization/locales";
 import { evaluate, parse } from "groq-js";
 import { beforeEach, expect, test } from "vitest";
@@ -11,7 +11,7 @@ import { evaluateSanityQuery } from "./fixtures/sanity-query";
 
 const requests: Request[] = [];
 let failNext: boolean;
-client.config({
+sanityClient.config({
   resolveFetch: () => (input, init) => {
     const request = new Request(input, init);
     requests.push(request);

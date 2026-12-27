@@ -4,14 +4,14 @@ import {
   previewByteLimit,
   previewType,
 } from "../contracts/preview";
+import { openPublishedDrive, type PublishedDrive } from "./drive/connection";
 import {
   getFileDownloadUrl,
   isPublishedFile,
   type PublishedFile,
   resolveEntry,
-} from "./access";
-import { openPublishedDrive, type PublishedDrive } from "./connection";
-import { fetchGraphContent, getGraphThumbnail } from "./graph";
+} from "./drive/entries";
+import { fetchGraphContent, getGraphThumbnail } from "./drive/graph";
 import { attachment, jsonError, noStore, pathFromQuery } from "./http";
 
 const singleRange = /^bytes=(\d*)-(\d*)$/;

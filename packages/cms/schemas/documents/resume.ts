@@ -2,10 +2,10 @@ import { BookIcon } from "@sanity/icons/Book";
 import { CodeIcon } from "@sanity/icons/Code";
 import { ControlsIcon } from "@sanity/icons/Controls";
 import { DocumentPdfIcon } from "@sanity/icons/DocumentPdf";
-import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { TagIcon } from "@sanity/icons/Tag";
 import { UserIcon } from "@sanity/icons/User";
 import { defineArrayMember, defineField, defineType } from "sanity";
+import { resumeEntryFields } from "../objects/resume-entries";
 import {
   collectionEditorOptions,
   hiddenAllFieldsGroup,
@@ -13,11 +13,6 @@ import {
 } from "../shared/editorial";
 import { validateLocalizedIdentity } from "../utils/identity";
 
-/**
- * Resume content type. Uses document-level internationalization — one resume
- * document per locale, linked via `translation.metadata` by the
- * `@sanity/document-internationalization` plugin.
- */
 const sectionOptions = [
   { title: "Education", value: "education" },
   { title: "Professional experience", value: "professional" },
@@ -26,146 +21,7 @@ const sectionOptions = [
   { title: "Skills", value: "skills" },
 ];
 
-const entryFields = [
-  defineField({
-    name: "title",
-    title: "Title",
-    type: "string",
-    validation: (rule) => rule.required(),
-  }),
-  defineField({ name: "society", title: "Organization", type: "string" }),
-  defineField({
-    name: "date",
-    title: "Date or date range",
-    type: "string",
-    description: "For example, 2024–Present or Sep 2021–Jun 2024.",
-  }),
-  defineField({
-    name: "description",
-    title: "Description bullets",
-    type: "array",
-    description: "One bullet per entry. Omit Markdown markers.",
-    options: { collapseItemsAfter: 3 },
-    of: [defineArrayMember({ type: "text", rows: 2 })],
-  }),
-  defineField({
-    name: "tags",
-    title: "Tags",
-    type: "array",
-    options: { layout: "tags" },
-    of: [defineArrayMember({ type: "string" })],
-  }),
-];
-
-const roleFields = [
-  defineField({
-    name: "title",
-    title: "Role title",
-    type: "string",
-    validation: (rule) => rule.required(),
-  }),
-  defineField({
-    name: "date",
-    title: "Date or date range",
-    type: "string",
-  }),
-  defineField({
-    name: "description",
-    title: "Description bullets",
-    type: "array",
-    options: { collapseItemsAfter: 3 },
-    description: "One bullet per entry. Omit Markdown markers.",
-    of: [defineArrayMember({ type: "text", rows: 2 })],
-  }),
-  defineField({
-    name: "tags",
-    title: "Tags",
-    type: "array",
-    options: { layout: "tags" },
-    of: [defineArrayMember({ type: "string" })],
-  }),
-];
-
-const experienceFields = [
-  ...entryFields,
-  defineField({
-    name: "roles",
-    title: "Grouped roles",
-    description: "Use for multiple positions at one employer.",
-    type: "array",
-    options: collectionEditorOptions,
-    of: [
-      defineArrayMember({
-        type: "object",
-        icon: UserIcon,
-        options: { collapsible: false },
-        fields: roleFields,
-        preview: {
-          select: { title: "title", date: "date" },
-          prepare({ title, date }: { title?: string; date?: string }) {
-            return { title, subtitle: date };
-          },
-        },
-      }),
-    ],
-  }),
-];
-
-const credentialFields = [
-  defineField({
-    name: "title",
-    title: "Title",
-    type: "string",
-    validation: (rule) => rule.required(),
-  }),
-  defineField({
-    name: "date",
-    title: "Date or date range",
-    type: "string",
-  }),
-  defineField({ name: "location", title: "Location", type: "string" }),
-];
-
-const entryPreviewConfig = {
-  select: { title: "title", society: "society", date: "date" },
-  prepare({
-    title,
-    society,
-    date,
-  }: {
-    title?: string;
-    society?: string;
-    date?: string;
-  }) {
-    return {
-      title,
-      subtitle: [society, date].filter(Boolean).join(" · "),
-    };
-  },
-};
-
-const honorPreviewConfig = {
-  select: {
-    title: "title",
-    issuer: "issuer",
-    date: "date",
-  },
-  prepare({
-    title,
-    issuer,
-    date,
-  }: {
-    title?: string;
-    issuer?: string;
-    date?: string;
-  }) {
-    return {
-      title,
-      subtitle: [issuer, date].filter(Boolean).join(" · "),
-    };
-  },
-};
-
+/** Each locale has its own résumé linked through Sanity translation metadata. */
 export const resume = defineType({
   name: "resume",
   title: "Resume",
@@ -308,84 +164,7 @@ export const resume = defineType({
       ],
       validation: (rule) => rule.unique(),
     }),
-    defineField({
-      name: "experiences",
-      title: "Professional experience",
-      type: "array",
-      group: "content",
-      options: collectionEditorOptions,
-      of: [
-        defineArrayMember({
-          type: "object",
-          icon: UserIcon,
-          options: { collapsible: false },
-          fields: experienceFields,
-          preview: entryPreviewConfig,
-        }),
-      ],
-    }),
-    defineField({
-      name: "projects",
-      title: "Projects",
-      type: "array",
-      group: "content",
-      description: "Separate from the website Projects collection.",
-      options: collectionEditorOptions,
-      of: [
-        defineArrayMember({
-          type: "object",
-          icon: CodeIcon,
-          options: { collapsible: false },
-          fields: [
-            ...entryFields,
-            defineField({ name: "url", title: "URL", type: "url" }),
-          ],
-          preview: entryPreviewConfig,
-        }),
-      ],
-    }),
-    defineField({
-      name: "education",
-      title: "Education",
-      type: "array",
-      group: "education",
-      options: collectionEditorOptions,
-      of: [
-        defineArrayMember({
-          type: "object",
-          icon: BookIcon,
-          options: { collapsible: false },
-          fields: [
-            ...credentialFields,
-            defineField({
-              name: "society",
-              title: "Organization",
-              type: "string",
-            }),
-          ],
-          preview: entryPreviewConfig,
-        }),
-      ],
-    }),
-    defineField({
-      name: "certificates",
-      title: "Certificates",
-      type: "array",
-      group: "education",
-      options: collectionEditorOptions,
-      of: [
-        defineArrayMember({
-          type: "object",
-          icon: DocumentTextIcon,
-          options: { collapsible: false },
-          fields: [
-            ...credentialFields,
-            defineField({ name: "issuer", title: "Issuer", type: "string" }),
-          ],
-          preview: honorPreviewConfig,
-        }),
-      ],
-    }),
+    ...resumeEntryFields,
     defineField({
       name: "skills",
       title: "Skills",

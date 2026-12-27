@@ -1,5 +1,5 @@
-import { sanityFetch } from "../live";
 import { SETTINGS_QUERY } from "../queries/settings";
+import { sanityFetch } from "../server/fetch";
 
 export function getSettings(perspective?: "published") {
   return sanityFetch(SETTINGS_QUERY, {

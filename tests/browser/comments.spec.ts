@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { getGiscusConfig } from "../../packages/comments/config";
+import { getGiscusConfig } from "../../apps/web/src/lib/giscus";
 import { enterPreview } from "../fixtures/preview.mjs";
 import { openContentPage } from "./content-page";
 

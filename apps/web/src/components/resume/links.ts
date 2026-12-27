@@ -1,5 +1,5 @@
 import type { ResumeData } from "@repo/cms/data/resume";
-import type { Locale } from "@repo/internationalization";
+import type { Locale } from "@repo/internationalization/locales";
 import { stegaClean } from "@sanity/client/stega";
 
 export function websiteUrl(value?: string | null) {

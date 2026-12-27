@@ -7,5 +7,6 @@
     "build": {
       "inputs": ["$TURBO_DEFAULT$", "generated/lanyard/inputs.json"]
     }
-  }
+  },
+  "tags": ["app"]
 }

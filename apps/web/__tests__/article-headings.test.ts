@@ -4,7 +4,7 @@ import {
   getTableOfContents,
 } from "@repo/cms/content/rich-text/headings";
 import { expect, test } from "vitest";
-import PortableText from "../src/components/RichText.astro";
+import PortableText from "../src/components/content/RichText.astro";
 import { render } from "./render";
 
 test("article anchors match contents links for marked and CJK headings", async () => {

@@ -1,5 +1,5 @@
-import { client } from "@repo/cms/client";
-import { previewPerspective } from "@repo/cms/preview-session";
+import { sanityClient } from "@repo/cms/server/client";
+import { previewPerspective } from "@repo/cms/server/preview-session";
 import { previewPrefix } from "@repo/config/routes";
 import { defaultLocale } from "@repo/internationalization/locales";
 import {
@@ -31,7 +31,7 @@ export const GET: APIRoute = async (context) => {
   let preview: PreviewUrlValidateUrlResult;
   try {
     preview = await validatePreviewUrl(
-      client.withConfig({ token, useCdn: false }),
+      sanityClient.withConfig({ token, useCdn: false }),
       url.href
     );
   } catch {

@@ -10,7 +10,7 @@ import {
   placeReduced,
   placeStartup,
   stepSimulation,
-} from "@/components/home/lanyard-simulation";
+} from "@/components/home/lanyard/simulation";
 
 const card = { width: 1.611_940_3, height: 2.25, hangY: 1.165 };
 const camera = new Vector3(0, 0, 30);

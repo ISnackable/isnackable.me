@@ -2,7 +2,6 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { getRedis } from "@repo/storage/redis";
 import {
   authorizationCodeGrantRequest,
   calculatePKCECodeChallenge,
@@ -12,6 +11,7 @@ import {
   validateAuthResponse,
 } from "oauth4webapi";
 import { readFilePath } from "../contracts/paths";
+import { saveDriveConnection } from "../server/drive/connection";
 import {
   driveItemPath,
   getFileDownloadUrl,
@@ -19,20 +19,20 @@ import {
   type PublishedEntry,
   resolveEntry,
   sameOneDrivePath,
-} from "../server/access";
-import { saveDriveConnection } from "../server/connection";
+} from "../server/drive/entries";
 import {
   fetchGraphContent,
   type GraphDrive,
   getOwnerDrive,
   getOwnerFolder,
   parseContentUrl,
-} from "../server/graph";
+} from "../server/drive/graph";
 import {
   createMicrosoftClient,
   filesReadScope,
   tokenCredentials,
-} from "../server/microsoft";
+} from "../server/drive/oauth";
+import { getRedis } from "../server/redis";
 import { getSettings } from "../server/settings";
 
 const callback = new URL("http://localhost:8765/onedrive/callback");
@@ -45,16 +45,22 @@ const callbackHeaders = {
 
 class SetupError extends Error {}
 
+function browserCommand(url: string) {
+  switch (process.platform) {
+    case "darwin":
+      return ["open", url];
+    case "win32":
+      return ["rundll32.exe", "url.dll,FileProtocolHandler", url];
+    default:
+      return ["xdg-open", url];
+  }
+}
+
 function openSignIn(url: string) {
   console.info(
     `Sign in with the Microsoft account that owns the folder.\n${url}\n`
   );
-  const [command, ...args] =
-    process.platform === "darwin"
-      ? ["open", url]
-      : process.platform === "win32"
-        ? ["rundll32.exe", "url.dll,FileProtocolHandler", url]
-        : ["xdg-open", url];
+  const [command, ...args] = browserCommand(url);
   const launcherEnv = { ...process.env };
   for (const name of Object.keys(launcherEnv)) {
     if (credentialEnvironment.test(name)) {

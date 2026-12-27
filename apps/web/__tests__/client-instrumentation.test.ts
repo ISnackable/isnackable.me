@@ -1,7 +1,7 @@
-import { getMeasurementId, getSentryDsn } from "@repo/observability/analytics";
-import { browserError } from "@repo/observability/options";
 import { beforeEach, expect, test, vi } from "vitest";
-import Analytics from "@/components/Analytics.astro";
+import Analytics from "@/components/layout/Analytics.astro";
+import { getMeasurementId, getSentryDsn } from "@/lib/telemetry/config";
+import { browserError } from "@/lib/telemetry/filter";
 import { render } from "./render";
 
 const mocks = vi.hoisted(() => ({
@@ -48,7 +48,7 @@ test("GA uses Partytown and excludes query strings, fragments and referrers", as
 });
 
 test("unconfigured monitoring does not initialize Sentry", async () => {
-  const { initializeSentry } = await import("@repo/observability/client");
+  const { initializeSentry } = await import("@/lib/telemetry/sentry");
   expect(initializeSentry()).toBeUndefined();
   expect(initializeSentry("invalid")).toBeUndefined();
   expect(initializeSentry("   ")).toBeUndefined();
@@ -56,7 +56,7 @@ test("unconfigured monitoring does not initialize Sentry", async () => {
 });
 
 test("Sentry initializes once with only global error handlers", async () => {
-  const { initializeSentry } = await import("@repo/observability/client");
+  const { initializeSentry } = await import("@/lib/telemetry/sentry");
   await Promise.all([initializeSentry(dsn), initializeSentry(dsn)]);
   expect(mocks.sentryInit).toHaveBeenCalledTimes(1);
   expect(mocks.sentryInit).toHaveBeenCalledWith(
@@ -120,7 +120,7 @@ test("failed Sentry initialization leaves startup usable and can retry", async (
   mocks.sentryInit.mockImplementationOnce(() => {
     throw new Error("Monitoring unavailable");
   });
-  const { initializeSentry } = await import("@repo/observability/client");
+  const { initializeSentry } = await import("@/lib/telemetry/sentry");
   await expect(initializeSentry(dsn)).resolves.toBeUndefined();
   await initializeSentry(dsn);
   expect(mocks.sentryInit).toHaveBeenCalledTimes(2);

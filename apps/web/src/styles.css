@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "@repo/design-system/styles/globals.css";
 @source "../../../packages/cms/**/*.{ts,tsx}";
-@source "../../../packages/comments/**/*.{ts,tsx}";
 
 @layer components {
   .portfolio-content {

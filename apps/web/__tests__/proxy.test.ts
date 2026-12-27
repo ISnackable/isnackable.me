@@ -4,9 +4,9 @@ import { createContext } from "astro/middleware";
 import { beforeEach, expect, test, vi } from "vitest";
 import { onRequest } from "../src/middleware";
 
-const secure = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/secure", () => ({ secure }));
-beforeEach(() => secure.mockReset().mockResolvedValue(undefined));
+const protectRequest = vi.hoisted(() => vi.fn());
+vi.mock("@/server/protection", () => ({ protectRequest }));
+beforeEach(() => protectRequest.mockReset().mockResolvedValue(undefined));
 
 async function visit(
   path: string,
@@ -38,7 +38,7 @@ test.each([
   "/sitemap.xml",
 ])("bypasses locale routing and bot checks on %s", async (path) => {
   expect((await visit(path)).response?.status).toBe(200);
-  expect(secure).not.toHaveBeenCalled();
+  expect(protectRequest).not.toHaveBeenCalled();
 });
 
 test("unmatched API paths get the dictionary required by the 404 page", async () => {
@@ -51,14 +51,14 @@ test.each([
   ["/en/files/opengraph-image", "/[locale]/files/[...path]"],
 ])("keeps the Files bot policy on %s", async (path, pattern) => {
   const { request } = await visit(path, {}, pattern);
-  expect(secure).toHaveBeenCalledWith(linkPreviewBots, request);
+  expect(protectRequest).toHaveBeenCalledWith(linkPreviewBots, request);
 });
 
 test.each(["/en", "/en/blog/test", "/ja/projects"])(
   "protects %s and allows public crawlers",
   async (path) => {
     const { response, request, context } = await visit(path);
-    expect(secure).toHaveBeenCalledWith(
+    expect(protectRequest).toHaveBeenCalledWith(
       expect.arrayContaining([
         "CATEGORY:SEARCH_ENGINE",
         "CATEGORY:PREVIEW",
@@ -79,9 +79,9 @@ test.each([
   ["/files-static/opengraph-image", "/files-static/opengraph-image"],
 ])("only exempts reads on %s from bot checks", async (path, pattern) => {
   await visit(path, {}, pattern);
-  expect(secure).toHaveBeenCalledWith(null, expect.any(Request));
+  expect(protectRequest).toHaveBeenCalledWith(null, expect.any(Request));
   await visit(path, { method: "POST" }, pattern);
-  expect(secure).toHaveBeenLastCalledWith(
+  expect(protectRequest).toHaveBeenLastCalledWith(
     expect.arrayContaining(["CATEGORY:PREVIEW"]),
     expect.any(Request)
   );
@@ -111,7 +111,7 @@ test.each([
 );
 
 test("denies a blocked request before any redirect", async () => {
-  secure.mockResolvedValue(
+  protectRequest.mockResolvedValue(
     Response.json(
       { error: "denied" },
       { status: 403, headers: { "Cache-Control": "private, no-store" } }

@@ -23,7 +23,6 @@
       "error",
       {
         "allow": {
-          "apps/web/__tests__/hero-content.test.ts": 7,
           "tests/browser/articles.spec.ts": 4,
           "tests/browser/files.spec.ts": 3,
           "tests/browser/folder.spec.ts": 3,
@@ -53,8 +52,45 @@
   "overrides": [
     {
       "files": [
+        "apps/web/src/**/*.{ts,tsx,astro}",
+        "apps/web/scripts/**/*.{ts,mjs}",
+        "packages/cms/*.ts",
+        "packages/cms/{components,content,data,modules,queries,schemas,server,studio}/**/*.{ts,tsx}",
+        "packages/cms/functions/*/*.ts",
+        "packages/files/{ui,contracts,server,scripts}/**/*.{ts,tsx}",
+        "packages/{config,internationalization,security}/*.ts",
+        "packages/design-system/*.{ts,tsx}",
+        "packages/design-system/utils/*.ts",
+        "packages/design-system/components/extend/{file-system,viewer-scroll-area}.tsx"
+      ],
+      "rules": {
+        "complexity": [
+          "error",
+          {
+            "max": 20
+          }
+        ],
+        "max-depth": [
+          "error",
+          {
+            "max": 4
+          }
+        ],
+        "max-params": [
+          "error",
+          {
+            "max": 5
+          }
+        ],
+        "no-lonely-if": "error",
+        "no-nested-ternary": "error",
+        "no-shadow": "error",
+        "no-useless-rename": "error"
+      }
+    },
+    {
+      "files": [
         "apps/web/__tests__/client-instrumentation.test.ts",
-        "apps/web/__tests__/contributions.test.ts",
         "apps/web/__tests__/folder-hydration.test.ts",
         "apps/web/__tests__/folder.test.ts",
         "apps/web/__tests__/music-player.test.ts",

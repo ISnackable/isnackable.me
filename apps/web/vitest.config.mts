@@ -19,10 +19,6 @@ export default getViteConfig(
     },
     resolve: {
       alias: {
-        "@sentry/browser": path.resolve(
-          import.meta.dirname,
-          "../../packages/observability/node_modules/@sentry/browser"
-        ),
         "@": path.resolve(import.meta.dirname, "./src"),
         "@repo": path.resolve(import.meta.dirname, "../../packages"),
       },

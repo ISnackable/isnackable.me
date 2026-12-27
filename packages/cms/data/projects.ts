@@ -1,10 +1,13 @@
 import type { Locale } from "@repo/internationalization/locales";
-import { sanityFetch } from "../live";
 import {
   PROJECT_QUERY,
   PROJECTS_INDEX_QUERY,
   PROJECTS_META_QUERY,
 } from "../queries/projects";
+import type { PROJECTS_META_QUERY_RESULT } from "../sanity.types";
+import { sanityFetch } from "../server/fetch";
+
+export type ProjectMeta = PROJECTS_META_QUERY_RESULT[number];
 
 export const projectsPerPage = 12;
 

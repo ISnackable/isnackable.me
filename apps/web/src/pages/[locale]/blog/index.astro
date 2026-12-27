@@ -4,12 +4,12 @@ import { getBlogIndex, postsPerPage } from "@repo/cms/data/blog";
 import { getPage } from "@repo/cms/data/pages";
 import { contentText } from "@repo/cms/content/text";
 import JsonLd from "@/components/JsonLd.astro";
-import { parseBlogFilters } from "@/lib/blog-discovery";
+import { parseBlogFilters } from "@/components/blog/discovery";
 import { collectionHref } from "@/lib/pagination";
 import BlogCard from "@/components/blog/BlogCard.astro";
 import Pagination from "@/components/Pagination.astro";
 import BlogFiltersForm from "@/components/blog/BlogFiltersForm.astro";
-import ContentEmpty from "@/components/ContentEmpty.astro";
+import ContentEmpty from "@/components/content/ContentEmpty.astro";
 import Layout from "@/layouts/Layout.astro";
 import { getReaderPage } from "@/server/reader-layout";
 

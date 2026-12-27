@@ -1,9 +1,9 @@
 import "./fixtures/astro-jsdom";
 import en from "@repo/internationalization/messages/en.json";
-import "../src/components/home/music-player";
+import "../src/components/home/music/player";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import MusicPlayer from "../src/components/home/MusicPlayer.astro";
-import type { Track } from "../src/components/home/music-player";
+import MusicPlayer from "../src/components/home/music/MusicPlayer.astro";
+import type { Track } from "../src/components/home/music/player";
 import { render } from "./render";
 
 const labels = en.web.home.music;

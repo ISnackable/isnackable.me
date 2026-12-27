@@ -1,11 +1,14 @@
 import type { Locale } from "@repo/internationalization/locales";
-import { sanityFetch } from "../live";
 import {
   BLOG_INDEX_QUERY,
   blogSearchTerms,
   LATEST_POSTS_QUERY,
   POST_QUERY,
 } from "../queries/blog";
+import type { BLOG_INDEX_QUERY_RESULT } from "../sanity.types";
+import { sanityFetch } from "../server/fetch";
+
+export type PostMeta = BLOG_INDEX_QUERY_RESULT["posts"][number];
 
 export const postsPerPage = 6;
 

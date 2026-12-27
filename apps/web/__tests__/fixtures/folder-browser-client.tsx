@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { Folder } from "../../src/components/home/folder";
+import { Folder } from "../../src/components/home/folder/folder";
 
 const container = document.querySelector("#folder-fixture");
 if (container) {
