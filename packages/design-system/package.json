@@ -7,7 +7,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
-    "@embedpdf/core": "2.15.1",
+    "@embedpdf/core": "3.10.0",
     "@embedpdf/engines": "2.15.1",
     "@embedpdf/models": "2.15.1",
     "@embedpdf/plugin-document-manager": "2.15.1",
