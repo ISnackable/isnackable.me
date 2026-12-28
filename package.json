@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "pnpm --filter web build",
-    "build:browser": "node tests/fixtures/browser-servers.mjs && pnpm --filter web lanyard:smoke",
+    "build:browser": "node tests/fixtures/browser-servers.mjs",
     "check": "prettier --check . && pnpm lint && turbo boundaries && pnpm unused",
     "dev": "pnpm --filter web dev",
     "fix": "pnpm lint --fix && pnpm format",

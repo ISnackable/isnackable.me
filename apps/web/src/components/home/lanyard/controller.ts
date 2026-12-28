@@ -10,7 +10,8 @@ import {
 } from "./protocol";
 
 function mountBadge(container: HTMLElement) {
-  if (!container.dataset.config) {
+  const overlay = container.querySelector<HTMLElement>("[data-preview]");
+  if (!container.dataset.config || !overlay) {
     return;
   }
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -39,19 +40,15 @@ function mountBadge(container: HTMLElement) {
       .join(" · ");
   };
   describe(false);
-  const overlay = container.querySelector<HTMLElement>("[data-preview]");
   const canvas = document.createElement("canvas");
   canvas.className = styles.canvas;
   canvas.setAttribute("aria-hidden", "true");
   control.append(canvas);
   container.append(control);
   container.dataset.state = "loading";
-  overlay?.style.removeProperty("display");
-  overlay?.style.removeProperty("opacity");
-  let alive = true;
-  let interactive = false;
+  const listeners = new AbortController();
+  const { signal } = listeners;
   let visible = false;
-  let failed = false;
   let worker: Worker | null = null;
   let revision = 0;
   let readyRevision = -1;
@@ -79,11 +76,8 @@ function mountBadge(container: HTMLElement) {
     animation?.cancel();
     animation = null;
     handoffRevision = -1;
-    if (!interactive) {
-      canvas.style.opacity = "0";
-      if (overlay) {
-        overlay.style.opacity = "1";
-      }
+    if (control.disabled) {
+      canvas.style.removeProperty("opacity");
     }
   };
   const releasePointer = () => {
@@ -93,30 +87,20 @@ function mountBadge(container: HTMLElement) {
     captured = undefined;
   };
   const keepStatic = () => {
-    if (!alive || failed) {
+    if (signal.aborted) {
       return;
     }
-    failed = true;
-    interactive = false;
-    cancelHandoff();
-    clearTimeout(deadline);
-    worker?.terminate();
-    worker = null;
-    releasePointer();
+    stop();
     control.disabled = true;
     describe(false);
     canvas.remove();
     container.dataset.state = "static";
-    if (overlay) {
-      overlay.style.opacity = "1";
-      overlay.style.display = "";
-    }
   };
   const armDeadline = (pendingRevision: number) => {
     clearTimeout(deadline);
     deadline = setTimeout(() => {
       if (
-        !interactive &&
+        control.disabled &&
         revision === pendingRevision &&
         readyRevision !== pendingRevision
       ) {
@@ -131,11 +115,55 @@ function mountBadge(container: HTMLElement) {
       keepStatic();
     }
   };
+  // Decode once in the page. Workers cannot decode SVG blobs reliably.
+  // A fixed-size raster also handles SVGs with a viewBox but no intrinsic size.
+  const portrait = overlay.querySelector("img") ?? new Image();
+  let requestedPortrait: string | undefined;
+  let portraitRevision = 0;
+  const updatePortrait = () => {
+    const url = configuration.avatarUrl;
+    if (url === requestedPortrait) {
+      return;
+    }
+    requestedPortrait = url;
+    const current = ++portraitRevision;
+    if (!url) {
+      portrait.removeAttribute("src");
+      return;
+    }
+    if (portrait.src !== url) {
+      portrait.crossOrigin = "anonymous";
+      portrait.src = url;
+    }
+    portrait
+      .decode()
+      .then(() => {
+        if (!worker || current !== portraitRevision) {
+          return;
+        }
+        const surface = new OffscreenCanvas(512, 512);
+        const context = surface.getContext("2d");
+        if (!context) {
+          keepStatic();
+          return;
+        }
+        context.drawImage(portrait, 0, 0, surface.width, surface.height);
+        const image = surface.transferToImageBitmap();
+        worker.postMessage(
+          { type: "portrait", image } satisfies LanyardCommand,
+          [image]
+        );
+      })
+      .catch(() => {
+        if (current === portraitRevision) {
+          keepStatic();
+        }
+      });
+  };
   const handoff = () => {
     if (
-      !alive ||
-      failed ||
-      interactive ||
+      signal.aborted ||
+      !control.disabled ||
       !visible ||
       document.hidden ||
       readyRevision !== revision ||
@@ -147,8 +175,7 @@ function mountBadge(container: HTMLElement) {
     const current = revision;
     const finish = () => {
       if (
-        !alive ||
-        failed ||
+        signal.aborted ||
         current !== revision ||
         !visible ||
         document.hidden
@@ -158,25 +185,22 @@ function mountBadge(container: HTMLElement) {
       animation?.cancel();
       animation = null;
       send({ type: "reveal", revision });
-      if (failed) {
+      if (signal.aborted) {
         return;
       }
-      interactive = true;
       control.disabled = false;
-      canvas.dataset.ready = "true";
       container.dataset.state = "live";
     };
     // A worker message can precede OffscreenCanvas compositing. Leave the
-    // snapshot in place for two browser frames before exposing the canvas.
+    // preview in place for two browser frames before exposing the canvas.
     frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
-        if (!alive || failed || current !== revision) {
+        if (signal.aborted || current !== revision) {
           return;
         }
         canvas.style.opacity = "1";
-        const target = overlay ?? canvas;
-        animation = target.animate(
-          { opacity: overlay ? [1, 0] : [0, 1] },
+        animation = overlay.animate(
+          { opacity: [1, 0] },
           {
             duration: motion.matches ? 0 : 150,
             easing: "cubic-bezier(0.23, 1, 0.32, 1)",
@@ -188,7 +212,7 @@ function mountBadge(container: HTMLElement) {
     });
   };
   const configure = () => {
-    if (!alive || failed || !worker || !visible) {
+    if (signal.aborted || !worker || !visible) {
       return;
     }
     const measured = size();
@@ -198,9 +222,8 @@ function mountBadge(container: HTMLElement) {
     }
     lastConfiguration = key;
     revision++;
-    if (!interactive) {
+    if (control.disabled) {
       cancelHandoff();
-      canvas.removeAttribute("data-frame-ready");
       armDeadline(revision);
     }
     send({
@@ -209,6 +232,7 @@ function mountBadge(container: HTMLElement) {
       size: measured,
       revision,
     });
+    updatePortrait();
   };
   const visibility = () => {
     send({ type: "visibility", visible: visible && !document.hidden });
@@ -222,7 +246,7 @@ function mountBadge(container: HTMLElement) {
     }
   };
   const pointer = (type: LanyardPointer["type"], event: PointerEvent) => {
-    if (!interactive || failed) {
+    if (control.disabled) {
       return;
     }
     if (type === "pointerdown" && event.isPrimary && event.button === 0) {
@@ -249,7 +273,7 @@ function mountBadge(container: HTMLElement) {
   };
 
   const onWorkerMessage = ({ data }: MessageEvent<LanyardEvent>) => {
-    if (!alive || failed) {
+    if (signal.aborted) {
       return;
     }
     if (data.type === "error") {
@@ -257,11 +281,10 @@ function mountBadge(container: HTMLElement) {
     } else if (data.type === "ready" && data.revision === revision) {
       clearTimeout(deadline);
       readyRevision = data.revision;
-      canvas.dataset.frameReady = "true";
       handoff();
     } else if (data.type === "side") {
       describe(data.back);
-    } else if (data.type === "cursor" && interactive) {
+    } else if (data.type === "cursor" && !control.disabled) {
       canvas.style.cursor = data.value;
     }
   };
@@ -269,48 +292,40 @@ function mountBadge(container: HTMLElement) {
   const startWorker = () => {
     startupIdle = undefined;
     startupFrame = 0;
-    if (!alive || failed || worker || !visible || document.hidden) {
+    if (signal.aborted || worker || !visible || document.hidden) {
       return;
     }
-    if (
-      typeof Worker === "function" &&
-      "transferControlToOffscreen" in canvas
-    ) {
-      try {
-        worker = new Worker(new URL("./lanyard.worker.ts", import.meta.url), {
-          type: "module",
-        });
-        worker.onmessage = onWorkerMessage;
-        worker.onerror = (event) => {
-          event.preventDefault();
-          keepStatic();
-        };
-        const offscreen = canvas.transferControlToOffscreen();
-        const measured = size();
-        lastConfiguration = JSON.stringify([configuration, measured]);
-        worker.postMessage(
-          {
-            type: "init",
-            canvas: offscreen,
-            configuration,
-            size: measured,
-            revision,
-          } satisfies LanyardCommand,
-          [offscreen]
-        );
-        armDeadline(revision);
-      } catch {
+    try {
+      worker = new Worker(new URL("./lanyard.worker.ts", import.meta.url), {
+        type: "module",
+      });
+      worker.onmessage = onWorkerMessage;
+      worker.onerror = (event) => {
+        event.preventDefault();
         keepStatic();
-      }
-    } else {
+      };
+      const offscreen = canvas.transferControlToOffscreen();
+      const measured = size();
+      lastConfiguration = JSON.stringify([configuration, measured]);
+      worker.postMessage(
+        {
+          type: "init",
+          canvas: offscreen,
+          configuration,
+          size: measured,
+          revision,
+        } satisfies LanyardCommand,
+        [offscreen]
+      );
+      armDeadline(revision);
+      updatePortrait();
+    } catch {
       keepStatic();
     }
-
-    send({ type: "visibility", visible: visible && !document.hidden });
   };
   const resizeObserver = new ResizeObserver(configure);
   const intersection = new IntersectionObserver(([entry]) => {
-    if (!alive) {
+    if (signal.aborted) {
       return;
     }
     visible = entry.isIntersecting;
@@ -346,8 +361,6 @@ function mountBadge(container: HTMLElement) {
   });
   resizeObserver.observe(container);
   intersection.observe(container);
-  const listeners = new AbortController();
-  const { signal } = listeners;
   window.addEventListener("resize", configure, { signal });
   document.addEventListener("visibilitychange", visibility, { signal });
   motion.addEventListener("change", updateConfiguration, { signal });
@@ -359,7 +372,7 @@ function mountBadge(container: HTMLElement) {
 
   // Avoid fetching Three.js or allocating a WebGL context for an unseen hero.
   function scheduleWorker() {
-    if (failed || worker || startupIdle !== undefined || startupFrame) {
+    if (signal.aborted || worker || startupIdle !== undefined || startupFrame) {
       return;
     }
     if (typeof window.requestIdleCallback === "function") {
@@ -371,8 +384,8 @@ function mountBadge(container: HTMLElement) {
     }
   }
 
-  return () => {
-    alive = false;
+  function stop() {
+    listeners.abort();
     changes.disconnect();
     if (startupIdle !== undefined) {
       window.cancelIdleCallback(startupIdle);
@@ -381,11 +394,15 @@ function mountBadge(container: HTMLElement) {
     cancelHandoff();
     clearTimeout(deadline);
     worker?.terminate();
+    worker = null;
     releasePointer();
-    control.remove();
     resizeObserver.disconnect();
     intersection.disconnect();
-    listeners.abort();
+  }
+
+  return () => {
+    stop();
+    control.remove();
   };
 }
 
@@ -396,6 +413,7 @@ class LanyardBadge extends HTMLElement {
   }
   disconnectedCallback() {
     this.dispose?.();
+    this.dispose = undefined;
   }
 }
 

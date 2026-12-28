@@ -8,7 +8,6 @@
     "apps/web": {
       "entry": [
         "build-environment.ts!",
-        "scripts/lanyard/{capture.ts,generate.mjs,preview-inputs.ts}!",
         "__tests__/fixtures/{folder-browser-client.tsx,lanyard-browser-client.ts}"
       ],
       "project": [

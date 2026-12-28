@@ -1,56 +1,27 @@
 import "../../src/components/home/lanyard/controller";
-import styles from "../../src/components/home/lanyard/lanyard.module.css";
-import type { LanyardPreview } from "../../src/components/home/lanyard/preview";
-import { fixtureDictionary, fixturePortrait } from "./lanyard-data";
+import type { BadgeConfiguration } from "../../src/components/home/lanyard/configuration";
+import { fixturePortrait } from "./lanyard-data";
 
-declare global {
-  var __lanyardPreview: LanyardPreview | undefined;
-  var __lanyardInitialPortrait: string | undefined;
+const host = document.querySelector<HTMLElement>(".lanyard-host");
+const nav = document.querySelector("nav");
+const badge = document.querySelector<HTMLElement>("lanyard-badge");
+if (!host || !nav || !badge) {
+  throw new Error("Lanyard fixture markup missing");
 }
+const config: BadgeConfiguration = JSON.parse(badge.dataset.config ?? "{}");
+const configure = () => {
+  badge.dataset.config = JSON.stringify(config);
+};
 
-const root = document.querySelector("#lanyard-fixture");
-if (!root) {
-  throw new Error("Lanyard fixture root missing");
-}
-const host = document.createElement("div");
-host.className = "lanyard-host";
-const nav = document.createElement("nav");
-root.append(nav, host);
-const badge = document.createElement("lanyard-badge");
-badge.className = `lanyard-wrapper ${styles.wrapper}`;
-let updated = false;
-let portrait = false;
-let stalled = false;
-
-function configure() {
-  badge.dataset.config = JSON.stringify({
-    avatarUrl: stalled
-      ? "https://lanyard.test/stalled.png"
-      : portrait
-        ? fixturePortrait
-        : globalThis.__lanyardInitialPortrait,
-    dictionary: {
-      badgeProfile: {
-        ...fixtureDictionary.badgeProfile,
-        name: updated ? "Updated identity" : "Alex",
-      },
-      cardBackProfile: {
-        ...fixtureDictionary.cardBackProfile,
-        title: updated ? "Updated back" : "Access Profile",
-      },
-    },
-    fov: 11,
-  });
-}
-
-function control(title: string, click: () => void) {
+const control = (title: string, click: () => void) => {
   const button = document.createElement("button");
   button.textContent = title;
   button.onclick = click;
   nav.append(button);
-}
+};
 control("Update badge", () => {
-  updated = true;
+  config.dictionary.badgeProfile.name = "Updated identity";
+  config.dictionary.cardBackProfile.title = "Updated back";
   configure();
 });
 control("Dark theme", () =>
@@ -60,44 +31,13 @@ control("Toggle badge", () =>
   badge.isConnected ? badge.remove() : host.append(badge)
 );
 control("Toggle portrait", () => {
-  portrait = !portrait;
+  config.avatarUrl = config.avatarUrl ? undefined : fixturePortrait;
   configure();
 });
 control("Hide or restore badge", () => {
   host.hidden = !host.hidden;
 });
 control("Stall portrait", () => {
-  stalled = true;
+  config.avatarUrl = "https://lanyard.test/stalled.png";
   configure();
 });
-
-const preview = globalThis.__lanyardPreview;
-if (preview) {
-  const overlay = document.createElement("div");
-  overlay.dataset.preview = "";
-  overlay.className = styles.preview;
-  for (const theme of ["light", "dark"] as const) {
-    const layer = document.createElement("div");
-    layer.className = styles[theme];
-    for (const pose of ["entrance", "rest"] as const) {
-      const picture = document.createElement("picture");
-      picture.className = styles[pose];
-      const source = document.createElement("source");
-      const desktop = preview.desktop[theme][pose];
-      const mobile = preview.mobile[theme][pose];
-      source.media = "(min-width: 768px)";
-      source.srcset = `${desktop.src} 1x, ${desktop.src2x} 2x`;
-      const img = document.createElement("img");
-      img.loading = "lazy";
-      img.fetchPriority = "high";
-      img.src = mobile.src;
-      img.srcset = `${mobile.src} 1x, ${mobile.src2x} 2x`;
-      picture.append(source, img);
-      layer.append(picture);
-    }
-    overlay.append(layer);
-  }
-  badge.append(overlay);
-}
-configure();
-host.append(badge);

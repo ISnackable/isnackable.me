@@ -1,14 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { pathToFileURL } from "node:url";
 
 export const hostname = "127.0.0.1";
 export const webPort = 3101;
 export const webOrigin = `http://${hostname}:${webPort}`;
 
-if (
-  process.argv[1] &&
-  pathToFileURL(process.argv[1]).href === import.meta.url
-) {
+// Only the test build needs the local origin and live invalidation mode.
+if (import.meta.main) {
   const build = spawnSync("pnpm", ["build"], {
     env: {
       ...process.env,

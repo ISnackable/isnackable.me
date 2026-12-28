@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { fixturePortrait } from "../../apps/web/__tests__/fixtures/lanyard-data";
+import { webOrigin } from "../fixtures/browser-servers.mjs";
 
 const mondayContribution = /^Mon, .* contributions$/;
 const tuesdayContribution = /^Tue, .* contributions$/;
@@ -48,8 +50,23 @@ test("every visit home has one live badge and one worker", async ({
   page,
   isMobile,
 }) => {
+  // Sanity permits the site and dev origins. The isolated test Worker has its own origin.
+  await page.route("https://cdn.sanity.io/images/**", async (route) => {
+    const request = route.request();
+    if (
+      request.resourceType() !== "image" ||
+      (await request.headerValue("origin")) !== webOrigin
+    ) {
+      return route.continue();
+    }
+    return route.fulfill({
+      contentType: "image/png",
+      headers: { "access-control-allow-origin": webOrigin },
+      body: Buffer.from(fixturePortrait.split(",")[1], "base64"),
+    });
+  });
   await page.goto("/en");
-  const badge = page.locator(".lanyard-wrapper");
+  const badge = page.locator("lanyard-badge");
   test.skip(
     (await badge.count()) === 0,
     "The published homepage has no badge."

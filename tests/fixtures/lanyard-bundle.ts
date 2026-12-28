@@ -1,4 +1,4 @@
-import { bundleBrowser } from "../../apps/web/scripts/bundle-browser";
+import { bundleBrowser } from "../../apps/web/__tests__/bundle-browser";
 
 const LANYARD_FILE = /\/lanyard\/controller\.ts$/;
 const RENDERER_FILE = /\/lanyard\/renderer\.ts$/;
@@ -19,12 +19,12 @@ function instrumentRenderer(original: string) {
   }
 
   before(
-    "await renderer.compileAsync",
-    "await new Promise(resolve => setTimeout(resolve, globalThis.__fixtureStartupDelay || 0));"
+    'canvas.addEventListener("webglcontextlost",',
+    'globalThis.addEventListener("lose-graphics", () => renderer.getContext().getExtension("WEBGL_lose_context").loseContext());'
   );
   before(
-    "const response = await fetch",
-    'if (url.endsWith("/stalled.png")) await new Promise(() => {});'
+    "await renderer.compileAsync",
+    "await new Promise(resolve => setTimeout(resolve, globalThis.__fixtureStartupDelay || 0));"
   );
   before(
     'emit({ type: "ready", revision });',
@@ -63,7 +63,7 @@ function instrumentRenderer(original: string) {
     "if (visible && !resting)",
     `
     if (resting) emit({type:"fixture-sleep"});
-    if (simulationTime > 1.5 && !globalThis.__fixturePoseCaptured) {
+    if (sim.calm > 0.1 && !globalThis.__fixturePoseCaptured) {
       globalThis.__fixturePoseCaptured = true;
       emit({type:"fixture-pose",y:sim.body.position.y});
     }

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import react from "@vitejs/plugin-react";
-import { bundleBrowser } from "../../apps/web/scripts/bundle-browser";
+import { bundleBrowser } from "../../apps/web/__tests__/bundle-browser";
 import { portfolioStyles } from "../fixtures/portfolio-styles";
 
 let clientBundle: string;

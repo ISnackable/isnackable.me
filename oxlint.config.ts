@@ -19,7 +19,6 @@ export default defineConfig({
     "**/coverage/**",
     ...cloudflare.ignorePatterns,
     "**/public/**",
-    "**/generated/**",
     "**/.cache/**",
     "**/.agents/**",
     "**/test-results/**",
@@ -78,14 +77,6 @@ export default defineConfig({
           "tests/browser/internationalization.spec.ts": 3,
           "tests/browser/lanyard.spec.ts": 4,
           "tests/browser/smoke.spec.ts": 6,
-        },
-      },
-    ],
-    "landmines/no-fixed-sleep": [
-      "error",
-      {
-        allow: {
-          "tests/browser/lanyard.spec.ts": 4,
         },
       },
     ],

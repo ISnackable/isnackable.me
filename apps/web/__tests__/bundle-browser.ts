@@ -1,10 +1,9 @@
-import { fileURLToPath } from "node:url";
 import { build, type Plugin } from "vite";
 
 /** Bundle an isolated browser entry for Playwright without writing any site assets. */
 export async function bundleBrowser(entry: string, plugins: Plugin[] = []) {
   const result = await build({
-    root: fileURLToPath(new URL("../", import.meta.url)),
+    root: import.meta.dirname + "/..",
     configFile: false,
     envDir: false,
     publicDir: false,

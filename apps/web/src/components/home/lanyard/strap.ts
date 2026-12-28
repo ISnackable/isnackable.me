@@ -7,10 +7,9 @@ import {
   type PerspectiveCamera,
   Vector3,
 } from "three";
-import { CLAMP_BODY, EYELET_RADIUS } from "./geometry";
+import { CLAMP_BODY, EYELET_RADIUS, strapWidth } from "./layout";
 import { JOINTS, type Simulation } from "./simulation";
 
-export const strapWidth = 0.36 * 0.28;
 const SAMPLES = 72;
 const BAND_COLUMNS = [0, 0.07, 0.93, 1];
 const BAND_BEND = [-0.95, -0.28, 0.28, 0.95];
@@ -66,7 +65,6 @@ export function createStrapUpdater(
     up: new Vector3(),
     across: new Vector3(),
     facing: new Vector3(),
-    end: new Vector3(),
   };
 
   // Follow the simulated joints, then tuck the end into the metal clip.
@@ -155,15 +153,11 @@ export function createStrapUpdater(
         uv.setXY(k, BAND_COLUMNS[c], v);
       }
     }
-    work.end.copy(across);
     position.needsUpdate = true;
     normal.needsUpdate = true;
     uv.needsUpdate = true;
 
-    across
-      .copy(work.end)
-      .addScaledVector(axis, -work.end.dot(axis))
-      .normalize();
+    across.addScaledVector(axis, -across.dot(axis)).normalize();
     facing.crossVectors(across, axis).normalize();
     work.basis.makeBasis(across, axis, facing);
     clampGroup.quaternion.setFromRotationMatrix(work.basis);

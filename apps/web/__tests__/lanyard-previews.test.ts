@@ -1,78 +1,52 @@
+import { JSDOM } from "jsdom";
 import { expect, test } from "vitest";
-import { LANYARD_PREVIEW_VERSION } from "../src/components/home/lanyard/preview";
-import { lanyardPreviewKey } from "../src/components/home/lanyard/preview-key";
-import { findLanyardPreview } from "../src/components/home/lanyard/previews";
+import Lanyard from "../src/components/home/lanyard/Lanyard.astro";
 import { fixtureDictionary } from "./fixtures/lanyard-data";
+import { render } from "./render";
 
-const portrait =
-  "https://cdn.sanity.io/images/project/dataset/portrait.png?rect=0,0,512,512";
-const key = lanyardPreviewKey(fixtureDictionary, portrait);
-const images = {
-  entrance: { src: "/entrance.webp", src2x: "/entrance-2x.webp" },
-  rest: { src: "/rest.webp", src2x: "/rest-2x.webp" },
-};
-const preview = {
-  contentKey: key,
-  desktop: { light: images, dark: images },
-  mobile: { light: images, dark: images },
-};
+test.each([
+  { name: "Alex", detail: "Web", summary: "One line" },
+  { name: "Longer Name Here", detail: "Updated detail", summary: "Two\nlines" },
+  { name: "トミー", detail: "日本語", summary: "デザイン" },
+  { name: "小明", detail: "中文", summary: "设计师" },
+])(
+  "the initial HTML and worker receive the same profile for $name",
+  async ({ name, detail, summary }) => {
+    const badgeProfile = {
+      ...fixtureDictionary.badgeProfile,
+      name,
+      details: [detail],
+      summary,
+    };
+    const dictionary = { ...fixtureDictionary, badgeProfile };
+    const avatarUrl =
+      "https://cdn.sanity.io/images/example/portrait.png?w=512&h=512";
+    const html = await render(Lanyard, { dictionary, avatarUrl });
+    const { document } = new JSDOM(html).window;
+    const config = document
+      .querySelector("lanyard-badge")
+      ?.getAttribute("data-config");
+    expect(JSON.parse(config ?? "{}")).toEqual({
+      dictionary,
+      avatarUrl,
+    });
+    const preview = document.querySelector("[data-preview]");
+    expect(preview?.textContent).toContain(name);
+    expect(preview?.textContent).toContain(detail);
+    expect(preview?.textContent).toContain(`@alex-example · ${summary}`);
+    expect(preview?.querySelector("img")?.getAttribute("src")).toBe(avatarUrl);
+    expect(preview?.querySelector("button, a, canvas, picture")).toBeNull();
+    expect(preview?.querySelectorAll("img")).toHaveLength(1);
+  }
+);
 
-const manifest = {
-  version: LANYARD_PREVIEW_VERSION,
-  previews: { [key]: preview },
-};
-
-test("uses the matching published preview for both initial and revalidated pages", () => {
-  expect(findLanyardPreview(manifest, fixtureDictionary, portrait)).toEqual(
-    preview
+test("a portrait is optional and only front fields appear in the preview", async () => {
+  const html = await render(Lanyard, { dictionary: fixtureDictionary });
+  const { document } = new JSDOM(html).window;
+  const preview = document.querySelector("[data-preview]");
+  expect(preview?.querySelector("img")).toBeNull();
+  expect(preview?.textContent).toContain("Alex");
+  expect(preview?.textContent).not.toContain(
+    fixtureDictionary.cardBackProfile.title
   );
-});
-
-test("never flashes an old name, detail, or portrait after a CMS edit", () => {
-  for (const badgeProfile of [
-    { ...fixtureDictionary.badgeProfile, name: "New name" },
-    { ...fixtureDictionary.badgeProfile, details: ["Updated detail"] },
-  ]) {
-    expect(
-      findLanyardPreview(
-        manifest,
-        { ...fixtureDictionary, badgeProfile },
-        portrait
-      )
-    ).toBeUndefined();
-  }
-  expect(
-    findLanyardPreview(manifest, fixtureDictionary, `${portrait}&crop=top`)
-  ).toBeUndefined();
-});
-
-test("back-only edits retain the current front preview", () => {
-  expect(
-    findLanyardPreview(
-      manifest,
-      {
-        ...fixtureDictionary,
-        cardBackProfile: {
-          ...fixtureDictionary.cardBackProfile,
-          title: "Updated access",
-        },
-      },
-      portrait
-    )
-  ).toEqual(preview);
-});
-
-test("omits missing, incompatible, or mismatched preview artifacts", () => {
-  for (const fixture of [
-    undefined,
-    { ...manifest, version: -1 },
-    {
-      ...manifest,
-      previews: { [key]: { ...preview, contentKey: "outdated" } },
-    },
-  ]) {
-    expect(
-      findLanyardPreview(fixture, fixtureDictionary, portrait)
-    ).toBeUndefined();
-  }
 });

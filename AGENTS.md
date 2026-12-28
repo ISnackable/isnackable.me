@@ -14,7 +14,7 @@ Repo-specific guidance for AI agents working in this project. Read this before e
 All commands run from the repo root unless noted. Package manager is **pnpm** (workspaces in `apps/*` and `packages/*`).
 
 - `pnpm dev` runs the Astro site on port 3001, including `/files` and `/studio`.
-- Run `pnpm exec playwright install chromium webkit` before the first build or browser test. `pnpm build` runs Astro, including the lanyard preview hook. Run tests separately.
+- `pnpm build` builds the Astro Worker without a browser. Run `pnpm exec playwright install chromium webkit` before the first browser test or after upgrading Playwright.
 - `pnpm test` runs the workspace tests. Use `pnpm --filter web exec vitest run <path>` for a single test.
 - `pnpm build:browser` and `pnpm test:browser` build and exercise the Worker in Miniflare on port 3101.
 - `pnpm check` runs Prettier, type-aware Oxlint with Cloudflare and Landmines, Turbo boundaries and Knip. `pnpm lint` runs just Astro sync and Oxlint. Lower the warning cap and remove per-file allowances as you fix them.
@@ -49,7 +49,7 @@ Keep the exclusions in `.prettierignore` and `oxlint.config.ts` in sync for thes
 
 ## Deployment
 
-Run `pnpm build` at the root or `pnpm exec cf build` in `apps/web`. Both use Astro’s build hook. Verify at the root with `pnpm --filter web exec cf deploy --dry-run --prebuilt`.
+Run `pnpm build` at the root or `pnpm exec cf build` in `apps/web`. Verify at the root with `pnpm --filter web exec cf deploy --dry-run --prebuilt`.
 The [development guide](docs/development.md) describes Worker deployment and runtime configuration.
 
 ## Primary references

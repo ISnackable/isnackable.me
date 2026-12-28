@@ -28,8 +28,6 @@ dist/
 *.tsbuildinfo
 /packages/cms/schema.json
 /packages/cms/functions/*/.build/
-/apps/web/generated/lanyard/
-/apps/web/public/assets/lanyard/generated/
 
 # Test output and diagnostics
 coverage/

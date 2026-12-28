@@ -4,9 +4,7 @@ import { githubUsername, httpsUrl } from "@repo/cms/content/site";
 import { contentText } from "@repo/cms/content/text";
 import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
 import { stegaClean } from "@sanity/client/stega";
-import { getLanyardPreview } from "@/components/home/lanyard/previews";
-import { LANYARD_HERO_FOV } from "./lanyard/preview";
-import { lanyardDictionary } from "./lanyard/profile";
+import type { BadgeConfiguration } from "./lanyard/configuration";
 import type { Track } from "./music/player";
 
 type HomeCopy = PortfolioDictionary["web"]["home"];
@@ -58,19 +56,25 @@ export function getHeroContent(
 function getBadge(
   badge: NonNullable<HeroSectionContent["badge"]>,
   copy: HomeCopy["lanyard"]
-) {
-  const dictionary = lanyardDictionary(
-    badge,
-    copy.placeholderName,
-    copy.flipBack
-  );
-  const avatarUrl = portraitUrl(badge.portrait);
-  const preview = getLanyardPreview(dictionary, avatarUrl);
+): BadgeConfiguration {
   return {
-    avatarUrl: preview?.portrait ?? avatarUrl,
-    dictionary,
-    fov: LANYARD_HERO_FOV,
-    preview,
+    avatarUrl: portraitUrl(badge.portrait),
+    dictionary: stegaClean({
+      badgeProfile: {
+        name: contentText(badge.displayName) || copy.placeholderName,
+        status: badge.status ?? "",
+        pass: badge.pass ?? "",
+        handle: badge.handle ?? "",
+        summary: badge.summary ?? "",
+        details: badge.details ?? [],
+      },
+      cardBackProfile: {
+        title: badge.backTitle ?? "",
+        subtitle: badge.backSubtitle ?? "",
+        description: badge.backDescription ?? "",
+        footer: copy.flipBack,
+      },
+    }),
   };
 }
 

@@ -97,6 +97,7 @@ test("the badge's name and portrait come from its own fields", () => {
     w: "512",
     h: "512",
     fit: "crop",
+    fm: "webp",
   });
 });
 

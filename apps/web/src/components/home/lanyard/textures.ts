@@ -12,14 +12,10 @@ import {
   PMREMGenerator,
   RepeatWrapping,
   Scene,
-  SRGBColorSpace,
   type WebGLRenderer,
 } from "three";
-import type { BadgeCanvas } from "./content";
-export const createCanvas = (): BadgeCanvas =>
-  typeof document === "undefined"
-    ? new OffscreenCanvas(1, 1)
-    : document.createElement("canvas");
+import { weavePattern } from "./face";
+
 // Deterministic texture noise uses 32-bit arithmetic.
 const seeded = (start: number) => {
   let state = start >>> 0;
@@ -73,18 +69,9 @@ export const buildEnvironment = (renderer: WebGLRenderer) => {
   return target;
 };
 
-export const makeCanvasTexture = (canvas: BadgeCanvas, anisotropy: number) => {
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = anisotropy;
-  return texture;
-};
-
 export const buildGrainTexture = () => {
   const size = 128;
-  const canvas = createCanvas();
-  canvas.width = size;
-  canvas.height = size;
+  const canvas = new OffscreenCanvas(size, size);
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     return new CanvasTexture(canvas);
@@ -174,25 +161,31 @@ export const buildWeaveTexture = () => {
   return texture;
 };
 
-export const paintStrap = (canvas: BadgeCanvas) => {
-  const across = 192;
-  const along = across * 2;
-  canvas.width = across;
-  canvas.height = along;
+export const paintStrap = (canvas: OffscreenCanvas) => {
+  const { width, height, threads, fabric, edge } = weavePattern;
+  const rows = Math.round((width * 2) / height);
+  const length = rows * height;
+  canvas.width = Math.round(width * 4);
+  canvas.height = length * 4;
   const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    return along / across;
+  if (ctx) {
+    ctx.scale(canvas.width / width, canvas.height / length);
+    ctx.fillStyle = fabric;
+    ctx.fillRect(0, 0, width, length);
+    for (const thread of threads) {
+      const path = new Path2D(thread.path);
+      ctx.save();
+      ctx.strokeStyle = thread.color;
+      ctx.lineWidth = thread.width;
+      for (let row = 0; row < rows; row++) {
+        ctx.stroke(path);
+        ctx.translate(0, height);
+      }
+      ctx.restore();
+    }
+    ctx.fillStyle = edge;
+    ctx.fillRect(0, 0, 1, length);
+    ctx.fillRect(width - 1, 0, 1, length);
   }
-  ctx.fillStyle = "#111111";
-  ctx.fillRect(0, 0, across, along);
-  ctx.fillStyle = "rgba(255,255,255,0.05)";
-  for (let y = 0; y < along; y += 4) {
-    ctx.fillRect(0, y, across, 1);
-  }
-  ctx.fillStyle = "rgba(255,255,255,0.2)";
-  for (let y = 0; y < along; y += 14) {
-    ctx.fillRect(across * 0.075, y, 2, 8);
-    ctx.fillRect(across * 0.925 - 2, y, 2, 8);
-  }
-  return along / across;
+  return length / width;
 };

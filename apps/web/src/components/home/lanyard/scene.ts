@@ -1,17 +1,18 @@
 import {
+  CanvasTexture,
   ClampToEdgeWrapping,
   Color,
   DirectionalLight,
   DoubleSide,
   Group,
   Mesh,
-  MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   NeutralToneMapping,
   PerspectiveCamera,
   RepeatWrapping,
   Scene,
+  ShaderMaterial,
   SRGBColorSpace,
   TorusGeometry,
   Vector2,
@@ -19,24 +20,24 @@ import {
 } from "three";
 import {
   BEVEL,
-  buildCardGeometry,
-  buildClampGeometry,
+  CAMERA_DISTANCE,
+  CAMERA_FOV,
   CLAMP_BODY,
   cardLayout,
-  disposeGeometries,
+  strapWidth,
   EYELET_RADIUS,
+  RING_ANGLE,
   RING_RADIUS,
   RING_TUBE,
   THICKNESS,
-} from "./geometry";
+} from "./layout";
+import { buildCardGeometry, buildClampGeometry } from "./geometry";
 import type { Simulation } from "./simulation";
-import { buildBandGeometry, createStrapUpdater, strapWidth } from "./strap";
+import { buildBandGeometry, createStrapUpdater } from "./strap";
 import {
   buildEnvironment,
   buildGrainTexture,
   buildWeaveTexture,
-  createCanvas,
-  makeCanvasTexture,
   paintStrap,
 } from "./textures";
 
@@ -46,11 +47,44 @@ const glossyFinish = {
   clearcoatRoughness: 0.06,
 };
 
+// The canvas already contains display-ready sRGB ink. Keep it premultiplied
+// through filtering and blending so transparent texels cannot darken the type.
+function createInk(canvas: OffscreenCanvas) {
+  const texture = new CanvasTexture(canvas);
+  texture.premultiplyAlpha = true;
+  const material = new ShaderMaterial({
+    transparent: true,
+    premultipliedAlpha: true,
+    toneMapped: false,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -4,
+    uniforms: { ink: { value: texture } },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform sampler2D ink;
+      void main() {
+        // Favor the finer mip at rest, retaining filtering as the card turns.
+        vec4 pixel = texture2D(ink, vUv, -0.68);
+        // Blend 60% toward smoothstep coverage without unpremultiplying.
+        float a = pixel.a;
+        gl_FragColor = pixel * (1.0 + 0.6 * (1.0 - a) * (2.0 * a - 1.0));
+      }
+    `,
+  });
+  return { texture, material };
+}
+
 /** One WebGL context owns every mesh, material and texture for a mounted badge. */
-export function createBadgeScene(
-  canvas: HTMLCanvasElement | OffscreenCanvas,
-  sim: Simulation
-) {
+export function createBadgeScene(canvas: OffscreenCanvas, sim: Simulation) {
   const renderer = new WebGLRenderer({
     canvas,
     antialias: true,
@@ -63,21 +97,25 @@ export function createBadgeScene(
   renderer.toneMappingExposure = 1;
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const scene = new Scene();
-  const environment = buildEnvironment(renderer);
-  scene.environment = environment.texture;
-  const camera = new PerspectiveCamera(24, 1, 1, 100);
+  scene.environment = buildEnvironment(renderer).texture;
+  const camera = new PerspectiveCamera(CAMERA_FOV, 1, 1, 100);
+  camera.position.z = CAMERA_DISTANCE;
   const keyLight = new DirectionalLight(0xff_ff_ff, 1.6);
   keyLight.position.set(-2.5, 4, 6);
   const fillLight = new DirectionalLight(0xff_ff_ff, 0.35);
   fillLight.position.set(3, -1, 4);
   scene.add(keyLight, fillLight);
 
-  const frontCanvas = createCanvas();
-  const backCanvas = createCanvas();
-  const strapCanvas = createCanvas();
-  const frontTexture = makeCanvasTexture(frontCanvas, anisotropy);
-  const backTexture = makeCanvasTexture(backCanvas, anisotropy);
-  const strapTexture = makeCanvasTexture(strapCanvas, anisotropy);
+  const frontCanvas = new OffscreenCanvas(1, 1);
+  const backCanvas = new OffscreenCanvas(1, 1);
+  const strapCanvas = new OffscreenCanvas(1, 1);
+  const { texture: frontTexture, material: frontInkMaterial } =
+    createInk(frontCanvas);
+  const { texture: backTexture, material: backInkMaterial } =
+    createInk(backCanvas);
+  const strapTexture = new CanvasTexture(strapCanvas);
+  strapTexture.colorSpace = SRGBColorSpace;
+  strapTexture.anisotropy = anisotropy;
   strapTexture.wrapS = ClampToEdgeWrapping;
   strapTexture.wrapT = RepeatWrapping;
   const grain = buildGrainTexture();
@@ -92,24 +130,6 @@ export function createBadgeScene(
     normalMap: grain,
     normalScale: new Vector2(0.06, 0.06),
   });
-  // Text and pills keep their authored colors, independent of the lights.
-  // The physical surfaces beneath them retain the updated card finish.
-  const inkOptions = {
-    transparent: true,
-    toneMapped: false,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -4,
-  };
-  const frontInkMaterial = new MeshBasicMaterial({
-    ...inkOptions,
-    map: frontTexture,
-  });
-  const backInkMaterial = new MeshBasicMaterial({
-    ...inkOptions,
-    map: backTexture,
-  });
   const edgeMaterial = new MeshPhysicalMaterial({
     roughness: 0.35,
     clearcoat: 1,
@@ -121,6 +141,8 @@ export function createBadgeScene(
     roughness: 0.16,
   });
   const bandMaterial = new MeshPhysicalMaterial({
+    // Compensate for the key light on the otherwise flat preview colors.
+    color: 0xe4_e4_e4,
     map: strapTexture,
     normalMap: weave,
     normalScale: new Vector2(0.7, 0.7),
@@ -144,7 +166,7 @@ export function createBadgeScene(
     new TorusGeometry(RING_RADIUS, RING_TUBE, 18, 72),
     metalMaterial
   );
-  ring.rotation.y = Math.PI / 2 - 0.7;
+  ring.rotation.y = RING_ANGLE;
   cardGroup.add(bodyMesh, frontMesh, backMesh, frontInk, backInk, ring);
   scene.add(cardGroup);
 
@@ -204,42 +226,6 @@ export function createBadgeScene(
     renderer.render(scene, camera);
   };
 
-  function dispose() {
-    disposeGeometries([
-      bodyMesh,
-      frontMesh,
-      backMesh,
-      frontInk,
-      backInk,
-      ring,
-      clampMesh,
-      eyelet,
-      band,
-    ]);
-    for (const material of [
-      frontMaterial,
-      backMaterial,
-      frontInkMaterial,
-      backInkMaterial,
-      edgeMaterial,
-      metalMaterial,
-      bandMaterial,
-    ]) {
-      material.dispose();
-    }
-    for (const texture of [
-      frontTexture,
-      backTexture,
-      strapTexture,
-      grain,
-      weave,
-    ]) {
-      texture.dispose();
-    }
-    environment.dispose();
-    renderer.dispose();
-    renderer.forceContextLoss();
-  }
   return {
     renderer,
     scene,
@@ -252,6 +238,5 @@ export function createBadgeScene(
     backTexture,
     setTheme,
     render,
-    dispose,
   };
 }

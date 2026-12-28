@@ -1,17 +1,10 @@
 import { MathUtils, Vector3 } from "three";
-import { type BadgePortrait, paintBadgeFace } from "./content";
-import { BEVEL, cardLayout as layout, THICKNESS } from "./geometry";
+import { paintBadgeFace } from "./content";
+import { cardLayout as layout, VIEW_HEIGHT } from "./layout";
 import { createBadgePointer } from "./pointer";
-import type {
-  LanyardConfiguration,
-  LanyardEvent,
-  LanyardRenderer,
-  LanyardSize,
-} from "./protocol";
+import type { LanyardCommand, LanyardEvent } from "./protocol";
 import { createBadgeScene } from "./scene";
 import {
-  configureSimulation,
-  createPhysics,
   createSimulation,
   flipSimulation,
   PHYSICS_STEP,
@@ -22,71 +15,16 @@ import {
 } from "./simulation";
 
 const MAX_FACE_SIZE = 2048;
-const FACE_OVERSAMPLE = 3;
+const FACE_OVERSAMPLE = 1.75;
+const FACE_STEP = 32;
 
-const scheduleFrame = (callback: FrameRequestCallback) =>
-  typeof requestAnimationFrame === "function"
-    ? requestAnimationFrame(callback)
-    : setTimeout(() => callback(performance.now()), 16);
-type FrameId = ReturnType<typeof scheduleFrame>;
-const cancelFrame = (id: FrameId) =>
-  typeof id === "number" && typeof cancelAnimationFrame === "function"
-    ? cancelAnimationFrame(id)
-    : clearTimeout(id);
-const closePortrait = (portrait: BadgePortrait | null) => {
-  if (portrait && "close" in portrait) {
-    portrait.close();
-  }
-};
-const loadPortrait = async (
-  url: string,
-  signal: AbortSignal
-): Promise<BadgePortrait | null> => {
-  try {
-    if (typeof document === "undefined") {
-      const response = await fetch(url, { signal });
-      if (!response.ok) {
-        return null;
-      }
-      return await createImageBitmap(await response.blob());
-    }
-    return await new Promise<HTMLImageElement | null>((resolve) => {
-      const image = new Image();
-      const finish = (value: HTMLImageElement | null) => {
-        image.onload = null;
-        image.onerror = null;
-        signal.removeEventListener("abort", abort);
-        resolve(value);
-      };
-      const abort = () => finish(null);
-      signal.addEventListener("abort", abort, { once: true });
-      image.crossOrigin = "anonymous";
-      image.decoding = "async";
-      image.onload = () => finish(image);
-      image.onerror = () => finish(null);
-      image.src = url;
-    });
-  } catch {
-    return null;
-  }
-};
-
-const physics = createPhysics({
-  gravity: 1,
-  damping: 0.5,
-  elasticity: 0.5,
-  breeze: 0,
-  reducedMotion: false,
-});
-
-/** Capture and the interactive worker use the same prepare → reveal lifecycle. */
+/** Hold the first complete frame until the page releases the physics loop. */
 export function createLanyardRenderer(
-  canvas: HTMLCanvasElement | OffscreenCanvas,
-  configuration: LanyardConfiguration,
-  initialSize: LanyardSize,
-  emit: (event: LanyardEvent) => void,
-  initialRevision = 0
-): LanyardRenderer {
+  initial: Extract<LanyardCommand, { type: "init" }>,
+  emit: (event: LanyardEvent) => void
+) {
+  const { canvas } = initial;
+  let { configuration: settings, size, revision } = initial;
   const sim = createSimulation();
   const badgeScene = createBadgeScene(canvas, sim);
 
@@ -100,45 +38,26 @@ export function createLanyardRenderer(
     backTexture,
     setTheme,
     render,
-    dispose,
   } = badgeScene;
-  let settings = configuration;
-  let applied: LanyardConfiguration | undefined;
-  let framingKey = "";
-  let avatar: BadgePortrait | null = null;
-  let avatarRequest: AbortController | null = null;
-  const view = { width: 1, height: 1 };
-  let ready = false;
+  let avatar: ImageBitmap | null = null;
   let released = false;
-  let revision = initialRevision;
-  let preparation = 0;
-  let avatarTask: Promise<boolean> = Promise.resolve(true);
-  let frameId: FrameId = 0;
-  let lastFrameTime = performance.now();
-  let simulationTime = 0;
+  let frameId = 0;
+  let lastFrameTime = 0;
   let accumulatedTime = 0;
   let visible = true;
-  let alive = true;
   const restPosition = new Vector3();
 
   const paintFaces = () => {
-    // Allocate for the badge's actual physical pixels, with 3x headroom for
-    // sharp text. A 2K cap applies to the longest side, not just its width.
-    const viewHeight = 60 * Math.tan((settings.fov * Math.PI) / 360);
+    // Match the displayed height closely. Large power-of-two jumps blur fine
+    // strokes when mipmapped. Small steps still absorb fractional resizes.
     const pixelHeight =
-      (view.height * layout.height * renderer.getPixelRatio()) / viewHeight;
-    const longestSide = Math.max(
-      pixelHeight,
-      (pixelHeight * layout.width) / layout.height
-    );
-    const resolution = MathUtils.clamp(
-      2 ** Math.ceil(Math.log2(longestSide * FACE_OVERSAMPLE)),
-      512,
+      (size.height * layout.height * size.pixelRatio) / VIEW_HEIGHT;
+    const height = MathUtils.clamp(
+      Math.ceil((pixelHeight * FACE_OVERSAMPLE) / FACE_STEP) * FACE_STEP,
+      256,
       MAX_FACE_SIZE
     );
-    const scale = resolution / Math.max(layout.width, layout.height);
-    const width = Math.round(layout.width * scale);
-    const height = Math.round(layout.height * scale);
+    const width = Math.round((height * layout.width) / layout.height);
     if (frontCanvas.width !== width || frontCanvas.height !== height) {
       frontCanvas.width = width;
       frontCanvas.height = height;
@@ -165,86 +84,8 @@ export function createLanyardRenderer(
     backTexture.needsUpdate = true;
   };
 
-  const loadAvatar = (url?: string) => {
-    avatarRequest?.abort();
-    closePortrait(avatar);
-    avatar = null;
-    if (!url) {
-      avatarTask = Promise.resolve(true);
-      return;
-    }
-    const request = new AbortController();
-    avatarRequest = request;
-    avatarTask = loadPortrait(url, request.signal).then((portrait) => {
-      if (!alive || request.signal.aborted) {
-        closePortrait(portrait);
-        return false;
-      }
-      avatar = portrait;
-      paintFaces();
-      return Boolean(portrait);
-    });
-  };
-
-  const frameView = () => {
-    const aspect = view.width / view.height;
-    // Retain the original hero camera, card dimensions, and responsive framing.
-    const viewHeight = 60 * Math.tan((settings.fov * Math.PI) / 360);
-    camera.fov = settings.fov;
-    camera.aspect = aspect;
-    camera.position.set(0, 0, 30);
-    camera.lookAt(0, 0, 0);
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
-    const anchorY = viewHeight / 2 + 0.2;
-    const top = view.width < 320 ? 0.047 : 0.36;
-    const cardTop = viewHeight / 2 - viewHeight * top;
-    const hangTop = cardTop + (layout.hangY - layout.height / 2);
-    sim.anchor.set(0, anchorY, 0);
-    configureSimulation(sim, layout, anchorY - hangTop, THICKNESS + BEVEL * 2);
-    sim.nodes[0].copy(sim.anchor);
-    sim.previous[0].copy(sim.anchor);
-  };
-
-  // Reframe on resize without restarting a simulation the user is dragging.
-  function updateAppearance() {
-    const nextFrame = [
-      view.width,
-      view.height,
-      settings.fov,
-      renderer.getPixelRatio(),
-    ].join("|");
-    const resized = nextFrame !== framingKey;
-    if (resized) {
-      frameView();
-      if (!applied) {
-        placeHanging(sim, layout, false);
-      }
-      framingKey = nextFrame;
-    }
-    const avatarChanged = settings.avatarUrl !== applied?.avatarUrl;
-    const themeChanged = settings.isDark !== applied?.isDark;
-    if (avatarChanged) {
-      loadAvatar(settings.avatarUrl);
-    }
-    if (themeChanged) {
-      setTheme(settings.isDark);
-    }
-    if (
-      resized ||
-      avatarChanged ||
-      themeChanged ||
-      settings.dictionary !== applied?.dictionary
-    ) {
-      paintFaces();
-    }
-    applied = settings;
-  }
   const tick = (now: number) => {
     frameId = 0;
-    if (!alive) {
-      return;
-    }
     const elapsedSeconds = Math.min(
       1 / 30,
       Math.max(0, (now - lastFrameTime) / 1000)
@@ -255,14 +96,7 @@ export function createLanyardRenderer(
     // jitter, so a settled badge can actually sleep on variable-refresh phones.
     const steps = Math.floor((accumulatedTime + 1e-9) / PHYSICS_STEP);
     for (let step = 0; step < steps; step++) {
-      simulationTime += PHYSICS_STEP;
-      stepSimulation(
-        sim,
-        PHYSICS_STEP,
-        physics,
-        simulationTime,
-        pointer.dragTarget
-      );
+      stepSimulation(sim, PHYSICS_STEP, pointer.dragTarget);
     }
     accumulatedTime = Math.max(0, accumulatedTime - steps * PHYSICS_STEP);
     const body = sim.body;
@@ -271,30 +105,23 @@ export function createLanyardRenderer(
         body.position.x + body.position.y + body.position.z + body.quaternion.w
       )
     ) {
-      placeHanging(sim, layout, false);
+      placeHanging(sim);
     }
     render();
-    const resting = sim.calm > 1.2 && physics.breeze === 0;
+    const resting = sim.calm > 1.2;
     if (visible && !resting) {
-      frameId = scheduleFrame(tick);
+      frameId = requestAnimationFrame(tick);
     }
   };
 
   const start = () => {
-    if (
-      frameId ||
-      !visible ||
-      !alive ||
-      !ready ||
-      !released ||
-      settings.reducedMotion
-    ) {
+    if (frameId || !visible || !released || settings.reducedMotion) {
       return;
     }
     sim.calm = 0;
     accumulatedTime = 0;
     lastFrameTime = performance.now();
-    frameId = scheduleFrame(tick);
+    frameId = requestAnimationFrame(tick);
   };
 
   const pointer = createBadgePointer(badgeScene, sim.body.position, {
@@ -322,33 +149,25 @@ export function createLanyardRenderer(
     updatePose();
   }
 
-  const resize = (size: LanyardSize) => {
-    if (!alive) {
-      return;
-    }
-    view.width = Math.max(1, size.width);
-    view.height = Math.max(1, size.height);
-    const ratio = Math.min(size.pixelRatio, 2);
+  const resize = () => {
+    const ratio = size.pixelRatio;
+    camera.aspect = size.width / size.height;
+    camera.updateProjectionMatrix();
     // Set the dimensions and density together: setPixelRatio() also resizes,
     // which otherwise allocates and clears the GPU buffer twice on startup.
-    if (
-      canvas.width !== Math.floor(view.width * ratio) ||
-      canvas.height !== Math.floor(view.height * ratio)
-    ) {
-      renderer.setDrawingBufferSize(view.width, view.height, ratio);
-    }
-    updateAppearance();
-    if (ready) {
-      render();
+    const width = Math.round(size.width * ratio);
+    const height = Math.round(size.height * ratio);
+    if (canvas.width !== width || canvas.height !== height) {
+      renderer.setDrawingBufferSize(width / ratio, height / ratio, ratio);
     }
   };
 
   // compileAsync only covers shaders. Keep the static preview until the GPU
   // finishes drawing the first real frame, even when reduced motion skips the fade.
-  const waitForFirstFrame = async (isCurrent: () => boolean) => {
+  const waitForFirstFrame = async (current: number) => {
     const gl = renderer.getContext();
     if (!(gl instanceof WebGL2RenderingContext)) {
-      return;
+      throw new Error("WebGL 2 is unavailable");
     }
     const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     if (!fence) {
@@ -356,9 +175,11 @@ export function createLanyardRenderer(
     }
     try {
       gl.flush();
-      while (isCurrent()) {
+      while (current === revision) {
         // Check one fence on successive frames without blocking the worker.
-        await new Promise<number>(scheduleFrame);
+        await new Promise<number>((resolve) => {
+          requestAnimationFrame(resolve);
+        });
         const status = gl.clientWaitSync(fence, 0, 0);
         if (status === gl.WAIT_FAILED) {
           throw new Error("Badge frame unavailable");
@@ -372,108 +193,98 @@ export function createLanyardRenderer(
     }
   };
 
-  const prepare = async () => {
-    const current = ++preparation;
-    const isCurrent = () => alive && current === preparation;
-    const portraitLoaded = await avatarTask;
-    if (!isCurrent()) {
+  const prepare = async (current: number) => {
+    // The portrait message completes this revision. Avoid painting both faces
+    // twice or clearing the previous frame while the new portrait decodes.
+    if (settings.avatarUrl && !avatar) {
       return;
     }
-    if (!portraitLoaded) {
-      throw new Error("The badge portrait could not be loaded");
-    }
-    // Never reveal a half-painted badge, including when a theme/configuration
-    // update arrives during asynchronous material compilation.
-    await renderer.compileAsync(scene, camera);
-    if (!isCurrent()) {
-      return;
-    }
-    if (!released || settings.reducedMotion) {
-      const turn = sim.turn;
-      placeStartup(sim, layout, physics, settings.reducedMotion, restPosition);
-      sim.turn = turn;
-    }
-    ready = true;
-    if (released && settings.reducedMotion) {
-      renderReduced();
-    } else {
-      render();
-    }
-    if (!released) {
-      await waitForFirstFrame(isCurrent);
-      if (!isCurrent()) {
-        return;
+    resize();
+    setTheme(settings.isDark);
+    paintFaces();
+    if (released) {
+      if (settings.reducedMotion) {
+        renderReduced();
+      } else {
+        render();
+        start();
       }
+      return;
     }
-    emit({ type: "ready", revision });
-    if (released && !settings.reducedMotion) {
-      start();
+    await renderer.compileAsync(scene, camera);
+    if (current !== revision) {
+      return;
+    }
+    placeStartup(sim, settings.reducedMotion, restPosition);
+    render();
+    await waitForFirstFrame(current);
+    if (current === revision) {
+      emit({ type: "ready", revision });
     }
   };
   const prepareFrame = () => {
-    const pending = prepare();
-    const current = preparation;
-    pending.catch((error: unknown) => {
-      if (alive && current === preparation) {
+    const current = revision;
+    prepare(current).catch((error: unknown) => {
+      if (current === revision) {
         emit({ type: "error", message: String(error) });
       }
     });
   };
+
   canvas.addEventListener("webglcontextlost", () => {
-    if (alive) {
-      emit({ type: "error", message: "The badge graphics context was lost" });
-    }
+    emit({ type: "error", message: "The badge graphics context was lost" });
   });
-  resize(initialSize);
   prepareFrame();
 
-  return {
-    configure(next, size, nextRevision) {
-      pointer.cancel();
-      if (next.reducedMotion) {
-        cancelFrame(frameId);
-        frameId = 0;
-      }
-      revision = nextRevision;
-      settings = next;
-      resize(size);
-      prepareFrame();
-    },
-    reveal(nextRevision) {
-      if (!ready || revision !== nextRevision || released) {
-        return;
-      }
-      released = true;
-      if (!settings.reducedMotion) {
-        start();
-      }
-    },
-    resize,
-    cancel: pointer.cancel,
-    flip() {
-      if (ready && released && !pointer.pressed) {
-        flip();
-      }
-    },
-    pointer(event) {
-      pointer.handle(event);
-    },
-    setVisible(next) {
-      visible = next;
-      if (visible) {
-        start();
-      } else {
+  return (command: Exclude<LanyardCommand, { type: "init" }>) => {
+    switch (command.type) {
+      case "configure":
         pointer.cancel();
-        cancelFrame(frameId);
-        frameId = 0;
-      }
-    },
-    dispose() {
-      alive = false;
-      avatarRequest?.abort();
-      closePortrait(avatar);
-      cancelFrame(frameId);
-      dispose();
-    },
+        if (command.configuration.reducedMotion) {
+          cancelAnimationFrame(frameId);
+          frameId = 0;
+        }
+        if (command.configuration.avatarUrl !== settings.avatarUrl) {
+          avatar?.close();
+          avatar = null;
+        }
+        settings = command.configuration;
+        size = command.size;
+        revision = command.revision;
+        prepareFrame();
+        break;
+      case "portrait":
+        avatar?.close();
+        avatar = command.image;
+        prepareFrame();
+        break;
+      case "reveal":
+        if (command.revision === revision && !released) {
+          released = true;
+          start();
+        }
+        break;
+      case "cancel":
+        pointer.cancel();
+        break;
+      case "flip":
+        if (released && !pointer.pressed) {
+          flip();
+        }
+        break;
+      case "pointer":
+        pointer.handle(command.pointer);
+        break;
+      case "visibility":
+        visible = command.visible;
+        if (visible) {
+          start();
+        } else {
+          pointer.cancel();
+          cancelAnimationFrame(frameId);
+          frameId = 0;
+        }
+        break;
+    }
   };
 }

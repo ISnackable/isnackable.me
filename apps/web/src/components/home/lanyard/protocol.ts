@@ -1,6 +1,6 @@
 import type { BadgeConfiguration } from "./configuration";
 
-/** The page and capture script share the worker’s configuration and frame revisions. */
+/** Settings for one revision of the visible badge. */
 export interface LanyardConfiguration extends BadgeConfiguration {
   isDark: boolean;
   reducedMotion: boolean;
@@ -37,36 +37,18 @@ export type LanyardEvent =
   | { type: "ready"; revision: number }
   | { type: "cursor"; value: string }
   | { type: "side"; back: boolean }
-  | { type: "error"; message?: string };
-export interface LanyardRenderer {
-  cancel(): void;
-  configure(
-    configuration: LanyardConfiguration,
-    size: LanyardSize,
-    revision: number
-  ): void;
-  dispose(): void;
-  flip(): void;
-  pointer(event: LanyardPointer): void;
-  resize(size: LanyardSize): void;
-  reveal(revision: number): void;
-  setVisible(visible: boolean): void;
+  | { type: "error"; message: string };
+
+interface FrameSettings {
+  configuration: LanyardConfiguration;
+  size: LanyardSize;
+  revision: number;
 }
 
 export type LanyardCommand =
-  | {
-      type: "init";
-      canvas: OffscreenCanvas;
-      configuration: LanyardConfiguration;
-      size: LanyardSize;
-      revision: number;
-    }
-  | {
-      type: "configure";
-      configuration: LanyardConfiguration;
-      size: LanyardSize;
-      revision: number;
-    }
+  | (FrameSettings & { type: "init"; canvas: OffscreenCanvas })
+  | (FrameSettings & { type: "configure" })
+  | { type: "portrait"; image: ImageBitmap }
   | { type: "reveal"; revision: number }
   | { type: "pointer"; pointer: LanyardPointer }
   | { type: "cancel" }

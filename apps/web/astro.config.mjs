@@ -16,8 +16,6 @@ import {
 } from "astro/config";
 import { loadEnv } from "vite";
 import { validateBuildEnvironment } from "./build-environment.ts";
-import { generatePreviews } from "./scripts/lanyard/generate.mjs";
-import { previewInputs } from "./scripts/lanyard/preview-inputs.ts";
 import { getMeasurementId } from "./src/lib/telemetry/config.ts";
 
 const env = loadEnv(
@@ -67,15 +65,6 @@ export default defineConfig({
     },
   ],
   integrations: [
-    {
-      name: "lanyard-previews",
-      hooks: {
-        async "astro:build:start"() {
-          // cf build calls Astro directly. Vite needs the manifest before bundling.
-          await generatePreviews(await previewInputs(env));
-        },
-      },
-    },
     sanity({
       projectId: env.PUBLIC_SANITY_PROJECT_ID,
       dataset: env.PUBLIC_SANITY_DATASET ?? "production",

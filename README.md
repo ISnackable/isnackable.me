@@ -34,8 +34,9 @@ server and open [Presentation](docs/development.md#studio-and-preview) in Studio
 
 Run `pnpm check`, `pnpm typecheck` and `pnpm test` before opening a pull request.
 Use `pnpm format` for Prettier, or `pnpm fix` to apply Oxlint fixes as well.
-Before the first build, install the browsers with `pnpm exec playwright install chromium webkit`.
-Then run `pnpm build` to generate the badge previews and the Astro Worker.
+Run `pnpm build` to build the Astro Worker. The badge preview is part of the page HTML.
+For browser tests, run `pnpm build:browser`, install browsers once with
+`pnpm exec playwright install chromium webkit`, then run `pnpm test:browser`.
 
 - [Find the code for a feature](docs/architecture.md)
 - [Follow the code and review rules](docs/code-rules.md)

@@ -1,28 +1,19 @@
-import { readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { writeFile } from "node:fs/promises";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { fixturePortrait } from "../../apps/web/__tests__/fixtures/lanyard-data";
-import type {
-  LanyardPreview,
-  LanyardPreviewManifest,
-} from "../../apps/web/src/components/home/lanyard/preview";
+import { lanyardMarkup } from "../../apps/web/__tests__/render-lanyard";
 import { bundleLanyard } from "../fixtures/lanyard-bundle";
 
 let clientBundle: string;
 let workerBundle: string;
 let clientStyles: string;
-let fixturePreview: LanyardPreview;
-const previewDirectory = path.resolve("apps/web/.cache/lanyard-smoke");
+let markup: Awaited<ReturnType<typeof lanyardMarkup>>;
 const PORTRAIT_IMAGE = fixturePortrait.split(",")[1];
 const ORIGINAL_TEXT = /Alex.*Access Profile/;
 const UPDATED_TEXT = /Updated identity.*Updated back/;
 
 test.beforeAll(async () => {
-  // The browser build captures the same WebP variants as the published badge.
-  const manifest: LanyardPreviewManifest = JSON.parse(
-    await readFile(path.join(previewDirectory, "previews.json"), "utf8")
-  );
-  fixturePreview = manifest.previews.smoke;
+  markup = await lanyardMarkup();
   ({ clientBundle, clientStyles, workerBundle } = await bundleLanyard());
 });
 
@@ -50,8 +41,7 @@ async function renderedCard(canvas: Locator, outputPath?: string) {
       const cardHeight = (2.25 / viewHeight) * height;
       const cardWidth = (1.611_940_3 / viewHeight) * height;
       const left = (element.clientWidth - cardWidth) / 2;
-      const compact = element.getBoundingClientRect().width < 320;
-      const top = height * (compact ? 0.047 : 0.36) + height * 0.01;
+      const top = height * 0.37;
       const scale = image.width / element.clientWidth;
       const pixels = ctx.getImageData(
         Math.round((left + cardWidth * 0.1) * scale),
@@ -97,14 +87,44 @@ async function renderedCard(canvas: Locator, outputPath?: string) {
         1,
         1
       ).data;
+      // Compare adjacent pixels across the two lines of the name. Blurring a
+      // stroke spreads the same contrast across more, smaller gradients.
+      const firstX = Math.round((left + cardWidth * 0.09) * scale);
+      const lastX = Math.round((left + cardWidth * 0.9) * scale);
+      const firstY = Math.round((top + cardHeight * 0.42) * scale);
+      const lastY = Math.round((top + cardHeight * 0.62) * scale);
+      let contrast = 0;
+      let energy = 0;
+      for (let y = firstY; y < lastY; y++) {
+        for (let x = firstX; x < lastX; x++) {
+          const i = (y * image.width + x) * 4;
+          const difference = Math.abs(full[i] - full[i + 4]);
+          contrast += difference;
+          energy += difference * difference;
+        }
+      }
+      // Ignore transparent pixels and check the weave inside the strap.
+      const strapRow = Math.round(image.height * 0.15);
+      const strap = [];
+      for (let x = 0; x < image.width; x++) {
+        const i = (strapRow * image.width + x) * 4;
+        if (full[i + 3] === 255) {
+          strap.push(full[i]);
+        }
+      }
+      const threads = strap.slice(1, -1);
+      const pixelsPerCssPixel =
+        image.width / element.getBoundingClientRect().width;
       return {
         ink,
+        nameSharpness: energy / Math.max(1, contrast),
+        weaveContrast: Math.max(...threads) - Math.min(...threads),
         avatar: Array.from(avatar.slice(0, 3)),
         pill: Array.from(pill.slice(0, 3)),
-        left: xs[0] / scale,
-        top: ys[0] / scale,
-        width: ((xs.at(-1) ?? 0) - xs[0] + 1) / scale,
-        height: ((ys.at(-1) ?? 0) - ys[0] + 1) / scale,
+        left: xs[0] / pixelsPerCssPixel,
+        top: ys[0] / pixelsPerCssPixel,
+        width: ((xs.at(-1) ?? 0) - xs[0] + 1) / pixelsPerCssPixel,
+        height: ((ys.at(-1) ?? 0) - ys[0] + 1) / pixelsPerCssPixel,
       };
     },
     { data: png }
@@ -119,24 +139,24 @@ async function mountFixture(
   page: Page,
   isMobile: boolean,
   {
+    holdFrame = false,
     failWorker = false,
     captureText = true,
-    withPreview = false,
     startupDelay = 0,
     reducedMotion = true,
     initialPortrait,
-    portraitDelay = 0,
+    portraitGate,
     portraitError = false,
     frameJitter = false,
     offscreen = false,
   }: {
+    holdFrame?: boolean;
     failWorker?: boolean;
     captureText?: boolean;
-    withPreview?: boolean;
     startupDelay?: number;
     reducedMotion?: boolean;
-    initialPortrait?: string;
-    portraitDelay?: number;
+    initialPortrait?: "portrait" | "vector";
+    portraitGate?: Promise<void>;
     portraitError?: boolean;
     frameJitter?: boolean;
     offscreen?: boolean;
@@ -152,28 +172,26 @@ async function mountFixture(
     #lanyard-fixture{margin-top:${offscreen ? "120vh" : "0"}}
     .lanyard-host{width:${width}px;height:${height}px;transform:scale(${isMobile ? 1.38 : 1});transform-origin:top left}
     ${clientStyles}
-    .lanyard-wrapper{height:100%!important}canvas{display:block;width:100%;height:100%}</style>
-    </head><body><button id="startup-action" style="position:fixed;right:0;bottom:0" onclick="this.textContent='Clicked'">Outside control</button><div id="lanyard-fixture"></div></body></html>`;
+    </style>
+    </head><body><button id="startup-action" style="position:fixed;right:0;bottom:0" onclick="this.textContent='Clicked'">Outside control</button><div id="lanyard-fixture"><nav></nav><div class="lanyard-host">${markup[initialPortrait ?? "plain"]}</div></div></body></html>`;
   await page.context().route("https://lanyard.test/**", async (route) => {
     if (route.request().url() === "https://lanyard.test/portrait.png") {
-      await new Promise((resolve) => {
-        setTimeout(resolve, portraitDelay);
-      });
+      await portraitGate;
       return route.fulfill({
         status: portraitError ? 500 : 200,
         contentType: "image/png",
-        body: Buffer.from(PORTRAIT_IMAGE, "base64"),
+        body: portraitError ? "" : Buffer.from(PORTRAIT_IMAGE, "base64"),
       });
     }
     const { pathname } = new URL(route.request().url());
-    if (
-      pathname.startsWith("/assets/lanyard/generated/") &&
-      pathname.endsWith(".webp")
-    ) {
+    if (pathname === "/portrait.svg") {
       return route.fulfill({
-        path: path.join(previewDirectory, "assets", path.basename(pathname)),
-        contentType: "image/webp",
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><rect width="20" height="20" fill="red"/></svg>',
       });
+    }
+    if (pathname === "/stalled.png") {
+      return;
     }
     if (pathname === "/") {
       return route.fulfill({ contentType: "text/html", body: html });
@@ -183,7 +201,7 @@ async function mountFixture(
   await page.emulateMedia({
     reducedMotion: reducedMotion ? "reduce" : "no-preference",
   });
-  await page.goto("https://lanyard.test/");
+  await page.goto("https://lanyard.test/", { waitUntil: "domcontentloaded" });
   // Initialize Playwright's injected selector/actionability engine before the
   // worker heartbeat. Its first compilation under CPU throttling is test
   // tooling, not lanyard startup, and otherwise contaminates this measurement.
@@ -191,10 +209,9 @@ async function mountFixture(
   await page.evaluate(
     ({
       source,
-      preview,
+      holdFrame,
       startupDelay: delay,
       frameJitter: jitter,
-      initialPortrait: avatar,
       failWorker: unavailable,
       captureText: observeText,
     }) => {
@@ -217,8 +234,6 @@ async function mountFixture(
       );
       Object.assign(globalThis, {
         __lanyardWorkerUrl: url,
-        __lanyardPreview: preview,
-        __lanyardInitialPortrait: avatar,
       });
       if (!observeText) {
         new PerformanceObserver((list) => {
@@ -267,7 +282,21 @@ async function mountFixture(
             document.body.dataset.workerError =
               event.message || "worker script error";
           });
-          this.addEventListener("message", ({ data }) => {
+          this.addEventListener("message", (event) => {
+            const { data } = event;
+            if (holdFrame && data.type === "ready") {
+              event.stopImmediatePropagation();
+              document.body.dataset.frameHeld = "true";
+              document.addEventListener(
+                "release-frame",
+                () => {
+                  holdFrame = false;
+                  this.dispatchEvent(new MessageEvent("message", { data }));
+                },
+                { once: true }
+              );
+              return;
+            }
             if (data.type === "fixture-sleep") {
               document.body.dataset.sleepCount = String(
                 Number(document.body.dataset.sleepCount ?? 0) + 1
@@ -318,22 +347,12 @@ async function mountFixture(
         );
         terminate.call(this);
       };
-      const fillText = CanvasRenderingContext2D.prototype.fillText;
-      CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
-        document.body.dataset.badgeText = JSON.stringify([
-          ...JSON.parse(document.body.dataset.badgeText ?? "[]"),
-          text,
-        ]);
-        document.body.dataset.badgeInk = String(this.fillStyle);
-        fillText.call(this, text, ...args);
-      };
     },
     {
       source: workerBundle,
-      preview: withPreview ? fixturePreview : undefined,
+      holdFrame,
       startupDelay,
       frameJitter,
-      initialPortrait,
       failWorker,
       captureText,
     }
@@ -355,12 +374,13 @@ test("the badge drags, flips on a tap or keyboard activation and follows themes"
     }
   });
   page.on("request", (request) => requests.push(request.url()));
-  const width = isMobile ? 250 : 360;
-  const height = isMobile ? 360 : 820;
+  const width = isMobile ? 250 * 1.38 : 360;
+  const height = isMobile ? 360 * 1.38 : 820;
   await mountFixture(page, isMobile);
-  const canvas = page.locator(".lanyard-wrapper canvas");
+  const badge = page.locator("lanyard-badge");
+  const canvas = badge.locator("canvas");
   await expect(canvas).toBeVisible();
-  await expect(canvas).toHaveAttribute("data-ready", "true", {
+  await expect(badge).toHaveAttribute("data-state", "live", {
     timeout: 15_000,
   });
   await expect(page.locator("body")).not.toHaveAttribute("data-worker-error");
@@ -372,14 +392,16 @@ test("the badge drags, flips on a tap or keyboard activation and follows themes"
     "data-badge-text",
     ORIGINAL_TEXT
   );
-  await page.waitForTimeout(2500);
   const stats = await page.locator("body").getAttribute("data-renderer-stats");
   await writeFile(testInfo.outputPath("renderer-stats.json"), stats ?? "{}");
   const resources = JSON.parse(stats ?? "{}");
+  // The face texture tracks the physical card instead of reaching 2K on phones.
   expect(
     Math.max(resources.faceWidth, resources.faceHeight)
-  ).toBeLessThanOrEqual(2048);
+  ).toBeLessThanOrEqual(isMobile ? 768 : 1152);
+  expect(resources.calls).toBeLessThanOrEqual(9);
   expect(resources.geometries).toBeLessThanOrEqual(6);
+  expect(resources.textures).toBeLessThanOrEqual(7);
   expect(resources.pixelRatio).toBeLessThanOrEqual(2);
   expect(resources.antialias).toBe(true);
   const front = await renderedCard(
@@ -394,7 +416,7 @@ test("the badge drags, flips on a tap or keyboard activation and follows themes"
   ).toBeLessThan(2);
   expect(Math.abs(front.height - (2.25 / viewHeight) * height)).toBeLessThan(2);
   expect(Math.abs(front.left + front.width / 2 - width / 2)).toBeLessThan(1);
-  expect(Math.abs(front.top - (isMobile ? 133 : 302))).toBeLessThan(3);
+  expect(Math.abs(front.top - (isMobile ? 184 : 302))).toBeLessThan(3);
   const bounds = await canvas.boundingBox();
   if (!bounds) {
     throw new Error("Badge canvas has no dimensions");
@@ -464,7 +486,6 @@ test("the badge drags, flips on a tap or keyboard activation and follows themes"
 
   await clickCard();
   await expect.poll(() => titleInk(canvas)).toBeGreaterThan(30);
-  await page.waitForTimeout(2000);
   // The back must remain readable once rotation settles; depth fighting used
   // to erase portions of the text after a successful initial flip.
   await canvas.screenshot({
@@ -526,7 +547,7 @@ test("the badge drags, flips on a tap or keyboard activation and follows themes"
   await expect(canvas).toHaveCount(0);
   await page.getByRole("button", { name: "Toggle badge" }).click();
   await expect(canvas).toBeVisible();
-  await expect(canvas).toHaveAttribute("data-ready", "true", {
+  await expect(badge).toHaveAttribute("data-state", "live", {
     timeout: 15_000,
   });
   if (isMobile) {
@@ -552,7 +573,12 @@ test("the badge drags, flips on a tap or keyboard activation and follows themes"
           type: "touchMove",
           touchPoints: contacts(from + ((to - from) * step) / 8),
         });
-        await page.waitForTimeout(25);
+        await page.evaluate(
+          () =>
+            new Promise<number>((resolve) => {
+              requestAnimationFrame(resolve);
+            })
+        );
       }
       await cdp.send("Input.dispatchTouchEvent", {
         type: "touchEnd",
@@ -599,8 +625,8 @@ performanceTest(
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
     await mountFixture(page, true, {
+      initialPortrait: "portrait",
       captureText: false,
-      withPreview: true,
     });
     await expect(page.locator("body")).toHaveAttribute(
       "data-worker-started",
@@ -653,132 +679,106 @@ test("worker failure keeps a sharp static preview without starting main-thread W
   page,
   isMobile,
 }) => {
-  await mountFixture(page, isMobile, { failWorker: true, withPreview: true });
-  await expect(page.locator(".lanyard-wrapper")).toHaveAttribute(
+  await mountFixture(page, isMobile, { failWorker: true });
+  await expect(page.locator("lanyard-badge")).toHaveAttribute(
     "data-state",
     "static"
   );
-  await expect(page.locator(".lanyard-wrapper canvas")).toHaveCount(0);
-  const image = page.locator("[data-preview] img:visible");
-  await expect(image).toHaveCount(1);
-  await expect
-    .poll(() =>
-      image.evaluate((element) => (element as HTMLImageElement).naturalWidth)
-    )
-    .toBeGreaterThan(0);
+  await expect(page.locator("lanyard-badge canvas")).toHaveCount(0);
+  const preview = page.locator("[data-preview]");
+  await expect(preview).toBeVisible();
+  const name = preview.getByText("Alex", { exact: true });
+  await expect(name).toHaveCSS("color", "rgb(17, 17, 17)");
   await expect(page.locator("body")).not.toHaveAttribute("data-worker-ready");
   await expect(page.locator("body")).not.toHaveAttribute("data-badge-text");
   await page.getByRole("button", { name: "Dark theme" }).click();
-  await expect(image).toHaveCount(1);
-  await expect
-    .poll(() =>
-      image.evaluate(
-        (element) =>
-          new URL((element as HTMLImageElement).currentSrc, document.baseURI)
-            .pathname
-      )
-    )
-    .toBe(
-      (isMobile ? fixturePreview.mobile : fixturePreview.desktop).dark.rest[
-        isMobile ? "src2x" : "src"
-      ]
-    );
+  await expect(name).toHaveCSS("color", "rgb(244, 240, 234)");
   await page.locator("#startup-action").click();
   await expect(page.locator("#startup-action")).toHaveText("Clicked");
 });
 
-test("preview resolution follows screen density and preserves its aspect ratio", async ({
-  browser,
-  isMobile,
-}) => {
-  test.skip(isMobile, "This test covers both layouts in isolated contexts.");
-  for (const mobile of [false, true]) {
-    for (const pixelRatio of [1, 2]) {
-      // Each density needs an isolated browser cache.
-      const context = await browser.newContext({
-        viewport: mobile
-          ? { width: 390, height: 844 }
-          : { width: 1280, height: 900 },
-        deviceScaleFactor: pixelRatio,
+for (const deviceScaleFactor of [1, 2]) {
+  test.describe(`preview at ${deviceScaleFactor}×`, () => {
+    test.use({ deviceScaleFactor });
+    test("the static badge matches the first rendered frame", async ({
+      page,
+      isMobile,
+    }) => {
+      await mountFixture(page, isMobile, {
+        holdFrame: true,
+        initialPortrait: "vector",
+        reducedMotion: deviceScaleFactor === 1,
       });
-      try {
-        const page = await context.newPage();
-        await mountFixture(page, mobile, {
-          failWorker: true,
-          withPreview: true,
-        });
-        const image = page.locator("[data-preview] img:visible");
-        const expected = (
-          mobile ? fixturePreview.mobile : fixturePreview.desktop
-        ).light.rest[pixelRatio === 1 ? "src" : "src2x"];
-        await expect
-          .poll(() =>
-            image.evaluate(
-              (element) =>
-                new URL(
-                  (element as HTMLImageElement).currentSrc,
-                  document.baseURI
-                ).pathname
-            )
-          )
-          .toBe(expected);
-        await expect(image).toHaveCSS("object-fit", "contain");
-        const ratioError = await image.evaluate(async (element) => {
-          const img = element as HTMLImageElement;
-          await img.decode();
-          const bounds = img.getBoundingClientRect();
-          return Math.abs(
-            bounds.width -
-              bounds.height * (img.naturalWidth / img.naturalHeight)
-          );
-        });
-        expect(ratioError).toBeLessThan(2);
-      } finally {
-        await context.close();
+      const wrapper = page.locator("lanyard-badge");
+      await expect(page.locator("body")).toHaveAttribute(
+        "data-frame-held",
+        "true"
+      );
+      const preview = wrapper.locator("[data-preview]");
+      const canvas = wrapper.locator("canvas");
+      const name = preview.getByText("Alexandra Tanaka", { exact: true });
+      await expect(name).toHaveCSS("height", "152px");
+      await expect(preview).toContainText("@alex-example · デザイン 中文");
+      await expect(page.locator("body")).toHaveAttribute(
+        "data-badge-text",
+        /"Alexandra","Tanaka","@alex-example · デザイン","中文"/
+      );
+      const before = await renderedCard(preview);
+      await page.evaluate(() => {
+        document
+          .querySelector<HTMLElement>("[data-preview]")
+          ?.style.setProperty("visibility", "hidden");
+        document.querySelector("canvas")?.style.setProperty("opacity", "1");
+      });
+      const live = await renderedCard(canvas);
+      expect(before.avatar).toEqual([255, 0, 0]);
+      expect(live.avatar).toEqual(before.avatar);
+      expect(live.nameSharpness).toBeGreaterThan(before.nameSharpness * 0.7);
+      expect(live.weaveContrast).toBeGreaterThan(before.weaveContrast * 0.5);
+      for (const key of ["top", "left", "width", "height"] as const) {
+        expect(Math.abs(before[key] - live[key])).toBeLessThanOrEqual(1);
       }
-    }
-  }
-});
+      await page.evaluate(() =>
+        document.dispatchEvent(new Event("release-frame"))
+      );
+      await expect(wrapper).toHaveAttribute("data-state", "live");
+      await expect(page.locator("body")).toHaveAttribute(
+        "data-release-count",
+        "1"
+      );
+    });
+  });
+}
 
 test("the preview covers loading and physics waits for the completed handoff", async ({
   page,
   isMobile,
 }, testInfo) => {
-  const requests: string[] = [];
-  page.on("request", (request) => requests.push(request.url()));
+  const imageRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.resourceType() === "image") {
+      imageRequests.push(request.url());
+    }
+  });
   await mountFixture(page, isMobile, {
-    withPreview: true,
     reducedMotion: false,
     startupDelay: 900,
   });
-  const wrapper = page.locator(".lanyard-wrapper");
+  const wrapper = page.locator("lanyard-badge");
   const canvas = wrapper.locator("canvas");
-  const preview = page.locator("[data-preview] img:visible");
-  await expect(preview).toHaveCount(1);
-  await expect
-    .poll(() =>
-      preview.evaluate((image) => (image as HTMLImageElement).naturalWidth)
-    )
-    .toBeGreaterThan(0);
+  const preview = page.locator("[data-preview]");
+  await expect(preview.getByText("Alex", { exact: true })).toBeVisible();
   await expect(canvas).toHaveCSS("opacity", "0");
   await expect(wrapper).toHaveAttribute("data-state", "loading");
   await wrapper.screenshot({
     path: testInfo.outputPath("loading-preview.png"),
     omitBackground: true,
   });
-  const loaded = requests.flatMap((url) => {
-    const { pathname } = new URL(url);
-    return pathname.startsWith("/assets/lanyard/generated/") ? [pathname] : [];
-  });
-  expect(loaded).toEqual([
-    isMobile
-      ? fixturePreview.mobile.light.entrance.src2x
-      : fixturePreview.desktop.light.entrance.src,
-  ]);
   await expect(wrapper).toHaveAttribute("data-state", "live", {
     timeout: 15_000,
   });
   await expect(page.locator("[data-preview]")).not.toBeVisible();
+  expect(imageRequests).toEqual([]);
   await expect(page.locator("body")).toHaveAttribute("data-release-count", "1");
   const timing = await page.locator("body").evaluate((body) => ({
     heldY: JSON.parse(body.dataset.rendererStats ?? "{}").bodyY,
@@ -812,24 +812,23 @@ test("reduced motion, theme changes, and resizing during loading use the latest 
   page,
   isMobile,
 }, testInfo) => {
-  await mountFixture(page, isMobile, { withPreview: true, startupDelay: 600 });
-  await expect(page.locator("[data-preview] img:visible")).toHaveAttribute(
-    "src",
-    fixturePreview.mobile.light.rest.src
-  );
+  await mountFixture(page, isMobile, { startupDelay: 600 });
+  await expect(
+    page.locator("[data-preview]").getByText("Alex", { exact: true })
+  ).toBeVisible();
   await page.getByRole("button", { name: "Dark theme" }).click();
   const width = isMobile ? 260 : 380;
   await page.locator(".lanyard-host").evaluate((host, size) => {
     (host as HTMLElement).style.width = `${size}px`;
   }, width);
-  const wrapper = page.locator(".lanyard-wrapper");
+  const wrapper = page.locator("lanyard-badge");
   await expect(wrapper).toHaveAttribute("data-state", "live", {
     timeout: 15_000,
   });
   const canvas = wrapper.locator("canvas");
   const pixels = await canvas.evaluate((element) => ({
     width: (element as HTMLCanvasElement).width,
-    expected: Math.floor(
+    expected: Math.round(
       element.getBoundingClientRect().width * Math.min(devicePixelRatio, 2)
     ),
   }));
@@ -840,7 +839,9 @@ test("reduced motion, theme changes, and resizing during loading use the latest 
     .toEqual([20, 20, 20]);
   await expect(page.locator("body")).toHaveAttribute("data-release-count", "1");
   const before = await renderedCard(canvas);
-  await page.waitForTimeout(600);
+  // A reduced-motion frame must keep its pose through a real interaction.
+  await page.locator("#startup-action").click();
+  await expect(page.locator("#startup-action")).toHaveText("Clicked");
   const after = await renderedCard(canvas);
   expect(after.top).toBe(before.top);
   expect(after.left).toBe(before.left);
@@ -852,7 +853,6 @@ test("a hidden page keeps the prepared badge held until it becomes visible", asy
   isMobile,
 }) => {
   await mountFixture(page, isMobile, {
-    withPreview: true,
     reducedMotion: false,
     startupDelay: 500,
   });
@@ -867,9 +867,9 @@ test("a hidden page keeps the prepared badge held until it becomes visible", asy
     });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  const wrapper = page.locator(".lanyard-wrapper");
-  await expect(wrapper.locator("canvas")).toHaveAttribute(
-    "data-frame-ready",
+  const wrapper = page.locator("lanyard-badge");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-worker-ready",
     "true",
     { timeout: 15_000 }
   );
@@ -891,29 +891,63 @@ test("a hidden page keeps the prepared badge held until it becomes visible", asy
   expect(pose.released).toBeCloseTo(pose.ready, 8);
 });
 
-test("the first live frame waits for the portrait", async ({
+test("the first live frame waits for the portrait and paints each face once", async ({
   page,
   isMobile,
 }) => {
-  await mountFixture(page, isMobile, {
-    withPreview: true,
-    initialPortrait: "https://lanyard.test/portrait.png",
-    portraitDelay: 900,
+  const gate = Promise.withResolvers<void>();
+  const portraits: string[] = [];
+  page.context().on("request", (request) => {
+    if (request.url().endsWith("/portrait.png")) {
+      portraits.push(request.url());
+    }
   });
-  await expect(page.locator(".lanyard-wrapper")).toHaveAttribute(
+  await mountFixture(page, isMobile, {
+    initialPortrait: "portrait",
+    portraitGate: gate.promise,
+  });
+  const body = page.locator("body");
+  await expect(body).toHaveAttribute("data-worker-started", "true");
+  await expect(page.locator("lanyard-badge")).toHaveAttribute(
     "data-state",
     "loading"
   );
-  await expect(page.locator("body")).not.toHaveAttribute("data-worker-ready");
-  await expect(page.locator(".lanyard-wrapper")).toHaveAttribute(
+  await expect(body).not.toHaveAttribute("data-worker-ready");
+  gate.resolve();
+  await expect(page.locator("lanyard-badge")).toHaveAttribute(
     "data-state",
     "live",
     { timeout: 15_000 }
   );
+  expect(portraits).toHaveLength(1);
+  const text: string[] = JSON.parse(
+    (await body.getAttribute("data-badge-text")) ?? "[]"
+  );
+  expect(
+    text.filter((line) => line === "Alex" || line === "Access Profile")
+  ).toEqual(["Alex", "Access Profile"]);
   // The first live frame must include the portrait, without waiting for a repaint.
   expect(
-    (await renderedCard(page.locator(".lanyard-wrapper canvas"))).avatar
+    (await renderedCard(page.locator("lanyard-badge canvas"))).avatar
   ).toEqual([255, 0, 0]);
+});
+
+test("losing WebGL restores the rendered profile and portrait", async ({
+  page,
+  isMobile,
+}) => {
+  await mountFixture(page, isMobile, { initialPortrait: "portrait" });
+  const badge = page.locator("lanyard-badge");
+  await expect(badge).toHaveAttribute("data-state", "live", {
+    timeout: 15_000,
+  });
+  await page
+    .workers()[0]
+    .evaluate(() => self.dispatchEvent(new Event("lose-graphics")));
+  await expect(badge).toHaveAttribute("data-state", "static");
+  await expect(badge.locator("canvas")).toHaveCount(0);
+  await expect(badge.getByText("Alex", { exact: true })).toBeVisible();
+  await expect(badge.locator("img")).toBeVisible();
 });
 
 test("a failed portrait keeps the static preview", async ({
@@ -925,17 +959,18 @@ test("a failed portrait keeps the static preview", async ({
     .context()
     .waitForEvent("response", (response) => response.url() === portrait);
   await mountFixture(page, isMobile, {
-    withPreview: true,
-    initialPortrait: portrait,
+    initialPortrait: "portrait",
     portraitError: true,
   });
   expect((await failed).status()).toBe(500);
-  await expect(page.locator(".lanyard-wrapper")).toHaveAttribute(
+  await expect(page.locator("lanyard-badge")).toHaveAttribute(
     "data-state",
     "static"
   );
-  await expect(page.locator(".lanyard-wrapper canvas")).toHaveCount(0);
-  await expect(page.locator("[data-preview] img:visible")).toHaveCount(1);
+  await expect(page.locator("lanyard-badge canvas")).toHaveCount(0);
+  await expect(
+    page.locator("[data-preview]").getByText("Alex", { exact: true })
+  ).toBeVisible();
 });
 
 test("a stalled worker times out to a usable static badge", async ({
@@ -943,16 +978,18 @@ test("a stalled worker times out to a usable static badge", async ({
   isMobile,
 }) => {
   test.skip(isMobile, "The same deadline is used on desktop and mobile");
-  await mountFixture(page, false, { withPreview: true, startupDelay: 15_000 });
+  await mountFixture(page, false, { startupDelay: 15_000 });
   await page.locator("#startup-action").click();
   await expect(page.locator("#startup-action")).toHaveText("Clicked");
-  await expect(page.locator(".lanyard-wrapper")).toHaveAttribute(
+  await expect(page.locator("lanyard-badge")).toHaveAttribute(
     "data-state",
     "static",
     { timeout: 12_000 }
   );
-  await expect(page.locator(".lanyard-wrapper canvas")).toHaveCount(0);
-  await expect(page.locator("[data-preview] img:visible")).toHaveCount(1);
+  await expect(page.locator("lanyard-badge canvas")).toHaveCount(0);
+  await expect(
+    page.locator("[data-preview]").getByText("Alex", { exact: true })
+  ).toBeVisible();
 });
 
 test("hiding a badge retains the live canvas and removal releases its worker", async ({
@@ -960,11 +997,10 @@ test("hiding a badge retains the live canvas and removal releases its worker", a
   isMobile,
 }) => {
   await mountFixture(page, isMobile, {
-    withPreview: true,
     startupDelay: 800,
     offscreen: true,
   });
-  const wrapper = page.locator(".lanyard-wrapper");
+  const wrapper = page.locator("lanyard-badge");
   await expect(wrapper).not.toBeInViewport();
   await page.evaluate(
     () =>
@@ -1006,7 +1042,7 @@ test("a stalled replacement preparation gets its own static-fallback deadline", 
   isMobile,
 }) => {
   test.skip(isMobile, "The revision watchdog is shared across layouts");
-  await mountFixture(page, false, { withPreview: true, startupDelay: 300 });
+  await mountFixture(page, false, { startupDelay: 300 });
   await expect(page.locator("body")).toHaveAttribute(
     "data-worker-started",
     "true"
@@ -1018,16 +1054,15 @@ test("a stalled replacement preparation gets its own static-fallback deadline", 
     });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  const wrapper = page.locator(".lanyard-wrapper");
-  await expect(wrapper.locator("canvas")).toHaveAttribute(
-    "data-frame-ready",
+  const wrapper = page.locator("lanyard-badge");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-worker-ready",
     "true",
     { timeout: 15_000 }
   );
+  const replacement = page.waitForRequest("https://lanyard.test/stalled.png");
   await page.getByRole("button", { name: "Stall portrait" }).click();
-  await expect(wrapper.locator("canvas")).not.toHaveAttribute(
-    "data-frame-ready"
-  );
+  await replacement;
   await expect(wrapper).toHaveAttribute("data-state", "static", {
     timeout: 12_000,
   });
@@ -1042,11 +1077,10 @@ test("a settled simulation sleeps despite frame jitter and wakes for a flip", as
   // Software WebGL renders these frames considerably slower than real time.
   test.setTimeout(140_000);
   await mountFixture(page, isMobile, {
-    withPreview: true,
     reducedMotion: false,
     frameJitter: true,
   });
-  const wrapper = page.locator(".lanyard-wrapper");
+  const wrapper = page.locator("lanyard-badge");
   await expect(wrapper).toHaveAttribute("data-state", "live", {
     timeout: 15_000,
   });

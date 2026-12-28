@@ -39,27 +39,6 @@ for (const locale of ["en", "ja", "zh"] as const) {
   });
 }
 
-test.describe("published badge previews", () => {
-  test.use({ javaScriptEnabled: false });
-
-  test("the Worker serves a visible badge before hydration", async ({
-    page,
-  }) => {
-    const response = await page.goto("/en");
-    expect(response?.status()).toBe(200);
-    const badge = page.locator("lanyard-badge");
-    test.skip((await badge.count()) === 0, "The published hero has no badge.");
-
-    const preview = badge.locator("img:visible");
-    await expect(preview).toBeVisible();
-    const width = await preview.evaluate(async (image: HTMLImageElement) => {
-      await image.decode();
-      return image.naturalWidth;
-    });
-    expect(width).toBeGreaterThan(0);
-  });
-});
-
 test("theme selection persists after reload", async ({ page }) => {
   await page.goto("/en");
   const root = page.locator("html");

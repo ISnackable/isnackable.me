@@ -3,7 +3,6 @@ import { z } from "zod/mini";
 /** The controller reads this data on mount and whenever Presentation changes it. */
 export const badgeConfiguration = z.object({
   avatarUrl: z.optional(z.string()),
-  fov: z.number(),
   dictionary: z.object({
     badgeProfile: z.object({
       details: z.array(z.string()),

@@ -1,4 +1,3 @@
-import { apiVersion } from "@repo/cms/api-version";
 import {
   type ProjectedImage,
   portraitUrl,
@@ -6,7 +5,6 @@ import {
 } from "@repo/cms/content/images";
 import { POST_QUERY } from "@repo/cms/queries/blog";
 import { PROJECT_QUERY } from "@repo/cms/queries/projects";
-import { createClient } from "@sanity/client";
 import type { ComponentProps } from "astro/types";
 import { evaluate, parse } from "groq-js";
 import { JSDOM } from "jsdom";
@@ -77,20 +75,6 @@ test("article blur previews stay inside the contained cover image", async () => 
   const cover = new JSDOM(html).window.document.querySelector("img");
   expect(cover?.getAttribute("style")).toContain("background-size:contain");
   expect(cover?.getAttribute("style")).not.toContain("object-position:");
-});
-
-test("the build uses its Sanity client for the portrait while preserving the reader crop", () => {
-  const client = createClient({
-    apiVersion,
-    projectId: "buildproject",
-    dataset: "staging",
-    useCdn: false,
-  });
-  const portrait = new URL(portraitUrl(image, client));
-  expect(portrait.pathname).toBe(
-    "/images/buildproject/staging/example-2000x1000.png"
-  );
-  expect(portrait.search).toBe(new URL(portraitUrl(image)).search);
 });
 
 test("portrait and social artwork preserve editorial crop and focal point", () => {

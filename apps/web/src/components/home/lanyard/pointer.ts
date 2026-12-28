@@ -1,5 +1,5 @@
 import { MathUtils, Raycaster, Vector2, Vector3 } from "three";
-import { cardLayout as layout } from "./geometry";
+import { cardLayout as layout, VIEW_HEIGHT } from "./layout";
 import type { LanyardPointer } from "./protocol";
 import type { createBadgeScene } from "./scene";
 
@@ -107,8 +107,7 @@ export function createBadgePointer(
       drag ??= new Vector3();
       ray.at((press.point.z - ray.origin.z) / ray.direction.z, drag);
       drag.add(press.offset);
-      const halfHeight =
-        camera.position.z * Math.tan((camera.fov * Math.PI) / 360);
+      const halfHeight = VIEW_HEIGHT / 2;
       const limitX = Math.max(0, halfHeight * camera.aspect - layout.width / 2);
       const limitY = Math.max(0, halfHeight - layout.height / 2);
       drag.x = MathUtils.clamp(drag.x, -limitX, limitX);

@@ -36,11 +36,6 @@ checks across packages, and checks which packages can depend on one another.
 [Knip](../knip.json) catches unused dependencies and production files that
 only tests import. The [code rules](code-rules.md) cover lint and formatting.
 
-An Astro build reads live published content, so caching the entire build by
-source revision can serve an outdated badge. The [Astro hook](../apps/web/astro.config.mjs)
-refreshes the published inputs each time. Only the expensive image capture is
-reused when its inputs, rendering code and tooling match.
-
 ## Follow a published article
 
 1. The [post schema](../packages/cms/schemas/documents/post.ts) defines the
@@ -70,20 +65,20 @@ are grouped by content type or use case. Reusable projections live in
   server. Only the server may import OneDrive credentials or Redis. Its
   [first-page cache](../packages/files/server/browse-cache.ts) is independent
   of the Worker page cache. Cursor requests go straight to the drive reader.
-- **The badge** has a [browser controller, worker and renderer](../apps/web/src/components/home/lanyard).
-  The [preview scripts](../apps/web/scripts/lanyard) capture the same scene
-  at build time. [Vite](../apps/web/scripts/bundle-browser.ts) bundles the
-  renderer for both capture and browser tests. The [cache key](../apps/web/scripts/lanyard/generate.mjs)
-  includes the actual browser bundle, so changes to its imports invalidate previews.
+- **The badge** starts as an [Astro preview](../apps/web/src/components/home/lanyard/LanyardPreview.astro)
+  with inline SVG hardware, a portrait and HTML text. The preview and worker
+  share the same profile, [face layout](../apps/web/src/components/home/lanyard/face.ts)
+  and [camera measurements](../apps/web/src/components/home/lanyard/layout.ts).
+  The [controller](../apps/web/src/components/home/lanyard/controller.ts)
+  transfers the decoded portrait to the worker when the badge becomes visible.
+  Three.js and physics run there. The preview stays visible until the worker
+  draws the matching frame. Reduced motion starts at rest and skips the fade.
+  If startup fails, the preview stays readable.
 
-### Follow-up for the badge
-
-Evaluate whether the initial frame can be produced without installing Chromium
-during the Worker build. Compare any replacement with the current preview and
-the first live WebGL frame. Check both themes, both poses, phone and desktop
-sizes, both pixel densities, all locales, reduced motion and slow connections.
-Preserve the visible badge before JavaScript loads and avoid a jump when the
-interactive scene starts.
+When changing the badge, run the [browser tests](../tests/browser/lanyard.spec.ts)
+to compare its outline against the first WebGL frame with the fade paused.
+The [reader tests](../tests/browser/reader-layout.spec.ts) check the published
+preview with JavaScript disabled in Chromium and WebKit.
 
 ## Review a change
 

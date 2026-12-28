@@ -49,7 +49,6 @@ jobs:
         run: |
           pnpm --filter @repo/cms typegen
           git diff --exit-code -- packages/cms/sanity.types.ts
-      - run: pnpm exec playwright install --with-deps chromium webkit
       - name: Verify the native Workers build without deploying
         working-directory: apps/web
         env:
@@ -57,9 +56,9 @@ jobs:
           PUBLIC_WEB_URL: https://isnackable.me
         run: |
           ASTRO_KEY="$(openssl rand -base64 32)" pnpm exec cf build
-          test -s generated/lanyard/previews.json
           pnpm exec cf deploy --dry-run --prebuilt
       - run: pnpm build:browser
+      - run: pnpm exec playwright install --with-deps chromium webkit
       - name: Exercise the built Worker
         run: pnpm test:browser
       - name: Exercise configured Giscus without contacting GitHub

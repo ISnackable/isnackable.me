@@ -2,7 +2,7 @@
   position: relative;
   display: block;
   width: 100%;
-  height: 100dvh;
+  height: 100%;
   overflow: hidden;
 }
 
@@ -32,58 +32,68 @@
   opacity: 0;
 }
 
+/* Up to the worker's 2x density cap the canvas already has one sample per
+   device pixel. Avoid a second smoothing pass on the scaled phone hero. */
+@media (resolution <= 2dppx) {
+  .canvas {
+    image-rendering: pixelated;
+  }
+}
+
 .preview {
   z-index: 1;
   pointer-events: none;
 }
 
-.preview div,
-.preview picture,
-.preview img {
-  width: 100%;
-  height: 100%;
-}
-
-.preview img {
-  display: block;
-  object-fit: contain;
-}
-
-.dark,
-.rest {
-  display: none;
-}
-
-.entrance {
-  display: block;
-}
-
-:global(.dark) .light {
-  display: none;
-}
-
-:global(.dark) .dark {
-  display: block;
-}
-
-.wrapper[data-state="static"] .entrance {
-  display: none;
-}
-
-.wrapper[data-state="static"] .rest {
-  display: block;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .entrance {
-    display: none;
-  }
-
-  .rest {
-    display: block;
-  }
-}
-
 .wrapper[data-state="live"] .preview {
   display: none;
+}
+
+.artwork {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color-scheme: light;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+:global(.dark) .artwork {
+  color-scheme: dark;
+}
+
+.photo {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.photo img {
+  display: block;
+  max-width: none;
+}
+
+.single {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1;
+}
+
+.lines {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wrapper:not([data-state="static"]) .pose {
+    transform: translateY(var(--rise)) rotate(var(--tilt));
+  }
+  .wrapper:not([data-state="static"]) .band {
+    transform: rotate(var(--band-angle));
+  }
 }

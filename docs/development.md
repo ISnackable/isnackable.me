@@ -10,7 +10,6 @@ pnpm check
 pnpm security:check
 pnpm typecheck
 pnpm test
-pnpm exec playwright install chromium webkit
 pnpm build
 pnpm --filter web exec cf deploy --dry-run --prebuilt
 pnpm --filter web start
@@ -21,13 +20,17 @@ See [package ownership](architecture.md) and [the code rules](code-rules.md).
 After changing Sanity schemas or GROQ projections, run
 `pnpm --filter @repo/cms typegen` and commit the updated types.
 
-The badge build uses [Playwright’s Chromium](https://playwright.dev/docs/browsers).
-Install the browsers after upgrading Playwright. Linux CI uses
+The Worker build does not need a browser. For browser tests, run
+`pnpm build:browser`, then `pnpm test:browser`. Install [Playwright's browsers](https://playwright.dev/docs/browsers)
+with `pnpm exec playwright install chromium webkit` before the first test or
+after upgrading Playwright. Linux CI uses
 `pnpm exec playwright install --with-deps chromium webkit`. For an explicit
 Chromium binary, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
 
-Run `pnpm build:browser` and `pnpm test:browser`. This builds for a local test origin
-and runs the Worker on port 3101. The [GitHub workflow](../.github/workflows/checks.yml)
+The [test build](../tests/fixtures/browser-servers.mjs) sets the local Worker
+origin on port 3101 and enables live invalidation. Only Playwright's isolated
+folder and badge tests [bundle browser fixtures](../apps/web/__tests__/bundle-browser.ts)
+in memory. The [GitHub workflow](../.github/workflows/checks.yml)
 needs the repository variable `PUBLIC_SANITY_PROJECT_ID`. It uses published
 content and local fixtures for private operations. It needs no production secrets.
 
@@ -102,7 +105,7 @@ independently. A failed GitHub check on a push does not block Cloudflare.
 2. [Protect main](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
    Require a pull request and the `verify` job from **Portfolio checks** before
    merging. Confirm the target branch contains [the Astro Worker config](../apps/web/cloudflare.config.ts)
-   and [badge integration](../apps/web/astro.config.mjs) before enabling automatic deployments.
+   and [Astro configuration](../apps/web/astro.config.mjs) before enabling automatic deployments.
 3. If the previous host also deploys from `main`, pause its automatic production
    deployment before merging the migration. Keep its last working deployment
    available and record the current DNS and routing settings for rollback.
@@ -119,7 +122,7 @@ access to `ISnackable/isnackable.me`. Set these values before the first build.
 | Worker name | `isnackable` |
 | Production branch | `main` |
 | Root directory | `apps/web` |
-| Build command | `pnpm exec playwright-core install --only-shell chromium && pnpm exec cf build` |
+| Build command | `pnpm exec cf build` |
 | Deploy command | `pnpm exec cf deploy --prebuilt` |
 | Build API token | Use Cloudflare's generated token |
 | Preview builds | Off for the production Worker |
@@ -127,20 +130,13 @@ access to `ISnackable/isnackable.me`. Set these values before the first build.
 
 The [monorepo root setting](https://developers.cloudflare.com/workers/ci-cd/builds/advanced-setups/#monorepos)
 points at `cloudflare.config.ts`. Leave automatic dependency installation enabled.
-The build uses [Astro’s Workers Builds commands](https://docs.astro.build/en/guides/deploy/cloudflare/#how-to-deploy-with-cicd)
-with one prerequisite for this app, [Playwright’s headless Chromium](https://playwright.dev/docs/browsers#chromium-headless-shell).
-The [Astro build hook](https://docs.astro.build/en/reference/integrations-reference/#astrobuildstart)
-generates badge previews before Vite bundles the Worker. [Cloudflare’s CLI](https://developers.cloudflare.com/cf/projects/)
-invokes Astro directly, so keep the hook independent of package lifecycle scripts.
-The deploy command uploads that output once. No output directory or Cloudflare token in GitHub is needed.
+[Astro’s Workers Builds commands](https://docs.astro.build/en/guides/deploy/cloudflare/#how-to-deploy-with-cicd)
+build the app once and upload the prebuilt output. No output directory or
+Cloudflare token in GitHub is needed.
 
 For the first hosted check, set the deploy command to
 `pnpm exec cf deploy --dry-run --prebuilt` to validate the package without uploading.
-Cloudflare's [build image](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
-does not list all Chromium system libraries. Check the build log for the
-`Lanyard:` image count and a successful dry run. A missing browser dependency
-must be resolved before enabling deployment. Switch to the deploy command above
-when ready to publish.
+After the dry run succeeds, switch to the deploy command above when ready to publish.
 
 ### Production configuration
 
@@ -160,7 +156,13 @@ reads the pinned pnpm version from the repository's `packageManager` field.
 [Workers Builds sets `WORKERS_CI=1`](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#default-variables).
 The [build validation](../apps/web/build-environment.ts) checks the public origin,
 Sanity configuration and Astro key before rendering. A push to `main` triggers a
-build. Changes to build settings and badge artwork require a fresh build.
+build. Changes to build settings require a fresh build. Badge profile edits
+appear through the normal published content and cache invalidation flow.
+
+The badge uses a cross-origin image from Sanity for the WebGL texture. Allow
+the exact site origin in [Sanity CORS](https://www.sanity.io/docs/content-lake/cors)
+to test the live portrait. This includes `http://localhost:3001` for development.
+An unapproved origin can still show the static badge without the portrait.
 
 Set the following under **Settings → Variables and Secrets** on the deployed
 Worker. Use **Secret** for each dashboard-managed value. The [Cloudflare CLI

@@ -50,12 +50,6 @@
     calc(-96 * var(--phone-unit, 1px));
 }
 
-.lanyard :global(.lanyard-wrapper) {
-  /* Override the canvas component's inline viewport height. */
-  height: 100% !important;
-  overflow: hidden;
-}
-
 .media {
   position: relative;
   z-index: 30;

@@ -3,12 +3,40 @@ import { openContentPage } from "./content-page";
 
 test.use({ colorScheme: "dark", reducedMotion: "reduce" });
 
+test.describe("published badge previews", () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const locale of ["en", "ja", "zh"]) {
+    test(`the Worker serves a visible badge without JavaScript in ${locale}`, async ({
+      page,
+    }) => {
+      const response = await page.goto(`/${locale}`);
+      expect(response?.status()).toBe(200);
+      const badge = page.locator("lanyard-badge");
+      test.skip(
+        (await badge.count()) === 0,
+        "The published hero has no badge."
+      );
+
+      const preview = badge.locator("[data-preview]");
+      await expect(preview.locator("svg")).toBeVisible();
+      const config = JSON.parse(
+        (await badge.getAttribute("data-config")) ?? "{}"
+      );
+      await expect(
+        preview.getByText(config.dictionary.badgeProfile.name, { exact: true })
+      ).toBeVisible();
+      await expect(badge.locator("canvas")).toHaveCount(0);
+    });
+  }
+});
+
 test("the strap extends behind the transparent header until the page scrolls", async ({
   page,
 }) => {
   await openContentPage(page, "/en");
   const header = page.locator("#portfolio-header");
-  const badge = page.locator(".lanyard-wrapper").first();
+  const badge = page.locator("lanyard-badge").first();
   test.skip(
     (await badge.count()) === 0,
     "The published homepage has no badge."
