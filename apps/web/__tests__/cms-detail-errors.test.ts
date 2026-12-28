@@ -1,32 +1,46 @@
-import { blog } from "@repo/cms/data/blog";
-import { legal } from "@repo/cms/data/legal";
-import { projects } from "@repo/cms/data/projects";
-import { resume } from "@repo/cms/data/resume";
-import { expect, test, vi } from "vitest";
-
-const { cachedSanity } = vi.hoisted(() => ({ cachedSanity: vi.fn() }));
-vi.mock("@repo/cms/data/enabled", () => ({ enabled: true }));
-vi.mock("@repo/cms/live", () => ({
-  cachedSanity,
-  getDynamicFetchOptions: async () => ({
-    perspective: "published",
-    stega: false,
-  }),
-}));
+import { getBlogIndex, getLatestPosts, getPost } from "@repo/cms/data/blog";
+import { getLegalPage } from "@repo/cms/data/legal";
+import { getPage } from "@repo/cms/data/pages";
+import { getFeaturedProjects, getProject } from "@repo/cms/data/projects";
+import { getResume } from "@repo/cms/data/resume";
+import { sanityClient } from "@repo/cms/server/client";
+import { expect, test } from "vitest";
+import { evaluateSanityQuery } from "./fixtures/sanity-query";
 
 test.each([
-  { name: "blog", get: () => blog.getPost("entry", "en") },
-  { name: "projects", get: () => projects.getPost("entry", "en") },
-  { name: "legal", get: () => legal.getPost("entry", "en") },
-  { name: "résumé", get: () => resume.get("en") },
+  { name: "blog post", get: () => getPost("entry", "en"), empty: null },
+  { name: "project", get: () => getProject("entry", "en"), empty: null },
+  {
+    name: "localized legal page",
+    get: () => getLegalPage("entry", "ja"),
+    empty: null,
+  },
+  { name: "résumé", get: () => getResume("en"), empty: null },
+  { name: "homepage", get: () => getPage("home", "en"), empty: null },
+  {
+    name: "blog search",
+    get: () => getBlogIndex("en", { page: 2, q: "Astro", tag: "" }),
+    empty: { posts: [], tags: [], total: 0 },
+  },
+  { name: "recent posts", get: () => getLatestPosts("en", 3), empty: [] },
+  { name: "project list", get: () => getFeaturedProjects("en", 50), empty: [] },
 ])(
-  "$name distinguishes unavailable content from a missing document",
-  async ({ get }) => {
-    cachedSanity.mockResolvedValueOnce({ data: null });
-    await expect(get()).resolves.toBeNull();
-
-    const timeout = new Error("CMS timeout");
-    cachedSanity.mockRejectedValueOnce(timeout);
-    await expect(get()).rejects.toBe(timeout);
+  "$name distinguishes an empty dataset from a failed read",
+  async ({ get, empty }) => {
+    let reads = 0;
+    sanityClient.config({
+      resolveFetch: () => (input, init) => {
+        reads++;
+        if (reads === 1) {
+          return evaluateSanityQuery(new Request(input, init), []);
+        }
+        return Promise.resolve(
+          Response.json({ error: "CMS rejected query" }, { status: 400 })
+        );
+      },
+    });
+    await expect(get()).resolves.toEqual(empty);
+    expect(reads).toBe(1);
+    await expect(get()).rejects.toMatchObject({ statusCode: 400 });
   }
 );

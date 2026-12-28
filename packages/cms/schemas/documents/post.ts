@@ -3,10 +3,14 @@ import { CalendarIcon } from "@sanity/icons/Calendar";
 import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { SearchIcon } from "@sanity/icons/Search";
 import { defineArrayMember, defineField, defineType } from "sanity";
-import { defaultLocaleId, i18nLocales } from "../../studio/localization";
 import { blockContentField } from "../objects/block-content";
-import { hiddenAllFieldsGroup, imageAltField } from "../shared/editorial";
-import { isUniqueSlug } from "../utils/slug";
+import {
+  hiddenAllFieldsGroup,
+  imageAltField,
+  languageField,
+  prepareEntryPreview,
+} from "../shared/editorial";
+import { isUniqueSlug, validateContentSlug } from "../utils/slug";
 
 export const post = defineType({
   name: "post",
@@ -25,19 +29,7 @@ export const post = defineType({
     hiddenAllFieldsGroup,
   ],
   fields: [
-    defineField({
-      name: "language",
-      title: "Language",
-      type: "string",
-      group: "publishing",
-      readOnly: true,
-      hidden: true,
-      initialValue: defaultLocaleId,
-      options: {
-        list: i18nLocales.map((l) => ({ title: l.title, value: l.id })),
-      },
-      validation: (rule) => rule.required(),
-    }),
+    { ...languageField, group: "publishing" },
     defineField({
       name: "title",
       title: "Title",
@@ -51,14 +43,8 @@ export const post = defineType({
       type: "slug",
       group: "publishing",
       description: "Keep unchanged after publishing to preserve links.",
-      options: {
-        source: "title",
-        // Per-language uniqueness. Excludes both the draft and
-        // published ids of the current document so an in-progress
-        // draft never self-collides (the "slug always taken" bug).
-        isUnique: isUniqueSlug,
-      },
-      validation: (rule) => rule.required(),
+      options: { source: "title", isUnique: isUniqueSlug },
+      validation: validateContentSlug("blog"),
     }),
     defineField({
       name: "description",
@@ -156,14 +142,6 @@ export const post = defineType({
       media: "image",
       language: "language",
     },
-    prepare({ title, subtitle, media, language }) {
-      return {
-        title,
-        subtitle: [language?.toUpperCase(), subtitle]
-          .filter(Boolean)
-          .join(" · "),
-        media,
-      };
-    },
+    prepare: prepareEntryPreview,
   },
 });

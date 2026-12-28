@@ -2,10 +2,9 @@ import { BlockContentIcon } from "@sanity/icons/BlockContent";
 import { DocumentIcon } from "@sanity/icons/Document";
 import { SearchIcon } from "@sanity/icons/Search";
 import { defineField, defineType } from "sanity";
-import { defaultLocaleId, i18nLocales } from "../../studio/localization";
 import { blockContentField } from "../objects/block-content";
-import { hiddenAllFieldsGroup } from "../shared/editorial";
-import { isUniqueSlug } from "../utils/slug";
+import { hiddenAllFieldsGroup, languageField } from "../shared/editorial";
+import { isUniqueSlug, validateContentSlug } from "../utils/slug";
 
 export const legalPage = defineType({
   name: "legalPage",
@@ -23,21 +22,7 @@ export const legalPage = defineType({
     hiddenAllFieldsGroup,
   ],
   fields: [
-    defineField({
-      name: "language",
-      type: "string",
-      group: "content",
-      readOnly: true,
-      hidden: true,
-      initialValue: defaultLocaleId,
-      options: {
-        list: i18nLocales.map((locale) => ({
-          title: locale.title,
-          value: locale.id,
-        })),
-      },
-      validation: (rule) => rule.required(),
-    }),
+    { ...languageField, group: "content" },
     defineField({
       name: "title",
       title: "Title",
@@ -52,7 +37,7 @@ export const legalPage = defineType({
       group: "content",
       description: "Appears after /legal/. Keep unchanged after publishing.",
       options: { source: "title", isUnique: isUniqueSlug },
-      validation: (rule) => rule.required(),
+      validation: validateContentSlug("legal"),
     }),
     defineField({
       name: "description",

@@ -1,82 +1,52 @@
-import { beforeEach, expect, test, vi } from "vitest";
-import { LANYARD_PREVIEW_VERSION } from "../app/(main)/[locale]/(home)/components/lanyard-preview";
-import { lanyardPreviewKey } from "../lib/lanyard-preview-key";
-import { getLanyardPreview } from "../lib/lanyard-previews";
+import { JSDOM } from "jsdom";
+import { expect, test } from "vitest";
+import Lanyard from "../src/components/home/lanyard/Lanyard.astro";
 import { fixtureDictionary } from "./fixtures/lanyard-data";
+import { render } from "./render";
 
-const { readFile } = vi.hoisted(() => ({ readFile: vi.fn() }));
-vi.mock("node:fs/promises", () => ({ readFile }));
-vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
-const portrait =
-  "https://cdn.sanity.io/images/project/dataset/portrait.png?rect=0,0,512,512";
-const key = lanyardPreviewKey(fixtureDictionary, portrait);
-const images = {
-  entrance: { src: "/entrance.webp", src2x: "/entrance-2x.webp" },
-  rest: { src: "/rest.webp", src2x: "/rest-2x.webp" },
-};
-const preview = {
-  contentKey: key,
-  desktop: { light: images, dark: images },
-  mobile: { light: images, dark: images },
-};
-
-beforeEach(() => {
-  readFile.mockReset().mockResolvedValue(
-    JSON.stringify({
-      version: LANYARD_PREVIEW_VERSION,
-      previews: { [key]: preview },
-    })
-  );
-});
-
-test("uses the matching published preview for both initial and revalidated pages", async () => {
-  expect(await getLanyardPreview(fixtureDictionary, portrait)).toEqual(preview);
-});
-
-test("never flashes an old name, detail, or portrait after a CMS edit", async () => {
-  for (const badgeProfile of [
-    { ...fixtureDictionary.badgeProfile, name: "New name" },
-    { ...fixtureDictionary.badgeProfile, details: ["Updated detail"] },
-  ]) {
-    expect(
-      // biome-ignore lint/performance/noAwaitInLoops: Exercise each independent invalidation case.
-      await getLanyardPreview({ ...fixtureDictionary, badgeProfile }, portrait)
-    ).toBeUndefined();
+test.each([
+  { name: "Alex", detail: "Web", summary: "One line" },
+  { name: "Longer Name Here", detail: "Updated detail", summary: "Two\nlines" },
+  { name: "トミー", detail: "日本語", summary: "デザイン" },
+  { name: "小明", detail: "中文", summary: "设计师" },
+])(
+  "the initial HTML and worker receive the same profile for $name",
+  async ({ name, detail, summary }) => {
+    const badgeProfile = {
+      ...fixtureDictionary.badgeProfile,
+      name,
+      details: [detail],
+      summary,
+    };
+    const dictionary = { ...fixtureDictionary, badgeProfile };
+    const avatarUrl =
+      "https://cdn.sanity.io/images/example/portrait.png?w=512&h=512";
+    const html = await render(Lanyard, { dictionary, avatarUrl });
+    const { document } = new JSDOM(html).window;
+    const config = document
+      .querySelector("lanyard-badge")
+      ?.getAttribute("data-config");
+    expect(JSON.parse(config ?? "{}")).toEqual({
+      dictionary,
+      avatarUrl,
+    });
+    const preview = document.querySelector("[data-preview]");
+    expect(preview?.textContent).toContain(name);
+    expect(preview?.textContent).toContain(detail);
+    expect(preview?.textContent).toContain(`@alex-example · ${summary}`);
+    expect(preview?.querySelector("img")?.getAttribute("src")).toBe(avatarUrl);
+    expect(preview?.querySelector("button, a, canvas, picture")).toBeNull();
+    expect(preview?.querySelectorAll("img")).toHaveLength(1);
   }
-  expect(
-    await getLanyardPreview(fixtureDictionary, `${portrait}&crop=top`)
-  ).toBeUndefined();
-});
+);
 
-test("back-only edits retain the current front preview", async () => {
-  expect(
-    await getLanyardPreview(
-      {
-        ...fixtureDictionary,
-        cardBackProfile: {
-          ...fixtureDictionary.cardBackProfile,
-          title: "Updated access",
-        },
-      },
-      portrait
-    )
-  ).toEqual(preview);
-});
-
-test("omits missing, incompatible, or mismatched preview artifacts", async () => {
-  readFile.mockRejectedValueOnce(
-    Object.assign(new Error("Missing"), { code: "ENOENT" })
+test("a portrait is optional and only front fields appear in the preview", async () => {
+  const html = await render(Lanyard, { dictionary: fixtureDictionary });
+  const { document } = new JSDOM(html).window;
+  const preview = document.querySelector("[data-preview]");
+  expect(preview?.querySelector("img")).toBeNull();
+  expect(preview?.textContent).toContain("Alex");
+  expect(preview?.textContent).not.toContain(
+    fixtureDictionary.cardBackProfile.title
   );
-  expect(await getLanyardPreview(fixtureDictionary, portrait)).toBeUndefined();
-  readFile.mockResolvedValueOnce(
-    JSON.stringify({ version: -1, previews: { [key]: preview } })
-  );
-  expect(await getLanyardPreview(fixtureDictionary, portrait)).toBeUndefined();
-  readFile.mockResolvedValueOnce(
-    JSON.stringify({
-      version: LANYARD_PREVIEW_VERSION,
-      previews: { [key]: { ...preview, contentKey: "outdated" } },
-    })
-  );
-  expect(await getLanyardPreview(fixtureDictionary, portrait)).toBeUndefined();
 });

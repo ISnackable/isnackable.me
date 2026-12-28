@@ -1,95 +1,39 @@
-import "server-only";
-import { stegaClean } from "@sanity/client/stega";
-import { unstable_rethrow } from "next/navigation";
-import {
-  cachedSanity,
-  type FetchOptions,
-  getDynamicFetchOptions,
-} from "../live";
-import { cleanArticleModules } from "../modules/presentation";
-
+import type { Locale } from "@repo/internationalization/locales";
 import {
   PROJECT_QUERY,
-  PROJECT_SLUGS_QUERY,
+  PROJECTS_INDEX_QUERY,
   PROJECTS_META_QUERY,
 } from "../queries/projects";
-import type {
-  PROJECT_QUERY_RESULT,
-  PROJECT_SLUGS_QUERY_RESULT,
-  PROJECTS_META_QUERY_RESULT,
-} from "../sanity.types";
+import type { PROJECTS_META_QUERY_RESULT } from "../sanity.types";
+import { sanityFetch } from "../server/fetch";
 
-import { enabled } from "./enabled";
+export type ProjectMeta = PROJECTS_META_QUERY_RESULT[number];
 
-export const projects = {
-  /** Latest projects for a locale, sorted featured-first then by date. */
-  getMeta: async (
-    locale: string,
-    limit: number
-  ): Promise<PROJECTS_META_QUERY_RESULT> => {
-    if (!enabled) {
-      return [];
-    }
+export const projectsPerPage = 12;
 
-    try {
-      const { data } = await cachedSanity({
-        ...(await getDynamicFetchOptions()),
-        query: PROJECTS_META_QUERY,
-        params: { locale, limit },
-        tags: ["project"],
-      });
-      return data ?? [];
-    } catch (error) {
-      unstable_rethrow(error);
-      return [];
-    }
-  },
+export function getProjectsIndex(locale: Locale, page: number) {
+  const start = (page - 1) * projectsPerPage;
+  return sanityFetch(PROJECTS_INDEX_QUERY, {
+    operation: "sanity.projects.index",
+    params: { locale, start, end: start + projectsPerPage },
+  });
+}
 
-  getPost: async (
-    slug: string,
-    locale: string,
-    options?: FetchOptions
-  ): Promise<PROJECT_QUERY_RESULT | null> => {
-    if (!enabled) {
-      return null;
-    }
+export function getFeaturedProjects(locale: Locale, limit: number) {
+  return sanityFetch(PROJECTS_META_QUERY, {
+    operation: "sanity.projects.meta",
+    params: { locale, limit },
+  });
+}
 
-    const { data } = await cachedSanity({
-      ...(await getDynamicFetchOptions(options)),
-      query: PROJECT_QUERY,
-      params: { slug, locale },
-      tags: [`project:${slug}`, "project", "translation.metadata"],
-    });
-    return data
-      ? {
-          ...data,
-          status: stegaClean(data.status),
-          content: cleanArticleModules(data.content),
-          translations: stegaClean(data.translations),
-        }
-      : null;
-  },
-
-  /**
-   * Published project slugs and languages for translated metadata alternates.
-   * Tagged for Live API / webhook invalidation.
-   */
-  getSlugs: async (): Promise<PROJECT_SLUGS_QUERY_RESULT> => {
-    if (!enabled) {
-      return [];
-    }
-
-    try {
-      const { data } = await cachedSanity({
-        query: PROJECT_SLUGS_QUERY,
-        perspective: "published",
-        stega: false,
-        tags: ["project"],
-      });
-      return data;
-    } catch (error) {
-      unstable_rethrow(error);
-      return [];
-    }
-  },
-};
+export function getProject(
+  slug: string,
+  locale: Locale,
+  perspective?: "published"
+) {
+  return sanityFetch(PROJECT_QUERY, {
+    operation: "sanity.project",
+    params: { slug, locale },
+    perspective,
+  });
+}

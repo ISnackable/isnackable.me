@@ -1,15 +1,10 @@
-import { getPageInitialValue } from "@repo/cms/content/pages";
 import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
-import { RESUME_LANGUAGES_QUERY } from "@repo/cms/queries";
+import { RESUME_LANGUAGES_QUERY } from "@repo/cms/queries/resume";
+import { schemaTypes } from "@repo/cms/schemas";
 import {
   i18nLocales,
   localizedSchemaTypes,
 } from "@repo/cms/studio/localization";
-import {
-  getNewDocumentOptions,
-  localizedTemplates,
-} from "@repo/cms/studio/templates";
-import languine from "@repo/internationalization/languine.json";
 import {
   defaultLocale,
   locales,
@@ -51,51 +46,42 @@ for (const locale of locales) {
     );
   });
 
-  test(`${locale} Studio page and reading labels agree`, () => {
-    expect(getPageInitialValue("home", locale).language).toBe(locale);
+  test(`${locale} reading labels use the selected language`, () => {
     const readingTime = dictionaries[locale].web.content.readTime.replace(
       "{minutes}",
       String(getReadingTime([]))
     );
     expect(readingTime).not.toContain("{minutes}");
     expect(readingTime).toContain("1");
-    if (locale !== "en") {
-      expect(readingTime).not.toContain("min read");
-    }
+    expect(readingTime.includes("min read")).toBe(locale === "en");
   });
 }
 
-test("routing, Studio, and the dictionary translation tool share the same languages", () => {
+test("routing, Studio and the UI dictionaries share the same languages", () => {
   expect(i18nLocales.map((locale) => locale.id)).toEqual(locales);
-  expect(languine.locale.source).toBe(defaultLocale);
-  expect(languine.locale.targets).toEqual(
-    locales.filter((locale) => locale !== defaultLocale)
-  );
+  expect(Object.keys(dictionaries)).toEqual(locales);
 });
 
-test("Studio exposes English content templates and includes pages in the translation plugin", () => {
-  expect(localizedSchemaTypes).toContain("page");
-  expect(localizedSchemaTypes).not.toContain("profile");
-  expect(localizedTemplates).toHaveLength(
-    (localizedSchemaTypes.length - 1) * locales.length
-  );
-  expect(
-    localizedTemplates.every((template) => !template.parameters?.length)
-  ).toBe(true);
-  const options = getNewDocumentOptions([
-    ...localizedTemplates.map((template) => ({
-      title: template.title,
-      templateId: template.id,
-    })),
-    ...localizedSchemaTypes.map((type) => ({ templateId: type })),
-    { templateId: "settings" },
-  ]);
-  expect(options.map((item) => item.templateId)).toEqual([
-    ...localizedSchemaTypes
-      .filter((type) => type !== "page")
-      .map((type) => `${type}-en`),
-  ]);
-});
+test.each(localizedSchemaTypes)(
+  "%s starts in the source language and is translated through Studio",
+  (name) => {
+    const schema = schemaTypes.find((item) => item.name === name);
+    expect(schema).toMatchObject({
+      type: "document",
+      fields: expect.arrayContaining([
+        expect.objectContaining({
+          name: "language",
+          readOnly: true,
+          hidden: true,
+          initialValue: defaultLocale,
+          options: {
+            list: i18nLocales.map(({ id, title }) => ({ title, value: id })),
+          },
+        }),
+      ]),
+    });
+  }
+);
 
 test("résumé metadata only advertises complete translations", async () => {
   const dataset = [
@@ -109,9 +95,8 @@ test("résumé metadata only advertises complete translations", async () => {
   expect(result).toEqual([{ language: "en" }]);
 });
 
-test("regional and unsupported locales resolve consistently for dictionaries and page templates", () => {
+test("regional and unsupported locales resolve consistently for dictionaries", () => {
   expect(resolveLocale("JA-jp")).toBe("ja");
   expect(resolveLocale("zh-CN")).toBe("zh");
-  expect(getPageInitialValue("home", "zh-CN").language).toBe("zh");
   expect(resolveLocale("unsupported")).toBe(defaultLocale);
 });

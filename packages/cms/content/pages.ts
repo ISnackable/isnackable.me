@@ -1,7 +1,8 @@
-import { resolveLocale } from "@repo/internationalization/locales";
+import { defaultLocale } from "@repo/internationalization/locales";
 import type { PAGE_QUERY_RESULT, Page } from "../sanity.types";
 
-export type PageRoute = "home" | "blog" | "projects";
+export const pageRoutes = ["home", "blog", "projects"] as const;
+export type PageRoute = (typeof pageRoutes)[number];
 export type PageSection = NonNullable<
   NonNullable<PAGE_QUERY_RESULT>["sections"]
 >[number];
@@ -19,7 +20,6 @@ export type WritingSectionContent = Extract<
   { _type: "writingSection" }
 >;
 
-export const pageRoutes = ["home", "blog", "projects"] as const;
 export const pageLabels: Record<PageRoute, string> = {
   home: "Home",
   blog: "Blog",
@@ -27,13 +27,9 @@ export const pageLabels: Record<PageRoute, string> = {
 };
 /** This blueprint contains section identities and no owner-specific content. */
 export function getPageInitialValue(
-  route: PageRoute,
-  locale: string
+  route: PageRoute
 ): Pick<Page, "route" | "language" | "title" | "sections"> {
-  const identity = {
-    route,
-    language: resolveLocale(locale),
-  };
+  const identity = { route, language: defaultLocale } as const;
   if (route === "home") {
     return {
       ...identity,

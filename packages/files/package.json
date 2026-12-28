@@ -1,0 +1,40 @@
+{
+  "name": "@repo/files",
+  "private": true,
+  "scripts": {
+    "connect:onedrive": "node --env-file=../../apps/web/.env.local --import tsx scripts/connect-onedrive.ts",
+    "test": "NODE_ENV=test vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@embedpdf/pdfium": "2.15.1",
+    "@repo/config": "workspace:*",
+    "@repo/design-system": "workspace:*",
+    "@repo/internationalization": "workspace:*",
+    "@repo/security": "workspace:*",
+    "@upstash/redis": "^1.41.1",
+    "client-zip": "2.6.0",
+    "dompurify": "^3.5.2",
+    "lucide-react": "^1.96.0",
+    "marked": "^18.4.4",
+    "oauth4webapi": "^3.8.9",
+    "react": "catalog:",
+    "swr": "2.5.1",
+    "wouter": "^3.13.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "jsdom": "^31.3.0",
+    "react-dom": "catalog:",
+    "tsx": "^4.23.16",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

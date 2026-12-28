@@ -1,0 +1,25 @@
+---
+import type { MarkProps } from "@portabletext/astro/types";
+import { stegaClean } from "@sanity/client/stega";
+import { richTextHref } from "@/lib/routes";
+
+type Props = MarkProps<{ href?: string; openInNewTab?: boolean }>;
+const mark = Astro.props.node.markDef;
+const href = richTextHref(
+  stegaClean(mark?.href ?? "").trim(),
+  Astro.url,
+  Astro.locals.preview,
+);
+---
+
+{href ? (
+  <a
+    href={href}
+    rel={mark?.openInNewTab ? "noreferrer" : undefined}
+    target={mark?.openInNewTab ? "_blank" : undefined}
+  >
+    <slot />
+  </a>
+) : (
+  <slot />
+)}

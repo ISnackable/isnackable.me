@@ -3,11 +3,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { Folder } from "../app/(main)/[locale]/(home)/components/folder";
-
-vi.mock("@repo/design-system/client", () => ({
-  useTheme: () => ({ resolvedTheme: "light" }),
-}));
+import { Folder } from "../src/components/home/folder/folder";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -22,7 +18,6 @@ beforeEach(() => {
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }));
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -83,7 +78,9 @@ test("the real registry component keeps closed cards inert and exposes native li
     bubbles: true,
     cancelable: true,
   });
-  act(() => link?.dispatchEvent(key));
+  act(() => {
+    link?.dispatchEvent(key);
+  });
   expect(key.defaultPrevented).toBe(false);
   expect(trigger().getAttribute("aria-expanded")).toBe("true");
 });
@@ -91,11 +88,11 @@ test("the real registry component keeps closed cards inert and exposes native li
 test("Escape closes the folder and returns focus from a card to its trigger", () => {
   act(() => trigger().click());
   act(() => items().querySelector("a")?.focus());
-  act(() =>
+  act(() => {
     document.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
-    )
-  );
+    );
+  });
   expect(trigger().getAttribute("aria-expanded")).toBe("false");
   expect(document.activeElement).toBe(trigger());
   expect(items().hasAttribute("inert")).toBe(true);
@@ -103,9 +100,9 @@ test("Escape closes the folder and returns focus from a card to its trigger", ()
 
 test("outside pointer actions and moving focus out close the folder", () => {
   act(() => trigger().click());
-  act(() =>
-    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }))
-  );
+  act(() => {
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+  });
   expect(trigger().getAttribute("aria-expanded")).toBe("false");
   act(() => trigger().click());
   const outside = document.createElement("button");

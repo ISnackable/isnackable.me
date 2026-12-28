@@ -1,5 +1,3 @@
-"use client"
-
 import * as React from "react"
 import {
   useXlsxPivotTableEditor,
@@ -1152,7 +1150,6 @@ const WorkbookSheetTabsInner = React.memo(function WorkbookSheetTabsInner({
               }}
             >
               <div className="relative aspect-[11/7] w-full overflow-hidden bg-muted/60">
-                {/* eslint-disable-next-line @next/next/no-img-element -- Workbook sheet previews are generated runtime image URLs. */}
                 <img
                   key={`${visiblePreviewIndex}-${previewUrl}`}
                   src={previewUrl}

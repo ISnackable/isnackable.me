@@ -49,6 +49,13 @@ export const settings = defineType({
       description:
         "1200×630 recommended. Applies to the homepage only. Leave empty to generate a card from site settings.",
       options: { hotspot: true },
+      fields: [
+        defineField({
+          name: "alt",
+          title: "Alternative text",
+          type: "string",
+        }),
+      ],
     }),
     defineField({
       name: "authorName",
@@ -65,14 +72,6 @@ export const settings = defineType({
       group: "identity",
       description: "HTTPS URL for author attribution.",
       validation: (rule) => rule.uri({ scheme: ["https"] }),
-    }),
-    defineField({
-      name: "publisher",
-      title: "Copyright holder",
-      type: "string",
-      group: "identity",
-      description:
-        "Shown in the footer. Search metadata uses Site title when empty.",
     }),
     defineField({
       name: "twitterHandle",

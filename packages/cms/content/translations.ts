@@ -1,3 +1,4 @@
+import { contentPath } from "@repo/config/routes";
 import { isLocale } from "@repo/internationalization/locales";
 
 const documentTypes = {
@@ -28,13 +29,19 @@ export function getTranslationLinks(
       translation.slug &&
       !translation.noIndex
     ) {
-      links[translation.language] =
-        `/${translation.language}/${collection}/${encodeURIComponent(translation.slug)}`;
+      links[translation.language] = contentPath(
+        translation.language,
+        collection,
+        translation.slug
+      );
     }
   }
   if (isLocale(current.locale)) {
-    links[current.locale] =
-      `/${current.locale}/${collection}/${encodeURIComponent(current.slug)}`;
+    links[current.locale] = contentPath(
+      current.locale,
+      collection,
+      current.slug
+    );
   }
   return links;
 }

@@ -2,71 +2,37 @@ import {
   childDocumentList,
   childList,
   createStudioStructure,
-  resolveStudioPage,
-  type StudioPageFetcher,
-  serializeStudioStructure,
 } from "@repo/cms/__tests__/structure-fixture";
 import { pageRoutes } from "@repo/cms/content/pages";
-import {
-  defaultLocaleId,
-  localizedSchemaTypes,
-} from "@repo/cms/studio/localization";
+import { localizedSchemaTypes } from "@repo/cms/studio/localization";
+import { defaultLocale } from "@repo/internationalization/locales";
 import { evaluate, parse } from "groq-js";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 
 test.each(pageRoutes)(
-  "%s opens its existing source document directly",
+  "%s opens its source singleton with the route's initial value template",
   async (route) => {
-    const fetch = vi.fn<StudioPageFetcher>();
-    const { root, context } = createStudioStructure(fetch);
+    const root = await createStudioStructure();
     const pages = childList(root.items.find((item) => item.id === "pages"));
     expect(
       pages.items.slice(0, pageRoutes.length).map((item) => item.id)
     ).toEqual(pageRoutes);
-    const id = route === "home" ? "page-home-en" : `generated-${route}-id`;
-    fetch.mockResolvedValueOnce(`drafts.${id}`);
-    expect(await resolveStudioPage(pages, route, context)).toMatchObject({
-      type: "document",
-      options: { id, type: "page" },
-    });
-    const [query, params, options] = fetch.mock.calls.at(-1) ?? [];
-    expect(options).toMatchObject({
-      perspective: context.perspectiveStack,
-      useCdn: false,
-    });
-    const dataset = [
-      { _id: "translation", _type: "page", route, language: "ja" },
-      { _id: "other-route", _type: "page", route: "other", language: "en" },
-      { _id: id, _type: "page", route, language: defaultLocaleId },
-    ];
-    const result = await (
-      await evaluate(parse(String(query)), { dataset, params })
-    ).get();
-    expect(result).toBe(id);
-  }
-);
-
-test.each(pageRoutes)(
-  "missing %s offers the correct creation template",
-  async (route) => {
-    const fetch = vi.fn<StudioPageFetcher>().mockResolvedValue(null);
-    const { root, context } = createStudioStructure(fetch);
-    const pages = childList(root.items.find((item) => item.id === "pages"));
-    expect(await resolveStudioPage(pages, route, context)).toMatchObject({
-      type: "documentList",
-      schemaTypeName: "page",
-      options: { params: { route, language: defaultLocaleId } },
-      initialValueTemplates: [
-        { templateId: `page-${route}-${defaultLocaleId}` },
-      ],
+    expect(pages.items.find((item) => item.id === route)).toMatchObject({
+      singletonDocumentId: `page-${route}-en`,
+      child: {
+        type: "document",
+        options: { id: `page-${route}-en`, type: "page", template: route },
+      },
     });
   }
 );
 
-test.each(localizedSchemaTypes.filter((name) => name !== "page"))(
-  "%s lists source content once and keeps its creation template",
+const collections = localizedSchemaTypes.filter((type) => type !== "page");
+
+test.each(collections)(
+  "%s lists only source-language content",
   async (type) => {
-    const result = serializeStudioStructure();
+    const result = await createStudioStructure();
     const pages = childList(result.items.find((entry) => entry.id === "pages"));
     const items = ["resume", "legalPage"].includes(type)
       ? pages.items
@@ -76,28 +42,28 @@ test.each(localizedSchemaTypes.filter((name) => name !== "page"))(
       child: {
         type: "documentList",
         schemaTypeName: type,
-        initialValueTemplates: [{ templateId: `${type}-${defaultLocaleId}` }],
       },
     });
     const { filter, params } = childDocumentList(item).options;
     const dataset = [
-      { _id: "source", _type: type, language: defaultLocaleId },
+      { _id: "source", _type: type, language: defaultLocale },
       { _id: "translation", _type: type, language: "ja" },
-      { _id: "other-type", _type: "other", language: defaultLocaleId },
-      { _id: "legacy-legal", _type: "legalPage" },
+      { _id: "other-type", _type: "other", language: defaultLocale },
+      { _id: "policy", _type: "legalPage" },
     ];
     const documents = await (
       await evaluate(parse(`*[${filter}]._id`), { dataset, params })
     ).get();
-    expect(documents).toEqual(
-      type === "legalPage" ? ["source", "legacy-legal"] : ["source"]
-    );
+    expect(documents).toEqual(["source"]);
   }
 );
 
-test("Pages and Site Settings come first, without the removed Profile collection", () => {
-  const result = serializeStudioStructure();
-  expect(result.items.some((item) => item.id === "profile")).toBe(false);
+test("Pages and Site Settings are singletons, collections remain available", async () => {
+  const result = await createStudioStructure();
+  expect(result.items.some((item) => item.id === "page")).toBe(false);
+  expect(result.items.find((item) => item.id === "settings")).toMatchObject({
+    singletonDocumentId: "settings",
+  });
   expect(result.items.slice(0, 2).map((item) => item.id)).toEqual([
     "pages",
     "settings",

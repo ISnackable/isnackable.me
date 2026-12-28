@@ -1,5 +1,6 @@
 import { ChevronDownIcon } from "@sanity/icons/ChevronDown";
 import { defineArrayMember, defineField } from "sanity";
+import type { AccordionModule } from "../../sanity.types";
 import { defineModule } from "../define-module";
 
 export const accordionModule = defineModule({
@@ -40,7 +41,7 @@ export const accordionModule = defineModule({
   ],
   preview: {
     select: { title: "title", items: "items" },
-    prepare: ({ title, items }) => ({
+    prepare: ({ title, items }: Pick<AccordionModule, "title" | "items">) => ({
       title: title || "Accordion",
       subtitle: `${items?.length ?? 0} items`,
     }),

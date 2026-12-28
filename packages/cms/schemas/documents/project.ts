@@ -3,10 +3,14 @@ import { CodeIcon } from "@sanity/icons/Code";
 import { ControlsIcon } from "@sanity/icons/Controls";
 import { SearchIcon } from "@sanity/icons/Search";
 import { defineArrayMember, defineField, defineType } from "sanity";
-import { defaultLocaleId, i18nLocales } from "../../studio/localization";
 import { blockContentField } from "../objects/block-content";
-import { hiddenAllFieldsGroup, imageAltField } from "../shared/editorial";
-import { isUniqueSlug } from "../utils/slug";
+import {
+  hiddenAllFieldsGroup,
+  imageAltField,
+  languageField,
+  prepareEntryPreview,
+} from "../shared/editorial";
+import { isUniqueSlug, validateContentSlug } from "../utils/slug";
 
 /**
  * Project content type. Uses document-level internationalization — one project
@@ -35,19 +39,7 @@ export const project = defineType({
     hiddenAllFieldsGroup,
   ],
   fields: [
-    defineField({
-      name: "language",
-      title: "Language",
-      type: "string",
-      group: "publishing",
-      readOnly: true,
-      hidden: true,
-      initialValue: defaultLocaleId,
-      options: {
-        list: i18nLocales.map((l) => ({ title: l.title, value: l.id })),
-      },
-      validation: (rule) => rule.required(),
-    }),
+    { ...languageField, group: "publishing" },
     defineField({
       name: "title",
       title: "Title",
@@ -61,12 +53,8 @@ export const project = defineType({
       type: "slug",
       group: "publishing",
       description: "Keep unchanged after publishing to preserve links.",
-      options: {
-        source: "title",
-        // Per-language uniqueness (same safeguard as `post`).
-        isUnique: isUniqueSlug,
-      },
-      validation: (rule) => rule.required(),
+      options: { source: "title", isUnique: isUniqueSlug },
+      validation: validateContentSlug("projects"),
     }),
     defineField({
       name: "summary",
@@ -138,13 +126,10 @@ export const project = defineType({
       validation: (rule) =>
         rule.custom((endDate, context) => {
           const startDate = context.document?.startDate;
-          return (
-            !(
-              typeof startDate === "string" &&
-              endDate &&
-              endDate < startDate
-            ) || "End date must be on or after the start date."
-          );
+          if (typeof startDate === "string" && endDate && endDate < startDate) {
+            return "End date must be on or after the start date.";
+          }
+          return true;
         }),
     }),
     defineField({
@@ -205,14 +190,6 @@ export const project = defineType({
       media: "coverImage",
       language: "language",
     },
-    prepare({ title, subtitle, media, language }) {
-      return {
-        title,
-        subtitle: [language?.toUpperCase(), subtitle]
-          .filter(Boolean)
-          .join(" · "),
-        media,
-      };
-    },
+    prepare: prepareEntryPreview,
   },
 });

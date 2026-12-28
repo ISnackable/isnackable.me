@@ -6,7 +6,7 @@ import { galleryModule } from "./gallery/schema";
 import { quoteModule } from "./quote/schema";
 
 /** A text-only leaf keeps module nesting finite and keeps schema extraction predictable. */
-export const moduleBody = defineType({
+const moduleBody = defineType({
   name: "moduleBody",
   title: "Text",
   type: "array",
@@ -25,7 +25,7 @@ export const moduleBody = defineType({
   ],
 });
 
-export const articleModuleSchemas = [
+const articleModuleSchemas = [
   calloutModule,
   galleryModule,
   quoteModule,

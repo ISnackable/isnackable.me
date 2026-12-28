@@ -6,7 +6,10 @@ updates:
       - "/"
       - "/apps/*"
       - "/packages/*"
-      - "/packages/cms/functions/*"
     open-pull-requests-limit: 10
+    schedule:
+      interval: "monthly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
     schedule:
       interval: "monthly"

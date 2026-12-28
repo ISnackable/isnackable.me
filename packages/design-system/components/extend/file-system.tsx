@@ -1,5 +1,3 @@
-"use client";
-
 import { LayoutGridIcon, ListIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import {

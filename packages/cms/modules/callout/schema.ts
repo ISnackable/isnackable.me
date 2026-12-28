@@ -29,7 +29,7 @@ export const calloutModule = defineModule({
   ],
   preview: {
     select: { title: "title", tone: "tone" },
-    prepare: ({ title, tone }) => ({
+    prepare: ({ title, tone }: { title?: string; tone?: string }) => ({
       title: title || "Callout",
       subtitle: `Callout · ${tone || "note"}`,
     }),

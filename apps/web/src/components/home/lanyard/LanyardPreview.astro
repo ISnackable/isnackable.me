@@ -1,0 +1,315 @@
+---
+import type { LanyardDictionary } from "./configuration";
+import {
+  details,
+  FONT,
+  front,
+  frontColors,
+  HEIGHT,
+  portrait,
+  socialMarks,
+  summaryText,
+  weavePattern,
+  WIDTH,
+} from "./face";
+import {
+  ANCHOR_OFFSET,
+  CARD_TOP,
+  cardLayout,
+  CLAMP_BODY,
+  EYELET_RADIUS,
+  RING_ANGLE,
+  RING_RADIUS,
+  RING_TUBE,
+  LANYARD_ENTRANCE_RISE,
+  LANYARD_ENTRANCE_TILT,
+  STRAP_STRETCH,
+  VIEW_HEIGHT,
+} from "./layout";
+import styles from "./lanyard.module.css";
+
+interface Props {
+  profile: LanyardDictionary["badgeProfile"];
+  avatarUrl?: string;
+}
+
+const { profile, avatarUrl } = Astro.props;
+const unit = HEIGHT / cardLayout.height;
+const viewHeight = VIEW_HEIGHT * unit;
+const top = viewHeight * CARD_TOP + STRAP_STRETCH * unit;
+const center = WIDTH / 2;
+const radius = cardLayout.radius * unit;
+const slotWidth = cardLayout.slot.width * unit;
+const slotHeight = cardLayout.slot.height * unit;
+const slotY = HEIGHT / 2 - cardLayout.slot.y * unit;
+const slot = {
+  x: center - slotWidth / 2,
+  y: slotY - slotHeight / 2,
+  width: slotWidth,
+  height: slotHeight,
+  rx: slotHeight / 2,
+};
+const hangY = HEIGHT / 2 - cardLayout.hangY * unit;
+const band = weavePattern.width;
+const eyelet = EYELET_RADIUS * unit;
+const clamp = CLAMP_BODY * unit;
+const ringHeight = RING_RADIUS * unit;
+const ringWidth = ringHeight * Math.cos(RING_ANGLE);
+const rise = HEIGHT * LANYARD_ENTRANCE_RISE;
+const tilt = LANYARD_ENTRANCE_TILT;
+// Counter-rotate the strap around the eyelet so it still reaches the fixed anchor.
+const anchorAngle = Math.atan2(
+  cardLayout.hangY * unit * Math.sin(tilt),
+  top + hangY - rise + ANCHOR_OFFSET * unit,
+);
+const id = crypto.randomUUID().slice(0, 8);
+const diameter = portrait.radius * 2;
+const imageSize = diameter / portrait.cropSize;
+const { light, dark } = frontColors;
+function color(key: keyof typeof light) {
+  return `light-dark(${light[key]}, ${dark[key]})`;
+}
+const summaryTop = front.summary.y - front.name.y - front.summaryGap;
+---
+
+<svg
+  class={styles.artwork}
+  viewBox={`0 0 ${WIDTH} ${viewHeight}`}
+  aria-hidden="true"
+  style={{
+    "font-family": FONT,
+    "--tilt": `${-tilt}rad`,
+    "--rise": `${-rise}px`,
+    "--band-angle": `${tilt + anchorAngle}rad`,
+  }}
+>
+  <defs>
+    <linearGradient id={`card-${id}`} x1="0" y1="1" x2=".83" y2=".28">
+      <stop stop-color="light-dark(#f3f3f3, #404141)" />
+      <stop offset=".55" stop-color="light-dark(#f2f2f3, #2e2f2f)" />
+      <stop offset="1" stop-color="light-dark(#f2f2f2, #212222)" />
+    </linearGradient>
+    <linearGradient id={`metal-${id}`} x2=".75" y2="1">
+      <stop stop-color="#414249" />
+      <stop offset=".19" stop-color="#c8cbd2" />
+      <stop offset=".38" stop-color="#73767e" />
+      <stop offset=".65" stop-color="#e4e7ed" />
+      <stop offset=".83" stop-color="#555962" />
+      <stop offset="1" stop-color="#b0b3ba" />
+    </linearGradient>
+    <pattern
+      id={`weave-${id}`}
+      x={-band / 2}
+      width={band}
+      height={weavePattern.height}
+      patternUnits="userSpaceOnUse"
+    >
+      <rect
+        width={band}
+        height={weavePattern.height}
+        fill={weavePattern.fabric}
+      />
+      {weavePattern.threads.map(({ path, color, width }) => (
+        <path d={path} stroke={color} stroke-width={width} />
+      ))}
+    </pattern>
+    <mask id={`slot-${id}`}>
+      <rect width={WIDTH} height={HEIGHT} fill="white" />
+      <rect {...slot} fill="black" />
+    </mask>
+  </defs>
+  <g transform={`translate(${center} ${top + HEIGHT / 2})`}>
+    <g class={styles.pose}>
+      <g transform={`translate(${-center} ${-HEIGHT / 2})`}>
+        <g transform={`translate(${center} ${hangY})`}>
+          <g class={styles.band}>
+            <rect
+              x={-band / 2}
+              y={-viewHeight}
+              width={band}
+              height={viewHeight - eyelet - clamp * 0.35}
+              fill={`url(#weave-${id})`}
+              stroke={weavePattern.edge}
+              stroke-width="2"
+            />
+            <rect
+              x="-25"
+              y={-eyelet - clamp}
+              width="50"
+              height={clamp}
+              rx="10"
+              fill="#8d9096"
+              stroke={`url(#metal-${id})`}
+              stroke-width="6"
+            />
+            <circle
+              r={eyelet}
+              fill="none"
+              stroke={`url(#metal-${id})`}
+              stroke-width="10"
+            />
+          </g>
+        </g>
+        <ellipse
+          cx={center}
+          cy={hangY + ringHeight}
+          rx={ringWidth}
+          ry={ringHeight}
+          stroke={`url(#metal-${id})`}
+          stroke-width={RING_TUBE * unit * 2}
+          fill="none"
+        />
+        <rect
+          width={WIDTH}
+          height={HEIGHT}
+          rx={radius}
+          fill={`url(#card-${id})`}
+          stroke="light-dark(#dedee0, #393a3b)"
+          stroke-width="2"
+          mask={`url(#slot-${id})`}
+        />
+        <rect
+          {...slot}
+          fill="none"
+          stroke="light-dark(#c7c7ca, #49494a)"
+          stroke-width="2"
+        />
+        <path
+          d={`M${center} ${hangY} a${ringWidth} ${ringHeight} 0 0 0 0 ${2 * ringHeight}`}
+          fill="none"
+          stroke={`url(#metal-${id})`}
+          stroke-width={RING_TUBE * unit * 2}
+          stroke-linecap="round"
+        />
+        {avatarUrl && (
+          <g>
+            <circle
+              cx={portrait.x}
+              cy={portrait.y}
+              r={portrait.radius + portrait.border / 2}
+              stroke-width={portrait.border}
+              stroke={portrait.color}
+              fill="none"
+            />
+            <foreignObject
+              x={portrait.x - portrait.radius}
+              y={portrait.y - portrait.radius}
+              width={diameter}
+              height={diameter}
+            >
+              <div class={styles.photo}>
+                <img
+                  alt=""
+                  crossorigin="anonymous"
+                  src={avatarUrl}
+                  decoding="async"
+                  draggable="false"
+                  style={{
+                    width: `${imageSize}px`,
+                    height: `${imageSize}px`,
+                    "margin-left": `${-imageSize * portrait.cropX}px`,
+                    "margin-top": `${-imageSize * portrait.cropY}px`,
+                  }}
+                />
+              </div>
+            </foreignObject>
+          </g>
+        )}
+        {profile.status && (
+          <circle cx="428" cy="243" r="11" fill={color("status")} />
+        )}
+        {(["status", "pass"] as const).map((field) => {
+          const { x, y, maxWidth, size } = front[field];
+          return (
+            profile[field] && (
+              <foreignObject x={x} y={y} width={maxWidth} height={size * 1.3}>
+                <div
+                  class={styles.single}
+                  style={{
+                    color: color(field),
+                    "font-size": `${size}px`,
+                    "letter-spacing":
+                      field === "pass"
+                        ? `${front.pass.letterSpacing}px`
+                        : "normal",
+                  }}
+                >
+                  {profile[field]}
+                </div>
+              </foreignObject>
+            )
+          );
+        })}
+        <foreignObject
+          x={front.name.x}
+          y={front.name.y}
+          width={front.name.maxWidth}
+          height={details[0].y - front.name.y}
+        >
+          <div
+            class={styles.lines}
+            style={{
+              color: color("name"),
+              "font-size": `${front.name.size}px`,
+              "line-height": `${front.name.lineHeight}px`,
+              "min-height": `${summaryTop}px`,
+              "-webkit-line-clamp": front.name.maxLines,
+            }}
+          >
+            {profile.name}
+          </div>
+          <div
+            class={styles.lines}
+            style={{
+              color: color("summary"),
+              "font-size": `${front.summary.size}px`,
+              "line-height": `${front.summary.lineHeight}px`,
+              "margin-top": `${front.summaryGap}px`,
+              "-webkit-line-clamp": front.summary.maxLines,
+            }}
+          >
+            {summaryText(profile)}
+          </div>
+        </foreignObject>
+        <g stroke={color("border")} stroke-width="2" fill={color("pill")}>
+          {details.map(
+            ({ x, y, width }, index) =>
+              profile.details[index] && (
+                <g>
+                  <rect {x} {y} {width} height="46" rx="23" />
+                  <foreignObject
+                    x={x + 12}
+                    y={y + 12}
+                    width={width - 24}
+                    height="32"
+                  >
+                    <div
+                      class={styles.single}
+                      style={{
+                        color: color("label"),
+                        "text-align": "center",
+                        "font-size": "22px",
+                      }}
+                    >
+                      {profile.details[index]}
+                    </div>
+                  </foreignObject>
+                </g>
+              ),
+          )}
+          {socialMarks.map(({ path, x }) => (
+            <g transform={`translate(${x} 870)`}>
+              <rect width="46" height="46" rx="12" />
+              <path
+                d={path}
+                transform="translate(8 8) scale(1.25)"
+                stroke="none"
+                fill={color("label")}
+              />
+            </g>
+          ))}
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

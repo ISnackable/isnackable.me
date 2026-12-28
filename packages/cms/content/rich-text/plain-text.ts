@@ -1,39 +1,48 @@
 import type { TypedObject } from "@portabletext/types";
-import { isVisualModule } from "../../modules/types";
+import { isVisualModule, type VisualModule } from "../../modules/types";
 import type { RichTextNode } from "./types";
 
-function plainText(node: TypedObject): string {
-  if (isVisualModule(node)) {
-    if (node.attributes?.hidden) {
+function moduleText(node: VisualModule) {
+  switch (node._type) {
+    case "calloutModule":
+      return `${node.title ?? ""} ${toPlainText(node.body)}`;
+    case "quoteModule":
+      return [node.quote, node.attribution, node.sourceLabel]
+        .filter(Boolean)
+        .join(" ");
+    case "galleryModule": {
+      const captions = node.images
+        ?.map((image) => image.caption ?? "")
+        .join(" ");
+      return `${node.title ?? ""} ${captions ?? ""}`;
+    }
+    case "accordionModule": {
+      const items = node.items
+        ?.map((item) => `${item.title ?? ""} ${toPlainText(item.body)}`)
+        .join(" ");
+      return `${node.title ?? ""} ${items ?? ""}`;
+    }
+    default:
       return "";
-    }
-    switch (node._type) {
-      case "calloutModule":
-        return `${node.title ?? ""} ${toPlainText(node.body)}`;
-      case "quoteModule":
-        return [node.quote, node.attribution, node.sourceLabel]
-          .filter(Boolean)
-          .join(" ");
-      case "galleryModule":
-        return `${node.title ?? ""} ${node.images?.map((image) => image.caption ?? "").join(" ") ?? ""}`;
-      case "accordionModule":
-        return `${node.title ?? ""} ${node.items?.map((item) => `${item.title ?? ""} ${toPlainText(item.body)}`).join(" ") ?? ""}`;
-      default:
-        return "";
-    }
   }
-  const block = node as RichTextNode;
+}
+
+/** Inline objects without span text do not contribute to headings or reading time. */
+export function blockText(block: RichTextNode) {
+  return block.children?.map((span) => span.text ?? "").join("") ?? "";
+}
+
+function plainText(block: RichTextNode): string {
   if (block.attributes?.hidden) {
     return "";
   }
-  if (block._type === "block") {
-    return Array.isArray(block.children)
-      ? block.children
-          .map((span) => (typeof span?.text === "string" ? span.text : ""))
-          .join("")
-      : "";
+  if (isVisualModule(block)) {
+    return moduleText(block);
   }
-  return "";
+  if (block._type === "image" && block.asset) {
+    return block.caption ?? "";
+  }
+  return block._type === "block" ? blockText(block) : "";
 }
 
 /** Reader-visible text, including module content and excluding presentation fields. */

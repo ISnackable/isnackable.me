@@ -1,16 +1,13 @@
-import {
-  PortableText,
-  type PortableTextBlock,
-} from "@repo/cms/components/portable-text";
+import type { PortableTextBlock } from "@portabletext/types";
 import {
   getHeadingAnchors,
   getTableOfContents,
 } from "@repo/cms/content/rich-text/headings";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
+import PortableText from "../src/components/content/RichText.astro";
+import { render } from "./render";
 
-test("article anchors match contents links for marked and CJK headings", () => {
+test("article anchors match contents links for marked and CJK headings", async () => {
   const content: PortableTextBlock[] = [
     {
       _type: "block",
@@ -29,9 +26,7 @@ test("article anchors match contents links for marked and CJK headings", () => {
       ],
     },
   ];
-  const html = renderToStaticMarkup(
-    createElement(PortableText, { value: content })
-  );
+  const html = await render(PortableText, { value: content });
   const [item] = getTableOfContents(content);
   expect(item.url).toBe("using-typescript-読みやすい文章");
   expect(html).toContain(`id="${item.url}"`);
@@ -39,7 +34,7 @@ test("article anchors match contents links for marked and CJK headings", () => {
   expect(html).toContain(`href="#${item.url}"`);
 });
 
-test("duplicate and punctuation-only headings keep unique links in rendered articles", () => {
+test("duplicate and punctuation-only headings keep unique links in rendered articles", async () => {
   const content: PortableTextBlock[] = [
     "Hello",
     "Hello",
@@ -63,16 +58,14 @@ test("duplicate and punctuation-only headings keep unique links in rendered arti
     "heading-2",
     "日本語",
   ]);
-  const html = renderToStaticMarkup(
-    createElement(PortableText, { value: content })
-  );
+  const html = await render(PortableText, { value: content });
   for (const item of getTableOfContents(content)) {
     expect(html).toContain(`id="${item.url}"`);
     expect(html).toContain(`href="#${item.url}"`);
   }
 });
 
-test("independent bodies can namespace their headings", () => {
+test("rendering a body leaves the original heading available for repeated reads", async () => {
   const content: PortableTextBlock[] = [
     {
       _type: "block",
@@ -82,14 +75,14 @@ test("independent bodies can namespace their headings", () => {
       children: [{ _type: "span", _key: "a", text: "Overview", marks: [] }],
     },
   ];
-  expect(
-    renderToStaticMarkup(
-      createElement(PortableText, { value: content, idPrefix: "notes-" })
-    )
-  ).toContain('href="#notes-overview"');
+  const original = structuredClone(content);
+  const html = await render(PortableText, { value: content });
+  expect(html).toContain('href="#overview"');
+  expect(content).toEqual(original);
+  expect(await render(PortableText, { value: content })).toBe(html);
 });
 
-test("article heading IDs do not collide with the comments section", () => {
+test("article heading IDs do not collide with the comments section", async () => {
   const content: PortableTextBlock[] = [
     {
       _type: "block",
@@ -102,7 +95,7 @@ test("article heading IDs do not collide with the comments section", () => {
     },
   ];
   expect(getTableOfContents(content)[0].url).toBe("comments-heading-2");
-  expect(
-    renderToStaticMarkup(createElement(PortableText, { value: content }))
-  ).toContain('href="#comments-heading-2"');
+  expect(await render(PortableText, { value: content })).toContain(
+    'href="#comments-heading-2"'
+  );
 });

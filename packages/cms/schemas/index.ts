@@ -9,11 +9,8 @@ import { resume } from "./documents/resume";
 import { settings } from "./documents/settings";
 import { aboutSection } from "./objects/about-section";
 import { blockContent } from "./objects/block-content";
-import {
-  heroSection,
-  projectsSection,
-  writingSection,
-} from "./objects/home-content";
+import { heroSection } from "./objects/hero-section";
+import { projectsSection, writingSection } from "./objects/listing-sections";
 import { seo } from "./objects/seo";
 
 /**

@@ -1,37 +1,30 @@
-import { createSchema, type Source } from "sanity";
+// Sanity 7 exposes its workspace and structure builders only through these test-only imports.
+import { createClient } from "@sanity/client";
 import {
-  createStructureBuilder,
-  DocumentBuilder,
-  type DocumentList,
-  DocumentTypeListBuilder,
-  type List,
-  ListBuilder,
-  type StructureContext,
-} from "sanity/structure";
+  createMockAuthStore,
+  createWorkspaceFromConfig,
+} from "sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy";
+import { createStructureBuilder } from "sanity/_dangerously_use_private_internals_that_do_not_follow_semver/structure";
+import type { DocumentList, List } from "sanity/structure";
 import { schemaTypes } from "../schemas";
-import { structure } from "../studio/structure";
-import { localizedTemplates, pageTemplates } from "../studio/templates";
+import { pageSingletons, structure } from "../studio/structure";
 
-export type StudioPageFetcher = (
-  query: string,
-  params: Record<string, string>,
-  options: {
-    perspective: StructureContext["perspectiveStack"];
-    useCdn: boolean;
-  }
-) => Promise<string | null>;
-
-/** Exercise the real Sanity serializer without a network-backed Studio session. */
-export function createStudioStructure(
-  fetchDocumentId: StudioPageFetcher = async () => null
-) {
-  const source = {
+/** Exercise Sanity’s structure serializer without an authenticated Studio session. */
+export async function createStudioStructure() {
+  const workspace = await createWorkspaceFromConfig({
     name: "test",
+    auth: createMockAuthStore({
+      client: createClient({
+        projectId: "example",
+        dataset: "test",
+        apiVersion: "2026-01-01",
+        useCdn: false,
+      }),
+      currentUser: null,
+    }),
     projectId: "example",
     dataset: "test",
-    schema: createSchema({
-      name: "test",
-      // The structure needs document identities; field/plugin schemas are irrelevant here.
+    schema: {
       types: schemaTypes
         .filter((type) => type.type === "document")
         .map(({ name, title }) => ({
@@ -40,68 +33,23 @@ export function createStudioStructure(
           type: "document",
           fields: [{ name: "title", type: "string" }],
         })),
-    }),
-    document: { singletons: [], resolveNewDocumentOptions: () => [] },
-    templates: [...pageTemplates, ...localizedTemplates],
-    getClient: () => ({ fetch: fetchDocumentId }),
-    i18n: { t: (key: string) => key },
-  } as unknown as Source;
+    },
+    document: { singletons: ["settings", ...pageSingletons] },
+  });
   const builder = createStructureBuilder({
-    source,
+    workspace,
     perspectiveStack: ["published"],
   });
-  const root = structure(
-    builder,
-    builder.context as unknown as Parameters<typeof structure>[1]
-  );
-  if (!(root instanceof ListBuilder)) {
-    throw new Error("Expected the Studio root to be a list builder");
-  }
-
-  return { root: root.serialize(), context: builder.context };
-}
-
-export function serializeStudioStructure() {
-  return createStudioStructure().root;
-}
-
-export async function resolveStudioPage(
-  pages: List,
-  route: string,
-  context: StructureContext
-) {
-  const item = pages.items.find((entry) => entry.id === route);
-  if (!(item?.type === "listItem" && typeof item.child === "function")) {
-    throw new Error(`Expected a page resolver for ${route}`);
-  }
-  const child = await item.child(route, {
-    parent: pages,
-    index: 0,
-    splitIndex: 0,
-    path: ["content", "pages", route],
-    params: {},
-    structureContext: context,
-  });
-  if (
-    !(
-      child instanceof DocumentBuilder ||
-      child instanceof DocumentTypeListBuilder
-    )
-  ) {
-    throw new Error(`Expected a document or creation list for ${route}`);
-  }
-  return child.serialize();
+  return structure(builder).serialize();
 }
 
 export function childList(item: List["items"][number] | undefined): List {
   const child = item?.type === "listItem" ? item.child : null;
   if (
-    !(
-      child &&
-      typeof child === "object" &&
-      "type" in child &&
-      child.type === "list"
-    )
+    !child ||
+    typeof child !== "object" ||
+    !("type" in child) ||
+    child.type !== "list"
   ) {
     throw new Error(`Expected a child list for ${item?.id}`);
   }
@@ -113,12 +61,10 @@ export function childDocumentList(
 ): DocumentList {
   const child = item?.type === "listItem" ? item.child : null;
   if (
-    !(
-      child &&
-      typeof child === "object" &&
-      "type" in child &&
-      child.type === "documentList"
-    )
+    !child ||
+    typeof child !== "object" ||
+    !("type" in child) ||
+    child.type !== "documentList"
   ) {
     throw new Error(`Expected a document list for ${item?.id}`);
   }

@@ -1,51 +1,44 @@
+import { type ContentCollection, isContentSlug } from "@repo/config/routes";
 import type { SlugValidationContext } from "@sanity/types";
+import { defineQuery } from "groq";
+import { getPublishedId, type SlugRule } from "sanity";
+import { apiVersion } from "../../api-version";
 
-import { defaultLocaleId } from "../../studio/localization";
+export function validateContentSlug(collection: ContentCollection) {
+  return (rule: SlugRule) =>
+    rule
+      .required()
+      .custom(
+        (value) =>
+          isContentSlug(collection, value?.current) ||
+          "Choose a slug that does not conflict with a reserved URL."
+      );
+}
 
-const DRAFTS_PREFIX = /^drafts\./;
+export const SLUG_CONFLICT_QUERY = defineQuery(`
+  count(*[
+    _type == $type && slug.current == $slug && language == $language &&
+    !(_id in [$draft, $published]) && !(_id in path("versions.**"))
+  ])
+`);
 
-/**
- * Per-language slug uniqueness check.
- *
- * Excludes BOTH the draft and published ids of the document being
- * edited so an in-progress draft never self-collides — the classic
- * "slug always taken" bug that occurs when only the published id is
- * excluded (the draft `drafts.<id>` then matches itself).
- *
- * Uses the Studio's context `getClient` (not the app's CDN client) to
- * avoid stale reads during validation. Scoped by `language` so the
- * same slug may exist in different locales.
- */
+/** Check both draft and published siblings in this language, excluding our own edits. */
 export async function isUniqueSlug(
   slug: string,
-  context: SlugValidationContext
+  { document, getClient }: SlugValidationContext
 ): Promise<boolean> {
-  const { document, getClient } = context;
-  const id = document?._id?.replace(DRAFTS_PREFIX, "");
-
-  // Brand-new, never-saved document — nothing to collide with yet.
-  if (!id) {
+  if (!document?._id || typeof document.language !== "string") {
     return true;
   }
-
-  const language = (document?.language as string) ?? defaultLocaleId;
-
-  const count = await getClient({ apiVersion: "2026-06-21" }).fetch<number>(
-    `count(*[
-      _type == $type &&
-      !(_id in [$draft, $published]) &&
-      (language == $language || ($type == "legalPage" && $language == $defaultLocale && !defined(language))) &&
-      slug.current == $slug
-    ])`,
-    {
-      type: document?._type,
-      draft: `drafts.${id}`,
-      published: id,
-      language,
-      defaultLocale: defaultLocaleId,
+  const published = getPublishedId(document._id);
+  const count = await getClient({ apiVersion })
+    .withConfig({ perspective: "raw", useCdn: false })
+    .fetch(SLUG_CONFLICT_QUERY, {
+      type: document._type,
+      draft: `drafts.${published}`,
+      published,
+      language: document.language,
       slug,
-    }
-  );
-
+    });
   return count === 0;
 }

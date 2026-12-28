@@ -1,0 +1,84 @@
+---
+import { buttonVariants } from "@repo/design-system/components/ui/button";
+import X from "@lucide/astro/icons/x";
+
+interface Props {
+  tags: string[];
+  events: URL;
+}
+const { tags, events } = Astro.props;
+const { updates } = Astro.locals.dictionary.web;
+---
+
+<aside
+  id="sanity-live"
+  class="fixed bottom-4 left-1/2 z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl border bg-popover py-2 pr-2 pl-4 text-sm text-popover-foreground shadow-lg [&:not([hidden])]:flex"
+  data-events={events.href}
+  data-tags={tags.join(",")}
+  hidden
+  role="status"
+>
+  <span>{updates.message}</span>
+  <button type="button" class={buttonVariants({ size: "sm" })} data-refresh>
+    {updates.refresh}
+  </button>
+  <button
+    type="button"
+    class={buttonVariants({ size: "icon-sm", variant: "ghost" })}
+    aria-label={updates.dismiss}
+    data-dismiss
+  >
+    <X />
+  </button>
+</aside>
+
+<script>
+  // A published event contains opaque tags only. Presentation owns its iframe.
+  const notice = document.querySelector<HTMLElement>("#sanity-live");
+  if (
+    notice?.dataset.events &&
+    window.self === window.top &&
+    "EventSource" in window
+  ) {
+    const tags = new Set(notice.dataset.tags?.split(","));
+    const url = notice.dataset.events;
+    const subscribe = () => {
+      const events = new EventSource(url);
+      events.addEventListener("goaway", () => events.close());
+      events.onmessage = (event) => {
+        let update: unknown;
+        try {
+          update = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+        if (!update || typeof update !== "object" || !("tags" in update)) {
+          return;
+        }
+        if (
+          Array.isArray(update.tags) &&
+          update.tags.some((tag) => tags.has(tag))
+        ) {
+          events.close();
+          notice.hidden = false;
+        }
+      };
+      return events;
+    };
+    let events = subscribe();
+    notice
+      .querySelector("[data-refresh]")
+      ?.addEventListener("click", () => location.reload());
+    notice.querySelector("[data-dismiss]")?.addEventListener("click", () => {
+      notice.hidden = true;
+      events = subscribe();
+    });
+    // Close the stream for history navigation and resume on back/forward cache restores.
+    window.addEventListener("pagehide", () => events.close());
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted && notice.hidden) {
+        events = subscribe();
+      }
+    });
+  }
+</script>

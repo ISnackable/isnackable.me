@@ -48,6 +48,9 @@
     "selectAll": "Select all loaded items",
     "selectItem": "Select {name}",
     "selectionLimit": "Select up to {limit} items per ZIP.",
+    "archivePreparing": "Preparing ZIP…",
+    "archiveCancel": "Cancel ZIP",
+    "archiveError": "Could not create the ZIP. Refresh the folder or select fewer items.",
     "archiveLimits": "Up to {limit} items and {size} total",
     "readme": "Folder README",
     "unsupported": "Preview unavailable",
@@ -65,6 +68,20 @@
     "home": "Back to all files"
   },
   "web": {
+    "updates": {
+      "message": "This page has been updated.",
+      "refresh": "Refresh",
+      "dismiss": "Dismiss"
+    },
+    "social": {
+      "home": "Portfolio",
+      "blog": "Writing",
+      "post": "Article",
+      "projects": "Projects",
+      "project": "Project",
+      "resume": "Résumé",
+      "legal": "Legal"
+    },
     "errors": {
       "notFoundTitle": "Page not found",
       "notFoundDescription": "This page may have moved or been removed.",
@@ -127,6 +144,13 @@
       "contributionsUnavailable": "GitHub contributions are temporarily unavailable.",
       "contributionsLabel": "GitHub contributions"
     },
+    "pagination": {
+      "projects": "Project pages",
+      "blog": "Article pages",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page} of {pages}"
+    },
     "blog": {
       "meta": {
         "title": "Blog"
@@ -140,11 +164,8 @@
         "results": "{count} articles",
         "noResults": "No matching articles",
         "noResultsBody": "Try different search words or clear the topic filter.",
-        "pagination": "Article pages",
-        "previous": "Previous",
-        "next": "Next",
-        "page": "Page {page} of {pages}",
-        "comments": "Comments"
+        "comments": "Comments",
+        "githubDiscussions": "Browse discussions on GitHub"
       }
     },
     "projects": {
@@ -189,7 +210,6 @@
     "footer": {
       "navigation": "Footer navigation",
       "legal": "Legal",
-      "copyrightHolder": "Copyright holder",
       "builtBy": "Built by",
       "githubProfile": "GitHub profile of {name}"
     },
@@ -204,7 +224,6 @@
       "sections": {
         "professional": "Work Experience",
         "projects": "Featured Projects",
-        "publications": "Publications",
         "education": "Education",
         "certificates": "Certificates",
         "skills": "Skills"

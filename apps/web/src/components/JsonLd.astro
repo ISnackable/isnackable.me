@@ -1,0 +1,9 @@
+---
+import { escapeJsonForHtml, type JsonLdProps } from "@/server/seo/json-ld";
+type Props = JsonLdProps;
+const json = escapeJsonForHtml(JSON.stringify(Astro.props.code));
+---
+
+{!Astro.locals.preview && (
+  <script type="application/ld+json" is:inline set:html={json} />
+)}

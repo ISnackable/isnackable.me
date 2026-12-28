@@ -1,13 +1,10 @@
-import type { PAGE_QUERY_RESULT } from "../sanity.types";
+import type { PageSection } from "../content/pages";
 
 export interface ModuleAttributes {
   hidden?: boolean | null;
   uid?: string | null;
 }
 
-type PageSection = NonNullable<
-  NonNullable<PAGE_QUERY_RESULT>["sections"]
->[number];
 export const visualModuleTypes = [
   "calloutModule",
   "galleryModule",
@@ -28,4 +25,3 @@ export type ModuleOf<T extends VisualModule["_type"]> = Extract<
   VisualModule,
   { _type: T }
 >;
-export type ModuleHeadingLevel = 2 | 3;

@@ -1,65 +1,19 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { build } from "tsup";
+import react from "@vitejs/plugin-react";
+import { bundleBrowser } from "../../apps/web/__tests__/bundle-browser";
+import { portfolioStyles } from "../fixtures/portfolio-styles";
 
 let clientBundle: string;
 let stylesheet: string;
-let fixtureDirectory: string;
-const browserDependencies = /.*/;
 const projectUrl = /\/en\/projects\/one$/;
 
 test.beforeAll(async () => {
-  const requireWeb = createRequire(path.resolve("apps/web/package.json"));
-  const tailwindPath = requireWeb.resolve("@tailwindcss/postcss");
-  const postcss = createRequire(tailwindPath)("postcss");
-  const tailwind = requireWeb("@tailwindcss/postcss");
-  const stylePath = path.resolve("apps/web/app/(main)/[locale]/styles.css");
-  stylesheet = (
-    await postcss([tailwind()]).process(await readFile(stylePath, "utf8"), {
-      from: stylePath,
-    })
-  ).css;
-  fixtureDirectory = await mkdtemp(
-    path.join(tmpdir(), "portfolio-folder-browser-")
+  stylesheet = await portfolioStyles();
+  const { script } = await bundleBrowser(
+    "__tests__/fixtures/folder-browser-client.tsx",
+    react()
   );
-  await build({
-    config: false,
-    entry: {
-      folder: path.resolve(
-        "apps/web/__tests__/fixtures/folder-browser-client.tsx"
-      ),
-    },
-    outDir: fixtureDirectory,
-    outExtension: () => ({ js: ".js" }),
-    format: ["iife"],
-    platform: "browser",
-    target: "es2022",
-    tsconfig: "apps/web/tsconfig.json",
-    noExternal: [browserDependencies],
-    esbuildOptions: (options) => {
-      options.jsx = "automatic";
-      options.define = {
-        ...options.define,
-        "process.env": "{}",
-        "process.env.NODE_ENV": '"production"',
-      };
-    },
-    minify: true,
-    silent: true,
-  });
-  clientBundle = await readFile(
-    path.join(fixtureDirectory, "folder.js"),
-    "utf8"
-  );
-});
-
-test.afterAll(async () => {
-  if (fixtureDirectory) {
-    await rm(fixtureDirectory, { recursive: true, force: true });
-  }
+  clientBundle = script;
 });
 
 test("the registry folder opens, follows both themes, and preserves keyboard navigation without overflow", async ({

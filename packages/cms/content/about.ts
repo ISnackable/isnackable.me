@@ -1,11 +1,10 @@
-import { stegaClean } from "@sanity/client/stega";
 import type { AboutSectionContent } from "./pages";
 import { contentText } from "./text";
 
 export type InterestStyle = "software" | "systems" | "security";
 type StoredInterest = NonNullable<AboutSectionContent["interests"]>[number];
 
-export interface AboutInterest {
+interface AboutInterest {
   _key: string;
   description: string;
   image: StoredInterest["image"];
@@ -26,24 +25,20 @@ export function resolveAbout(
   const seen = new Set<string>();
   const interests: AboutInterest[] = [];
   for (const item of section?.interests ?? []) {
-    // The stored `area` field stays compatible with imported pages; it selects
-    // presentation independently of the topic's identity.
-    const style = stegaClean(item.area);
-    if (
-      !(
-        (style === "software" || style === "systems" || style === "security") &&
-        item._key
-      ) ||
-      seen.has(item._key) ||
-      !contentText(item.title)
-    ) {
+    // The illustration style is independent of the topic’s identity.
+    const style = item.area;
+    if (style !== "software" && style !== "systems" && style !== "security") {
+      continue;
+    }
+    const title = contentText(item.title);
+    if (!item._key || seen.has(item._key) || !title) {
       continue;
     }
     seen.add(item._key);
     interests.push({
       _key: item._key,
       style,
-      title: contentText(item.title),
+      title,
       description: contentText(item.description),
       image: item.image?.asset ? item.image : null,
     });

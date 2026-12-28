@@ -1,8 +1,22 @@
-// sanity.blueprint.ts
-import { defineBlueprint, defineDocumentFunction } from "@sanity/blueprints";
+import {
+  defineBlueprint,
+  defineDocumentFunction,
+  defineSyncTagInvalidateFunction,
+} from "@sanity/blueprints";
+
+const projectId = process.env.PUBLIC_SANITY_PROJECT_ID;
+if (!projectId) {
+  throw new Error("Set PUBLIC_SANITY_PROJECT_ID before loading the Blueprint");
+}
 
 export default defineBlueprint({
   resources: [
+    defineSyncTagInvalidateFunction({
+      name: "invalidate-sync-tags",
+      src: "./functions/invalidate-sync-tags",
+      timeout: 90,
+      event: { resource: { type: "dataset", id: `${projectId}.production` } },
+    }),
     defineDocumentFunction({
       name: "auto-tag",
       src: "./functions/auto-tag",

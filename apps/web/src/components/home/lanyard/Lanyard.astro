@@ -1,0 +1,21 @@
+---
+import styles from "./lanyard.module.css";
+import type { BadgeConfiguration } from "./configuration";
+import LanyardPreview from "./LanyardPreview.astro";
+
+type Props = BadgeConfiguration;
+
+const { dictionary, avatarUrl } = Astro.props;
+---
+
+<lanyard-badge
+  class={styles.wrapper}
+  data-config={JSON.stringify({ dictionary, avatarUrl })}
+>
+  <div aria-hidden="true" class={styles.preview} data-preview="">
+    <LanyardPreview profile={dictionary.badgeProfile} {avatarUrl} />
+  </div>
+</lanyard-badge>
+<script>
+  import "./controller";
+</script>

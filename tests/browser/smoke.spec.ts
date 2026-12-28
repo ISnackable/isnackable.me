@@ -1,14 +1,8 @@
 import { expect, test } from "@playwright/test";
-import en from "../../packages/internationalization/messages/en.json" with {
-  type: "json",
-};
-import ja from "../../packages/internationalization/messages/ja.json" with {
-  type: "json",
-};
-import zh from "../../packages/internationalization/messages/zh.json" with {
-  type: "json",
-};
-import { filesOrigin, webOrigin } from "../fixtures/browser-servers.mjs";
+import en from "../../packages/internationalization/messages/en.json" with { type: "json" };
+import ja from "../../packages/internationalization/messages/ja.json" with { type: "json" };
+import zh from "../../packages/internationalization/messages/zh.json" with { type: "json" };
+import { webOrigin } from "../fixtures/browser-servers.mjs";
 import { openContentPage } from "./content-page";
 
 const dictionaries = { en, ja, zh };
@@ -18,7 +12,7 @@ const THEME_CLASS = /dark|light/;
 const DARK_CLASS = /dark/;
 const LIGHT_CLASS = /light/;
 const JAPANESE_ROUTE = /\/ja$/;
-const STUDIO_SCRIPT = /src="(\/studio\/static\/[^"]+\.js)"/;
+const STUDIO_SCRIPT = /component-url="(\/_astro\/studio-component[^"]+\.js)"/;
 const JAVASCRIPT_CONTENT_TYPE = /javascript/;
 
 for (const locale of ["en", "ja", "zh"] as const) {
@@ -69,7 +63,6 @@ test("homepage content remains readable with reduced motion", async ({
     "Add a content section to the Home page builder to exercise reveal styling."
   );
   for (const section of await sections.all()) {
-    // biome-ignore lint/performance/noAwaitInLoops: Check each section's final accessible state.
     await expect(section).toHaveCSS("opacity", "1");
     await expect(section).toHaveCSS("transform", "none");
   }
@@ -80,7 +73,6 @@ test("homepage content remains readable with reduced motion", async ({
       "none"
     );
     for (const stroke of await signature.locator(":scope > path").all()) {
-      // biome-ignore lint/performance/noAwaitInLoops: Every tracing stroke must be hidden under reduced motion.
       await expect(stroke).toHaveCSS("display", "none");
     }
   }
@@ -97,12 +89,15 @@ test("language switcher changes the route and page language", async ({
   await expect(page.locator('header a[href="/ja/blog"]')).toHaveCount(1);
 });
 
-test("content indexes and resume render successfully", async ({ page }) => {
+test("content indexes and résumé render without framework hydration", async ({
+  page,
+}) => {
   for (const route of ["/en/blog", "/en/projects", "/en/resume"]) {
-    // biome-ignore lint/performance/noAwaitInLoops: Each navigation uses the same browser page.
+    // Each navigation uses the same browser page.
     const response = await page.goto(route);
     expect(response?.status(), route).toBe(200);
     await expect(page.getByRole("heading").first()).toBeVisible();
+    await expect(page.locator("astro-island")).toHaveCount(0);
   }
 });
 
@@ -133,7 +128,6 @@ test("project showcases keep their cover visible beside desktop copy and above m
 
 test("unknown article URLs return a real 404", async ({ request }) => {
   for (const type of ["blog", "projects", "legal"]) {
-    // biome-ignore lint/performance/noAwaitInLoops: Verify each collection's response independently.
     const response = await request.get(
       `/en/${type}/__upgrade-regression-missing__`
     );
@@ -208,10 +202,10 @@ for (const collection of ["blog", "projects"]) {
   });
 }
 
-test("both Next.js apps redirect trailing slashes to canonical paths", async ({
+test("portfolio and Files redirect trailing slashes to canonical paths", async ({
   request,
 }) => {
-  const urls = [`${webOrigin}/en`, `${filesOrigin}/en/files`];
+  const urls = [`${webOrigin}/en`, `${webOrigin}/en/files`];
   await Promise.all(
     urls.map(async (url) => {
       const response = await request.get(`${url}/`, { maxRedirects: 0 });
@@ -228,7 +222,8 @@ for (const path of ["/studio", "/studio/", "/studio/presentation"]) {
     const response = await request.get(path);
     expect(response.status()).toBe(200);
     const html = await response.text();
-    expect(html).toContain("noindex");
+    expect(response.headers()["x-robots-tag"]).toContain("noindex");
+    expect(html).toContain("Sanity Studio");
     const script = html.match(STUDIO_SCRIPT)?.[1] ?? "";
     expect(script).toBeTruthy();
     const asset = await request.get(script);
@@ -294,15 +289,10 @@ test("robots and sitemap expose valid site URLs", async ({ request }) => {
       "Allow: /",
       "Disallow: /api/",
       "Disallow: /studio",
-      "Disallow: /monitoring",
       "Disallow: /files",
-      "Disallow: /resume/pdf",
       "Disallow: /en/files",
-      "Disallow: /en/resume/pdf",
       "Disallow: /ja/files",
-      "Disallow: /ja/resume/pdf",
       "Disallow: /zh/files",
-      "Disallow: /zh/resume/pdf",
     ])
   );
 });

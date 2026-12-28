@@ -3,11 +3,11 @@ import {
   httpsUrl,
   resolveSiteSettings,
 } from "@repo/cms/content/site";
-import { SETTINGS_QUERY } from "@repo/cms/queries";
+import { SETTINGS_QUERY } from "@repo/cms/queries/settings";
 import type { SETTINGS_QUERY_RESULT } from "@repo/cms/sanity.types";
-import { createMetadata } from "@repo/seo/metadata";
 import { evaluate, parse } from "groq-js";
 import { expect, test } from "vitest";
+import { createMetadata } from "@/server/seo/metadata";
 
 const settings = (
   overrides: Partial<NonNullable<SETTINGS_QUERY_RESULT>> = {}
@@ -16,7 +16,6 @@ const settings = (
   description: null,
   authorName: null,
   authorUrl: null,
-  publisher: null,
   twitterHandle: null,
   githubUrl: null,
   linkedinUrl: null,
@@ -30,19 +29,9 @@ test("an empty CMS has neutral branding and no fabricated identity or social acc
   expect(site.author).toEqual({ name: "", url: "" });
   expect(site.social).toEqual({ github: "", linkedin: "" });
   const metadata = createMetadata({ title: "Home", site });
-  expect(metadata.authors).toBeUndefined();
-  expect(metadata.creator).toBeUndefined();
+  expect(metadata.author).toBeUndefined();
+  expect(metadata.twitterHandle).toBeUndefined();
   expect(metadata.title).toBe("Home | Portfolio");
-});
-
-test("the copyright holder never borrows the site or author name", () => {
-  const site = resolveSiteSettings(
-    settings({
-      title: "Site identity",
-      authorName: "Author identity",
-    })
-  );
-  expect(site.publisher).toBe("");
 });
 
 test("site identity, authorship, descriptions, and social images come from the CMS", () => {
@@ -52,32 +41,27 @@ test("site identity, authorship, descriptions, and social images come from the C
       description: "Independent work.",
       authorName: "Example Author",
       authorUrl: "https://example.com",
-      publisher: "Example Studio",
       twitterHandle: "@example",
       ogImage: {
-        asset: {
-          _id: "image-example",
-          url: "https://cdn.sanity.io/images/example/social.png",
-          metadata: null,
-        },
+        asset: { _id: "image-example-1800x945-png" },
         alt: null,
+        crop: null,
+        hotspot: null,
       },
     })
   );
   const metadata = createMetadata({ title: "Projects", site });
   expect(metadata.title).toBe("Projects | A studio");
+  expect(new URL(site.image).searchParams.get("fm")).toBe("jpg");
   expect(metadata.description).toBe("Independent work.");
-  expect(metadata.authors).toEqual([
-    { name: "Example Author", url: "https://example.com/" },
-  ]);
-  expect(metadata.publisher).toBe("Example Studio");
-  expect(metadata.openGraph).toMatchObject({
-    siteName: "A studio",
-    images: [{ url: site.image }],
+  expect(metadata.author).toEqual({
+    name: "Example Author",
+    url: "https://example.com/",
   });
-  expect(metadata.twitter).toMatchObject({
-    creator: "@example",
-    images: [site.image],
+  expect(metadata).toMatchObject({
+    siteName: "A studio",
+    image: site.image,
+    twitterHandle: "@example",
   });
 });
 

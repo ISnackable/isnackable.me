@@ -1,0 +1,17 @@
+# Lockfiles, public downloads and generated source
+pnpm-lock.yaml
+skills-lock.json
+apps/web/public/
+packages/cms/sanity.types.ts
+packages/design-system/components/ui/
+packages/design-system/lib/
+
+# Keep upstream files intact. The two Files adaptations are maintained here.
+packages/design-system/styles/typeset.css
+packages/design-system/components/Folder.tsx
+packages/design-system/components/extend/*
+!packages/design-system/components/extend/file-system.tsx
+!packages/design-system/components/extend/viewer-scroll-area.tsx
+
+# Keep hand-wrapped prose and tables readable in source.
+*.md

@@ -46,6 +46,19 @@ test("out-of-range pages keep filters while returning to a valid page", async ({
     "/en/blog?q=no-results-7f5b1289&tag=unknown-topic&page=9999"
   );
   await expect(page).toHaveURL(filteredUrl);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "noindex, nofollow"
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    filteredUrl
+  );
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    "content",
+    filteredUrl
+  );
+  await expect(page.locator("link[hreflang]")).toHaveCount(0);
   await expect(
     page.getByRole("combobox", { name: "Topic", exact: true })
   ).toHaveValue("unknown-topic");
@@ -57,4 +70,24 @@ test("out-of-range pages keep filters while returning to a valid page", async ({
         document.documentElement.clientWidth
     )
   ).toBeLessThanOrEqual(1);
+});
+
+test.describe("server-rendered blog discovery", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the search form preserves the first submitted topic and Unicode query without scripts", async ({
+    page,
+  }) => {
+    await openContentPage(page, "/ja/blog?tag=C%2B%2B&tag=ignored");
+    const query = page.getByRole("searchbox");
+    const topic = page.getByRole("combobox");
+    await expect(topic).toHaveValue("C++");
+    await query.fill("日本語 & notes");
+    await page.getByRole("search").getByRole("button").click();
+    await expect(page).toHaveURL(
+      "/ja/blog?q=%E6%97%A5%E6%9C%AC%E8%AA%9E+%26+notes&tag=C%2B%2B"
+    );
+    await expect(query).toHaveValue("日本語 & notes");
+    await expect(topic).toHaveValue("C++");
+  });
 });

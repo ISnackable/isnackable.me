@@ -2,61 +2,47 @@
   "$schema": "https://turborepo.com/schema.json",
   "globalDependencies": ["**/.env", "**/.env.*"],
   "ui": "tui",
-  "envMode": "loose",
   "tasks": {
-    "build": {
-      "dependsOn": ["^build", "test"],
-      "outputs": [
-        ".next/**",
-        "!.next/cache/**",
-        "!.next/dev/**",
-        "**/generated/**",
-        "dist/**",
-        "public/files-static/viewers/**"
-      ],
-      "env": [
-        "ANALYZE",
-        "CI",
-        "EXPOSE_TESTING_API",
-        "FILES_BROWSER_TEST_ORIGIN",
-        "NEXT_PUBLIC_SANITY_DATASET",
-        "NEXT_PUBLIC_SANITY_PROJECT_ID",
-        "NEXT_PUBLIC_WEB_URL",
-        "SENTRY_AUTH_TOKEN",
-        "SENTRY_ENVIRONMENT",
-        "SENTRY_ORG",
-        "SENTRY_PROJECT",
-        "SENTRY_RELEASE",
-        "SKIP_ENV_VALIDATION",
-        "VERCEL",
-        "VERCEL_ENV",
-        "VERCEL_GIT_COMMIT_SHA",
-        "VERCEL_PROJECT_PRODUCTION_URL"
-      ]
-    },
     "test": {
       "dependsOn": ["^test"]
     },
-    "analyze": {
-      "dependsOn": ["^analyze"]
-    },
-    "dev": {
-      "cache": false,
-      "persistent": true
-    },
-    "translate": {
-      "dependsOn": ["^translate"],
-      "cache": false
-    },
-    "clean": {
-      "cache": false
-    },
-    "//#clean": {
-      "cache": false
-    },
     "typecheck": {
-      "dependsOn": ["^typecheck"]
+      "dependsOn": ["^typecheck"],
+      "env": ["PUBLIC_*"]
     }
   },
-  "cacheMaxSize": "2GB"
+  "cacheMaxSize": "2GB",
+  "globalPassThroughEnv": [
+    "ASTRO_TELEMETRY_DISABLED",
+    "WRANGLER_SEND_METRICS",
+    "SANITY_CLI_NO_TELEMETRY"
+  ],
+  "boundaries": {
+    "tags": {
+      "foundation": {
+        "dependencies": {
+          "allow": ["@repo/typescript-config"]
+        }
+      },
+      "cms": {
+        "dependencies": {
+          "allow": [
+            "@repo/config",
+            "@repo/internationalization",
+            "@repo/typescript-config"
+          ]
+        }
+      },
+      "files": {
+        "dependencies": {
+          "allow": ["foundation", "@repo/typescript-config"]
+        }
+      },
+      "app": {
+        "dependents": {
+          "deny": ["foundation", "cms", "files"]
+        }
+      }
+    }
+  }
 }

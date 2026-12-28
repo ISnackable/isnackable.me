@@ -1,10 +1,9 @@
-import { defineQuery } from "next-sanity";
+import { defineQuery } from "groq";
 import { articleTextProjection } from "../modules/query";
 import { contentFragment } from "./content";
 import {
-  authorFragment,
+  entrySeoFragment,
   imageFragment,
-  seoFragment,
   translationFragment,
 } from "./fragments";
 
@@ -17,9 +16,8 @@ const discoveredPostFilter = `${publicPostFilter}
 const postCardProjection = `
   _id, "slug": slug.current, title, description, date,
   image { ${imageFragment} },
-  authors[]->{ ${authorFragment} },
   tags,
-  "estimatedReadingTime": round(length(${articleTextProjection}) / 5 / 180)
+  "readingText": ${articleTextProjection}
 `;
 
 export const BLOG_INDEX_QUERY = defineQuery(`{
@@ -30,10 +28,13 @@ export const BLOG_INDEX_QUERY = defineQuery(`{
   }
 }`);
 
+export const postBySlug = `*[_type == "post" && language == $locale && slug.current == $slug][0]`;
+
 export const POST_QUERY = defineQuery(`
-  *[_type == "post" && language == $locale && slug.current == $slug][0]{
+  ${postBySlug}{
     _id,
     _type,
+    _updatedAt,
     title,
     "slug": slug.current,
     description,
@@ -41,27 +42,18 @@ export const POST_QUERY = defineQuery(`
     image {
       ${imageFragment}
     },
-    authors[]->{
-      ${authorFragment}
-    },
+    authors[]->{name},
     tags,
     "commentsEnabled": commentsEnabled != false,
     ${contentFragment},
     ${translationFragment},
-    ${seoFragment}
+    ${entrySeoFragment}
   }
 `);
 
 export const LATEST_POSTS_QUERY = defineQuery(`
-  *[_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true] | order(date desc)[0...$limit]{
+  *[${publicPostFilter}] | order(date desc, _id asc)[0...$limit]{
     ${postCardProjection}
-  }
-`);
-
-export const POST_SLUGS_QUERY = defineQuery(`
-  *[_type == "post" && defined(slug.current)]{
-    "slug": slug.current,
-    language
   }
 `);
 

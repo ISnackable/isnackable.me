@@ -1,53 +1,28 @@
-import { PortableText } from "@repo/cms/components/portable-text";
 import { getHeadingAnchors } from "@repo/cms/content/rich-text/headings";
 import { toPlainText } from "@repo/cms/content/rich-text/plain-text";
 import { validateModuleAnchors } from "@repo/cms/modules/anchors";
 import { defineModule } from "@repo/cms/modules/define-module";
-import {
-  cleanArticleModules,
-  cleanModuleControls,
-} from "@repo/cms/modules/presentation";
-import { VisualModuleView } from "@repo/cms/modules/renderer";
-import { BLOG_INDEX_QUERY, PAGE_QUERY, POST_QUERY } from "@repo/cms/queries";
-import { stegaBrand } from "@sanity/client/stega";
+import { BLOG_INDEX_QUERY, POST_QUERY } from "@repo/cms/queries/blog";
+import { PAGE_QUERY } from "@repo/cms/queries/pages";
 import { evaluate, parse } from "groq-js";
-import type { PortableTextComponents } from "next-sanity";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { expect, expectTypeOf, test, vi } from "vitest";
+import { JSDOM } from "jsdom";
+import { expect, test } from "vitest";
+import PortableText from "../src/components/content/RichText.astro";
+import VisualModuleView from "../src/components/content/VisualModule.astro";
 import {
+  codeFixture,
   moduleFixtures,
   textBlocks,
-} from "../../../tests/fixtures/cms-modules";
+} from "./fixtures/cms-modules";
+import { render } from "./render";
 
-vi.mock("@repo/cms/keys", () => ({
-  keys: () => ({
-    NEXT_PUBLIC_SANITY_PROJECT_ID: "example",
-    NEXT_PUBLIC_SANITY_DATASET: "production",
-  }),
-}));
-vi.mock("next/image", () => ({
-  default: ({
-    src,
-    alt,
-    width,
-    height,
-  }: {
-    src: string;
-    alt: string;
-    width: number;
-    height: number;
-  }) => createElement("img", { src, alt, width, height }),
-}));
-
-test("the same four module renderers work in page sections and Portable Text", () => {
-  const article = renderToStaticMarkup(
-    createElement(PortableText, { value: moduleFixtures })
+test("the same four module renderers work in page sections and Portable Text", async () => {
+  const article = await render(PortableText, { value: moduleFixtures });
+  const pages = await Promise.all(
+    moduleFixtures.map((node) => render(VisualModuleView, { node }))
   );
-  for (const module of moduleFixtures) {
-    const page = renderToStaticMarkup(
-      createElement(VisualModuleView, { module })
-    );
+  for (const [index, module] of moduleFixtures.entries()) {
+    const page = pages[index];
     expect(page).toContain(`data-module="${module._type}"`);
     expect(article).toContain(`data-module="${module._type}"`);
     expect(article).toContain(`id="module-${module._key}"`);
@@ -62,49 +37,91 @@ test("the same four module renderers work in page sections and Portable Text", (
   expect(article).toContain('<h2 data-module-title="true">A useful note</h2>');
 });
 
-test("partial Portable Text overrides retain module renderers and heading permalinks", () => {
+test("unknown code languages render as escaped plain text", async () => {
+  const html = await render(PortableText, {
+    value: [{ ...codeFixture, language: "unsupported-language" }],
+  });
+  const code = new JSDOM(html).window.document.querySelector("pre code");
+  expect(code?.textContent).toBe(codeFixture.code);
+  expect(code?.children).toHaveLength(0);
+});
+
+test("article code supports keyboard scrolling and announces copy feedback", async () => {
+  const html = await render(PortableText, { value: [codeFixture] });
+  const { document } = new JSDOM(html).window;
+  const code = document.querySelector('[data-slot="code-block-content"]');
+  expect(code?.getAttribute("tabindex")).toBe("0");
+  expect(code?.getAttribute("aria-label")).toBe(codeFixture.filename);
+  expect(code?.querySelector("code")?.textContent).toBe(codeFixture.code);
+  expect(document.querySelector('[aria-live="polite"]')).not.toBeNull();
+});
+
+test("article images with unresolved assets omit the entire figure", async () => {
+  const image = { _type: "image", _key: "a", asset: null, caption: "Photo" };
+  const html = await render(PortableText, { value: [image] });
+  expect(html).not.toContain("<figure");
+  expect(html).not.toContain("Photo");
+});
+
+test("Studio highlights render with module content and heading permalinks", async () => {
   const title = {
     ...textBlocks("Overview")[0],
     style: "h2",
     children: [
-      { _type: "span", _key: "title", text: "Overview", marks: ["strong"] },
+      { _type: "span", _key: "title", text: "Overview", marks: ["highlight"] },
     ],
   };
-  const components: PortableTextComponents = {
-    marks: {
-      strong: ({ children }) =>
-        createElement("em", { "data-custom-mark": true }, children),
-    },
-    types: { code: () => createElement("pre", {}, "Custom code renderer") },
-  };
-  const html = renderToStaticMarkup(
-    createElement(PortableText, {
-      value: [title, ...moduleFixtures, { _type: "code", _key: "code" }],
-      components,
-    })
-  );
-  expect(html).toContain('data-custom-mark="true"');
+  const html = await render(PortableText, {
+    value: [title, ...moduleFixtures, codeFixture],
+  });
+  expect(html).toContain("<mark>Overview</mark>");
   expect(html).toContain('href="#overview"');
-  expect(html).toContain("Custom code renderer");
+  expect(html).toContain(codeFixture.filename);
   for (const module of moduleFixtures) {
     expect(html).toContain(`data-module="${module._type}"`);
   }
 });
 
-test("control normalization preserves query-specific fields and leaves other content alone", () => {
-  const [callout] = moduleFixtures;
-  const input = stegaBrand({ ...callout, queryOnly: "Keep this field" });
-  const normalized = cleanModuleControls(input);
-  expect(normalized).toEqual(input);
-  expectTypeOf(normalized.tone).toEqualTypeOf<typeof callout.tone>();
-  expectTypeOf(normalized.queryOnly).toEqualTypeOf<typeof input.queryOnly>();
-  const paragraph = textBlocks("An ordinary paragraph")[0];
-  const content = cleanArticleModules([input, paragraph]);
-  expect(content?.[1]).toBe(paragraph);
-  expect(content?.[0]).toHaveProperty("queryOnly", "Keep this field");
-});
+test.each([
+  ["/ja/blog/offline", 3],
+  ["https://example.org/site", 3],
+  ["mailto:editor@example.org", 3],
+  ["java\nscript:alert(1)", 0],
+  ["https://secret@example.org", 0],
+  ["data:text/html,invalid", 0],
+  ["file:///private/notes", 0],
+] as const)(
+  "Portable Text link policy applies inside and outside modules for %s",
+  async (href, linkCount) => {
+    const body = [
+      {
+        ...textBlocks("Read more")[0],
+        markDefs: [{ _key: "target", _type: "link", href, openInNewTab: true }],
+        children: [
+          { _type: "span", _key: "link", text: "Read more", marks: ["target"] },
+        ],
+      },
+    ];
+    const html = await render(PortableText, {
+      value: [
+        ...body,
+        { ...moduleFixtures[0], body },
+        { ...moduleFixtures[3], items: [{ _key: "item", title: "FAQ", body }] },
+      ],
+    });
+    const { document } = new JSDOM(html).window;
+    expect(document.body.textContent?.match(/Read more/g)).toHaveLength(3);
+    const links = document.querySelectorAll("a");
+    expect(links).toHaveLength(linkCount);
+    for (const link of links) {
+      expect(link.getAttribute("href")).toBe(href);
+      expect(link.target).toBe("_blank");
+      expect(link.rel).toBe("noreferrer");
+    }
+  }
+);
 
-test("hidden modules render no content and visible placements preserve their anchors", () => {
+test("hidden modules render no content and visible placements preserve their anchors", async () => {
   const [callout] = moduleFixtures;
   const styled = {
     ...callout,
@@ -113,23 +130,19 @@ test("hidden modules render no content and visible placements preserve their anc
       hidden: false,
     },
   };
-  const html = renderToStaticMarkup(
-    createElement(VisualModuleView, { module: styled })
-  );
+  const html = await render(VisualModuleView, { node: styled });
   expect(html).toContain('id="reader-note"');
   expect(
-    renderToStaticMarkup(
-      createElement(VisualModuleView, {
-        module: {
-          ...styled,
-          attributes: { ...styled.attributes, hidden: true },
-        },
-      })
-    )
+    await render(VisualModuleView, {
+      node: {
+        ...styled,
+        attributes: { ...styled.attributes, hidden: true },
+      },
+    })
   ).toBe("");
 });
 
-test("ordinary quotations use the existing Portable Text style and inline formatting", () => {
+test("ordinary quotations use the existing Portable Text style and inline formatting", async () => {
   const content = [
     {
       ...textBlocks("An ordinary quotation")[0],
@@ -144,9 +157,7 @@ test("ordinary quotations use the existing Portable Text style and inline format
       ],
     },
   ];
-  const html = renderToStaticMarkup(
-    createElement(PortableText, { value: content })
-  );
+  const html = await render(PortableText, { value: content });
   expect(html).toContain("<blockquote>");
   expect(html).toContain("<em>An ordinary quotation</em>");
   expect(html).not.toContain('data-module="quoteModule"');
@@ -215,7 +226,7 @@ test("page and article projections preserve modules without private fields", asy
   ];
   const dataset = [
     {
-      _id: "home",
+      _id: "page-home-en",
       _type: "page",
       route: "home",
       language: "en",

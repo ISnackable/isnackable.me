@@ -1,11 +1,12 @@
-import { siteConfig } from "@repo/config/site";
-import { getBaseUrl } from "@repo/config/url";
+import { getBaseUrl } from "@repo/config/base-url";
+import { contentPath, filesHref } from "@repo/config/routes";
 import { locales } from "@repo/internationalization/locales";
 import { expect, test } from "vitest";
-import deployment from "../../../vercel.json";
+import { getContentSlug } from "../src/lib/routes";
+import { GET } from "../src/pages/robots.txt";
 
 test.each([
-  ["example.vercel.app", "https://example.vercel.app/"],
+  ["example.workers.dev", "https://example.workers.dev/"],
   ["https://example.com", "https://example.com/"],
   ["http://localhost:3001", "http://localhost:3001/"],
   [undefined, "http://localhost:3001/"],
@@ -13,23 +14,35 @@ test.each([
   expect(getBaseUrl(input).href).toBe(expected);
 });
 
-test("uses the application-specific public URL when no Vercel URL is set", () => {
-  expect(getBaseUrl(undefined, "http://localhost:3000").href).toBe(
-    "http://localhost:3000/"
-  );
+test.each([
+  ["ja", "blog", "日本語とC++"],
+  ["zh", "projects", "问答&案例#1?"],
+  ["en", "legal", "50%/%2B%20"],
+] as const)(
+  "%s %s pages and social cards decode the slug only once",
+  (locale, collection, slug) => {
+    const url = `https://example.com${contentPath(locale, collection, slug)}`;
+    expect(getContentSlug(new Request(`${url}?q=search`))).toBe(slug);
+    expect(getContentSlug(new Request(`${url}/opengraph-image`))).toBe(slug);
+  }
+);
+
+test("robots excludes private routes and points to the public sitemap", async () => {
+  const directives = (await GET().text()).split("\n");
+  expect(directives).toContain("Sitemap: https://example.com/sitemap.xml");
+  for (const path of ["/api/", "/studio", "/files"]) {
+    expect(directives).toContain(`Disallow: ${path}`);
+  }
+  for (const locale of locales) {
+    expect(directives).toContain(`Disallow: ${filesHref(locale)}`);
+  }
 });
 
-test("routes the public Files paths and supported locales to the Files service", () => {
-  const routes = deployment.rewrites
-    .filter((rewrite) => rewrite.destination.service === "files")
-    .map((rewrite) => rewrite.source);
-  const { path, assetPrefix } = siteConfig.files;
-  expect(routes).toEqual(
-    expect.arrayContaining([
-      `${path}/:path*`,
-      `/:locale(${locales.join("|")})${path}/:path*`,
-      `${assetPrefix}/:path*`,
-      "/api/files/:path*",
-    ])
-  );
-});
+test.each(["", "%", "%C0%AF"])(
+  "rejects absent or malformed slug %s",
+  (slug) => {
+    expect(
+      getContentSlug(new Request(`https://example.com/ja/blog/${slug}`))
+    ).toBeNull();
+  }
+);
