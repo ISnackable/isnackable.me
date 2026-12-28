@@ -6,7 +6,12 @@ export default defineConfig({
     name: "isnackable",
     compatibilityDate: "2026-12-01",
     compatibilityFlags: ["nodejs_compat"],
+
+    workersDev: false,
+    previewUrls: false,
+
     assets: { htmlHandling: "none" },
+
     observability: {
       enabled: true,
       logs: { enabled: true, invocationLogs: false },
