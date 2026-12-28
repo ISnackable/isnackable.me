@@ -1,0 +1,10 @@
+{
+  "plugins": ["prettier-plugin-astro"],
+  "trailingComma": "es5",
+  "overrides": [
+    {
+      "files": "*.astro",
+      "options": { "parser": "astro", "trailingComma": "all" }
+    }
+  ]
+}

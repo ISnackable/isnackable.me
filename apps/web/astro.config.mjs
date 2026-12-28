@@ -15,6 +15,9 @@ import {
   svgoOptimizer,
 } from "astro/config";
 import { loadEnv } from "vite";
+import { validateBuildEnvironment } from "./build-environment.ts";
+import { generatePreviews } from "./scripts/lanyard/generate.mjs";
+import { previewInputs } from "./scripts/lanyard/preview-inputs.ts";
 import { getMeasurementId } from "./src/lib/telemetry/config.ts";
 
 const env = loadEnv(
@@ -22,6 +25,10 @@ const env = loadEnv(
   process.cwd(),
   "PUBLIC_"
 );
+
+if (process.env.WORKERS_CI === "1") {
+  validateBuildEnvironment({ ...env, ASTRO_KEY: process.env.ASTRO_KEY });
+}
 
 export default defineConfig({
   site: getBaseUrl(env.PUBLIC_WEB_URL).href,
@@ -60,6 +67,15 @@ export default defineConfig({
     },
   ],
   integrations: [
+    {
+      name: "lanyard-previews",
+      hooks: {
+        async "astro:build:start"() {
+          // cf build calls Astro directly. Vite needs the manifest before bundling.
+          await generatePreviews(await previewInputs(env));
+        },
+      },
+    },
     sanity({
       projectId: env.PUBLIC_SANITY_PROJECT_ID,
       dataset: env.PUBLIC_SANITY_DATASET ?? "production",

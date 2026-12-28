@@ -59,8 +59,8 @@ for changes that affect the Worker or user interactions.
 
 | Check | Scope and source of truth |
 | --- | --- |
-| Formatting and general lint | [Biome](../biome.jsonc) extends Ultracite core and React, checks imports and enforces Files boundaries. Use `pnpm fix` and review the diff. The Astro Prettier plugin formats templates with `pnpm format:astro`. |
-| Type-aware lint | [Oxlint](../oxlint.config.ts) extends [Cloudflare](https://github.com/cloudflare/oxlint-config) and [Landmines recommended](https://github.com/interfere-inc/landmines). Run `pnpm exec oxlint --print-config` to inspect the complete installed rules, severity, options, file overrides and exclusions. Run `pnpm lint` to see every warning. |
+| Formatting | [Prettier](../.prettierrc.json) formats the workspace with [Astro’s official plugin](https://docs.astro.build/en/editor-setup/#prettier). Use `pnpm format` to format or `pnpm fix` to also apply safe lint fixes. Review the diff. |
+| Lint | [Oxlint](../oxlint.config.ts) enforces the Files import restrictions, accessibility rules and type-aware checks. It extends [Cloudflare](https://github.com/cloudflare/oxlint-config) and [Landmines recommended](https://github.com/interfere-inc/landmines). Run `pnpm exec oxlint --print-config` to inspect the complete installed rules, severity, options, file overrides and exclusions. Run `pnpm lint` to see every warning. |
 | Compilation | Astro checks templates and app types. TypeScript checks packages, the root test project and lint config. Oxlint uses type information and leaves compiler diagnostics to `pnpm typecheck`. |
 | Workspace health | [Turbo](../turbo.json) enforces the dependency graph. [Knip](../knip.json) checks unused dependencies, exports and files, including production files consumed only by tests. |
 | Dependencies | Use the pinned pnpm version, commit the lockfile and keep the [release-age policy](../pnpm-workspace.yaml). Run `pnpm install --frozen-lockfile` and `pnpm security:check`. Never bypass peer requirements to force a major upgrade. |
@@ -73,10 +73,9 @@ linting, including in CI.
 ### Rule choices and exceptions
 
 - Keep independent reasons to exit visible in guards such as
-  `if (!token || !session)`. Biome’s `useSimplifiedLogicExpression` is disabled
-  because its fix can hide both checks inside a single negation.
-- Biome owns type import grouping, array syntax and numeric formatting. Oxlint
-  still requires type-only imports. Native `instanceof` checks are useful for DOM,
+  `if (!token || !session)`. Avoid hiding both checks in a single negation.
+- Oxlint requires type-only imports. Keep type import grouping, array syntax
+  and numeric separators consistent with nearby code. Native `instanceof` checks are useful for DOM,
   WebGL and Error narrowing. Comments are allowed. Landmines' optional
   `no-comments`, package layout restrictions and arbitrary file quotas are disabled.
 - Use one narrowly scoped exception for a tool limitation. Name the rule and
@@ -119,6 +118,10 @@ remove allowances when fixing old tests. Never increase them to land a change.
 
 ## Dependency constraints
 
+- Keep shared React and toolchain versions in the [workspace catalog](../pnpm-workspace.yaml).
+  Use [pnpm's `catalog:` protocol](https://pnpm.io/catalogs) in the consuming packages.
+- Keep Arcjet's SDK dependencies in the web app. The Astro integration injects
+  imports into a virtual module that Knip cannot see in the source files.
 - The app uses TypeScript 6 while `@astrojs/check` peers on TypeScript 5 or 6.
   The rest of the workspace uses TypeScript 7. Review the checker peer range
   when upgrading.

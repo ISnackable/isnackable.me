@@ -472,7 +472,7 @@ test("the badge drags, flips on a tap or keyboard activation and follows themes"
     omitBackground: true,
   });
   for (let frame = 0; frame < 3; frame++) {
-    // biome-ignore lint/performance/noAwaitInLoops: Sample distinct frames to catch intermittent face corruption.
+    // Sample distinct frames to catch intermittent face corruption.
     expect(await titleInk(canvas)).toBeGreaterThan(30);
   }
   await clickCard();
@@ -547,7 +547,7 @@ test("the badge drags, flips on a tap or keyboard activation and follows themes"
         touchPoints: contacts(from),
       });
       for (let step = 1; step <= 8; step++) {
-        // biome-ignore lint/performance/noAwaitInLoops: Touch samples must arrive in order.
+        // Touch samples must arrive in order.
         await cdp.send("Input.dispatchTouchEvent", {
           type: "touchMove",
           touchPoints: contacts(from + ((to - from) * step) / 8),
@@ -694,7 +694,7 @@ test("preview resolution follows screen density and preserves its aspect ratio",
   test.skip(isMobile, "This test covers both layouts in isolated contexts.");
   for (const mobile of [false, true]) {
     for (const pixelRatio of [1, 2]) {
-      // biome-ignore lint/performance/noAwaitInLoops: Each density needs an isolated browser cache.
+      // Each density needs an isolated browser cache.
       const context = await browser.newContext({
         viewport: mobile
           ? { width: 390, height: 844 }

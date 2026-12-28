@@ -1,4 +1,3 @@
-// biome-ignore lint/style/noNamespace: Astro types request locals through the global App namespace.
 declare namespace App {
   interface Locals {
     dictionary: import("@repo/internationalization/dictionaries").PortfolioDictionary;

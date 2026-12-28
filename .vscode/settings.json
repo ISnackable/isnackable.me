@@ -1,7 +1,7 @@
 {
   "[astro]": { "editor.defaultFormatter": "astro-build.astro-vscode" },
-  "[javascript][json][jsonc][typescript][typescriptreact]": {
-    "editor.defaultFormatter": "biomejs.biome"
+  "[css][javascript][json][jsonc][typescript][typescriptreact][yaml]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "typescript.tsdk": "node_modules/typescript/lib",
   "tailwindCSS.experimental.configFile": "packages/design-system/styles/globals.css"

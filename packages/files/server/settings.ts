@@ -59,7 +59,7 @@ function loadSettings(): FilesSettings {
       tenantId: tenantId?.toLowerCase(),
     };
   } catch {
-    // biome-ignore lint/style/useErrorCause: The configuration error may contain a password hash.
+    // The configuration error may contain a password hash.
     throw new FilesError("unconfigured");
   }
 }

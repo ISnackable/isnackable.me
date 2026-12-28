@@ -287,7 +287,6 @@ test("page queries match only the English singleton and plugin-generated transla
     ["ja", "plugin-generated-translation"],
   ]) {
     const params = { route: "home", locale };
-    // biome-ignore lint/performance/noAwaitInLoops: Each fixture verifies a distinct route/language query.
     const result = await (
       await evaluate(parse(PAGE_QUERY, { params }), { dataset, params })
     ).get();

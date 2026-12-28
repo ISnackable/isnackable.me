@@ -214,7 +214,7 @@ function readSetupSettings() {
   try {
     return getSettings();
   } catch {
-    // biome-ignore lint/style/useErrorCause: Keep environment values and former folder protection hashes out of setup errors.
+    // Keep environment values and former folder protection hashes out of setup errors.
     throw new SetupError(
       "Set FILES_BASE_DIRECTORY, the Entra client credentials, and FILES_SIGNING_SECRET. Move any previously protected folders outside the public tree and clear FILES_PROTECTED_FOLDERS first."
     );
@@ -256,7 +256,7 @@ async function signIn({
       await processAuthorizationCodeResponse(server, client, response)
     );
   } catch {
-    // biome-ignore lint/style/useErrorCause: OAuth failures can include credentials.
+    // OAuth failures can include credentials.
     throw new SetupError(
       "Microsoft couldn’t finish sign-in. Check the client secret Value, delegated Files.Read and offline_access consent, and the Web redirect URI in Entra."
     );

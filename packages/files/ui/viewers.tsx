@@ -36,7 +36,6 @@ const PowerPointViewer = import.meta.env.SSR
       )
     );
 
-// biome-ignore lint/style/useReactFunctionComponents: React error boundaries require a class.
 export class ViewerBoundary extends Component<
   {
     readonly children: ReactNode;
@@ -127,7 +126,6 @@ export function MediaViewer({
   if (kind === "image") {
     return (
       <div className="grid min-h-56 place-items-center rounded-xl border bg-muted p-3 sm:p-6">
-        {/* biome-ignore lint/correctness/useImageSize lint/a11y/noNoninteractiveElementInteractions: Dimensions are unavailable and onError provides a fallback for the authenticated image. */}
         <img
           alt={name}
           className="max-h-[75svh] max-w-full object-contain"
@@ -140,7 +138,7 @@ export function MediaViewer({
   if (kind === "audio") {
     return (
       <div className="rounded-xl border bg-card p-4">
-        {/* biome-ignore lint/a11y/useMediaCaption: User-supplied audio may lack a paired transcript. */}
+        {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- User-supplied audio may lack a paired transcript. */}
         <audio
           aria-label={name}
           className="w-full"
@@ -153,7 +151,7 @@ export function MediaViewer({
     );
   }
   return (
-    // biome-ignore lint/a11y/useMediaCaption: User-supplied video may lack a paired subtitle file.
+    // oxlint-disable-next-line jsx-a11y/media-has-caption -- User-supplied video may lack a paired subtitle file.
     <video
       aria-label={name}
       className="mx-auto aspect-video max-h-[75svh] w-full rounded-xl bg-black object-contain"

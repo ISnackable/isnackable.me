@@ -53,7 +53,7 @@ export function readCursor(
       return result.nextLink;
     }
   } catch {
-    // biome-ignore lint/style/useErrorCause: Keep malformed cursor payloads out of error details.
+    // Keep malformed cursor payloads out of error details.
     throw new FilesError("invalid-cursor");
   }
   throw new FilesError("invalid-cursor");

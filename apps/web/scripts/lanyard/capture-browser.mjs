@@ -46,7 +46,7 @@ async function startAssetServer() {
   return server;
 }
 /** Keep one browser and GPU context for all captures, closing both on failure. */
-export async function withCapturePage(staging, capture) {
+export async function withCapturePage(captureScript, capture) {
   const server = await startAssetServer();
   let browser;
   try {
@@ -67,7 +67,7 @@ export async function withCapturePage(staging, capture) {
     const page = await context.newPage();
     page.setDefaultTimeout(30_000);
     await page.goto(origin);
-    await page.addScriptTag({ path: path.join(staging, "capture.mjs") });
+    await page.addScriptTag({ content: captureScript });
 
     await capture(page);
   } finally {

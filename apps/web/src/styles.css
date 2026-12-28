@@ -509,9 +509,7 @@
       transform: translateY(8px);
     }
   }
-  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (
-      pointer: fine
-    ) {
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
     .content-link:hover .content-image-picture {
       transform: scale(1.025);
     }

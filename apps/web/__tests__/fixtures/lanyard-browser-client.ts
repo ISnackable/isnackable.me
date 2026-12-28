@@ -4,9 +4,7 @@ import type { LanyardPreview } from "../../src/components/home/lanyard/preview";
 import { fixtureDictionary, fixturePortrait } from "./lanyard-data";
 
 declare global {
-  // biome-ignore lint/style/useVarsOnTop: Global declarations describe test-injected values.
   var __lanyardPreview: LanyardPreview | undefined;
-  // biome-ignore lint/style/useVarsOnTop: Global declarations describe test-injected values.
   var __lanyardInitialPortrait: string | undefined;
 }
 

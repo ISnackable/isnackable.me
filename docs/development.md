@@ -1,7 +1,7 @@
 # Build and deploy the Worker
 
-Start with the [local setup](../README.md#run-locally). Run commands from the
-repository root so the build prepares the badge images before Turbo caches them.
+Start with the [local setup](../README.md#run-locally). Run local commands from
+the repository root unless a step specifies a different directory.
 
 ## Verify changes
 
@@ -87,49 +87,118 @@ singleton `settings`. Use the translation plugin to link translated pages.
 Legal documents require a language. The footer links to English pages when
 the selected language has no valid legal links.
 
-## Production configuration
-
-Use the [environment example](../apps/web/.env.example) for variable names.
-Rebuild after changing public settings or the badge face or portrait.
-
-| Where | Setting |
-| --- | --- |
-| Build | Set `PUBLIC_WEB_URL` to the canonical HTTPS origin, `PUBLIC_SANITY_PROJECT_ID` to the public project ID and `PUBLIC_SANITY_DATASET=production`. |
-| Private build shell | Generate `ASTRO_KEY` once with `pnpm --filter web exec astro create-key`. Keep it stable across releases so cached server islands still work. |
-| Release check and Worker secrets | Set `GISCUS_REPO`, `GISCUS_REPO_ID`, `GISCUS_CATEGORY` and `GISCUS_CATEGORY_ID` from [Giscus](https://giscus.app/). Enable Discussions and install the Giscus app on the public repository. |
-| Worker secrets | Use a Sanity Viewer token for `SANITY_API_READ_TOKEN` to enable Presentation. Configure [OneDrive and Upstash](files.md) for Files. |
-| Optional integrations | Set `PUBLIC_GA_MEASUREMENT_ID` and `PUBLIC_SENTRY_DSN` at build time for analytics and browser error reports. Set `ARCJET_KEY` as a Worker secret for request protection. |
-
-Allow the production origin with credentials in Sanity's API CORS settings.
-Studio uses `/studio` on that origin. In Studio, upload a PDF under **Profile →
-Downloadable PDF** for each résumé language. Posts allow comments by default.
-Turn off **Allow comments** on an individual post to hide its discussion.
-
 ## Deploy to Cloudflare Workers
 
-The [Astro adapter](https://docs.astro.build/en/guides/integrations-guide/cloudflare/)
-reads [cloudflare.config.ts](../apps/web/cloudflare.config.ts) and writes
-`apps/web/.cloudflare/output`. Both Miniflare and `cf deploy --prebuilt` consume
-this output. Rebuild with the production origin after any browser build.
+GitHub Actions [checks the pull request](../.github/workflows/checks.yml).
+[Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)
+publishes the `isnackable` Worker on pushes to `main`. The two services run
+independently. A failed GitHub check on a push does not block Cloudflare.
 
-**Before the first deployment with the [Cloudflare CLI](https://developers.cloudflare.com/cf/wrangler/migrate/)**,
-review dashboard settings. The new config has no Wrangler `keep_vars` option.
-Plain-text dashboard variables can disappear on deployment. Store runtime
-settings managed outside the repo as [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/),
-including Giscus identifiers, Files settings and any `READER_CACHE_TTL`
-override. Keep optional integrations unset when unused. The dry run cannot
-verify values in the dashboard.
+### Before connecting GitHub
 
-1. Sign in with `pnpm --filter web exec cf auth login`. Review the Worker name
-   and compatibility date in the config.
-2. Run `pnpm --filter web release:check`, build with the production settings and
-   check `pnpm --filter web exec cf deploy --dry-run --prebuilt` against the
-   [Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
-3. Run `pnpm run deploy` to validate the configuration, run tests, build and deploy.
-   Attach the custom domain under **Workers & Pages → Settings → Domains & Routes**.
-4. Verify localized pages, share images, Studio sign-in, draft and published
-   previews, comments, résumé downloads and Files. Check CPU time and errors on
-   uncached requests, especially share images. A dry run only checks packaging.
+1. In **GitHub → Settings → Secrets and variables → Actions → Variables**, set
+   `PUBLIC_SANITY_PROJECT_ID`. The workflow uses this public ID, test discussion
+   identifiers and a throwaway Astro key. It has no production credentials.
+2. [Protect main](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+   Require a pull request and the `verify` job from **Portfolio checks** before
+   merging. Confirm the target branch contains [the Astro Worker config](../apps/web/cloudflare.config.ts)
+   and [badge integration](../apps/web/astro.config.mjs) before enabling automatic deployments.
+3. If the previous host also deploys from `main`, pause its automatic production
+   deployment before merging the migration. Keep its last working deployment
+   available and record the current DNS and routing settings for rollback.
+
+### Connect the Worker
+
+Open **Cloudflare → Workers & Pages → isnackable → Settings → Build → Connect**
+to [connect the existing Worker](https://developers.cloudflare.com/workers/ci-cd/builds/#connect-an-existing-worker).
+Grant the [GitHub app](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/)
+access to `ISnackable/isnackable.me`. Set these values before the first build.
+
+| Dashboard field | Value |
+| --- | --- |
+| Worker name | `isnackable` |
+| Production branch | `main` |
+| Root directory | `apps/web` |
+| Build command | `pnpm exec playwright-core install --only-shell chromium && pnpm exec cf build` |
+| Deploy command | `pnpm exec cf deploy --prebuilt` |
+| Build API token | Use Cloudflare's generated token |
+| Preview builds | Off for the production Worker |
+| Build watch paths | Leave unrestricted so shared packages and the root lockfile trigger builds |
+
+The [monorepo root setting](https://developers.cloudflare.com/workers/ci-cd/builds/advanced-setups/#monorepos)
+points at `cloudflare.config.ts`. Leave automatic dependency installation enabled.
+The build uses [Astro’s Workers Builds commands](https://docs.astro.build/en/guides/deploy/cloudflare/#how-to-deploy-with-cicd)
+with one prerequisite for this app, [Playwright’s headless Chromium](https://playwright.dev/docs/browsers#chromium-headless-shell).
+The [Astro build hook](https://docs.astro.build/en/reference/integrations-reference/#astrobuildstart)
+generates badge previews before Vite bundles the Worker. [Cloudflare’s CLI](https://developers.cloudflare.com/cf/projects/)
+invokes Astro directly, so keep the hook independent of package lifecycle scripts.
+The deploy command uploads that output once. No output directory or Cloudflare token in GitHub is needed.
+
+For the first hosted check, set the deploy command to
+`pnpm exec cf deploy --dry-run --prebuilt` to validate the package without uploading.
+Cloudflare's [build image](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
+does not list all Chromium system libraries. Check the build log for the
+`Lanyard:` image count and a successful dry run. A missing browser dependency
+must be resolved before enabling deployment. Switch to the deploy command above
+when ready to publish.
+
+### Production configuration
+
+Use [Settings → Build → Build variables and secrets](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#build-variables-and-secrets).
+The [build image](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
+reads the pinned pnpm version from the repository's `packageManager` field.
+
+| Build setting | Value |
+| --- | --- |
+| `NODE_VERSION` | `24.24.0` |
+| `PUBLIC_WEB_URL` | `https://isnackable.me` even during the initial workers.dev check |
+| `PUBLIC_SANITY_PROJECT_ID`, `PUBLIC_SANITY_DATASET` | Same public ID as GitHub, and `production` |
+| `PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION` | `false` until the [purge rollout](#roll-out-on-the-short-ttls) is verified |
+| `ASTRO_KEY` | **Build secret**. Reuse the existing key. For a new site, run `pnpm --filter web exec astro create-key` once and store the result privately. [Keep it stable across releases](https://docs.astro.build/en/guides/server-islands/). |
+| `PUBLIC_GA_MEASUREMENT_ID`, `PUBLIC_SENTRY_DSN` | Optional public integrations |
+
+[Workers Builds sets `WORKERS_CI=1`](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#default-variables).
+The [build validation](../apps/web/build-environment.ts) checks the public origin,
+Sanity configuration and Astro key before rendering. A push to `main` triggers a
+build. Changes to build settings and badge artwork require a fresh build.
+
+Set the following under **Settings → Variables and Secrets** on the deployed
+Worker. Use **Secret** for each dashboard-managed value. The [Cloudflare CLI
+migration guide](https://developers.cloudflare.com/cf/wrangler/migrate/) identifies
+`keep_vars` as unsupported. Plain-text settings can be replaced on deploy.
+Build values do not automatically become Worker bindings.
+
+| Runtime settings | Purpose |
+| --- | --- |
+| `GISCUS_REPO`, `GISCUS_REPO_ID`, `GISCUS_CATEGORY`, `GISCUS_CATEGORY_ID` | Optional comments. Enable Discussions and install [Giscus](https://giscus.app/) on the public repository. No GitHub token is needed. |
+| `SANITY_API_READ_TOKEN` | Sanity Viewer token for Presentation. Public reads use the public dataset. |
+| `FILES_BASE_DIRECTORY`, `FILES_CLIENT_ID`, `FILES_CLIENT_SECRET`, `FILES_SIGNING_SECRET`, `KV_REST_API_URL`, `KV_REST_API_TOKEN` | [Files setup and owner connection](files.md). Reuse the signing secret for an existing encrypted connection. Add `FILES_TENANT_ID` for a work account and `FILES_CONTENT_HOSTS` only when needed. |
+| `ARCJET_KEY` | Optional request protection |
+| `READER_CACHE_TTL` | Leave unset or use `short` initially |
+| `SANITY_REVALIDATE_SECRET` | Add when configuring the Sanity Function below |
+
+Keep runtime credentials out of the build and GitHub. The
+[environment example](../apps/web/.env.example) lists the variable names.
+Save and deploy the runtime settings before testing authenticated features.
+
+### Verify and switch traffic
+
+1. Use the Worker URL first. Check `/en`, `/ja`, `/zh`, a blog article and its
+   `/opengraph-image`, résumé downloads, `/files` and `/studio`. Confirm that
+   canonical URLs use the production origin. Check CPU time and errors on cold
+   requests, particularly share images, against the [Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
+2. Allow the exact production origin with credentials in [Sanity CORS](https://www.sanity.io/docs/content-lake/cors).
+   To test Presentation on workers.dev, allow only the exact test origin temporarily.
+   Verify [draft isolation](#studio-and-preview), then remove the temporary origin.
+   Check the deployed Studio schema and confirm each résumé has its downloadable PDF.
+3. When ready, use **Settings → Domains & Routes → Add → Custom Domain** for
+   `isnackable.me`. Check for [conflicting DNS records](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
+   before cutover. Test HTTPS, locale redirects, comments, Files, previews and
+   the [deployed cache](#verify-the-deployed-cache) again on the custom domain.
+4. For a first-cutover failure, restore the previous host's DNS and routing.
+   For a later code regression, [roll back the Worker version](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
+   and revert the change in GitHub before the next production build. DNS changes
+   and Sanity publications need separate recovery.
 
 ## Publishing and cache invalidation
 

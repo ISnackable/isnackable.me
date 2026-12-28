@@ -27,6 +27,20 @@ that owns the behavior directly. Keep app-specific integrations in the app.
 Use a package for a shared contract or a domain with its own entry points,
 such as Studio, a Sanity Function or the OneDrive CLI.
 
+## Build and workspace tools
+
+[pnpm workspaces](../pnpm-workspace.yaml) link the shared TypeScript sources.
+The web app is the only deployable Worker. Root `dev` and `build` commands run
+that app directly. [Turbo](../turbo.json) schedules and caches tests and type
+checks across packages, and checks which packages can depend on one another.
+[Knip](../knip.json) catches unused dependencies and production files that
+only tests import. The [code rules](code-rules.md) cover lint and formatting.
+
+An Astro build reads live published content, so caching the entire build by
+source revision can serve an outdated badge. The [Astro hook](../apps/web/astro.config.mjs)
+refreshes the published inputs each time. Only the expensive image capture is
+reused when its inputs, rendering code and tooling match.
+
 ## Follow a published article
 
 1. The [post schema](../packages/cms/schemas/documents/post.ts) defines the
@@ -58,8 +72,18 @@ are grouped by content type or use case. Reusable projections live in
   of the Worker page cache. Cursor requests go straight to the drive reader.
 - **The badge** has a [browser controller, worker and renderer](../apps/web/src/components/home/lanyard).
   The [preview scripts](../apps/web/scripts/lanyard) capture the same scene
-  at build time. Include new rendering inputs in the fingerprint in
-  [generate.mjs](../apps/web/scripts/lanyard/generate.mjs) so previews refresh.
+  at build time. [Vite](../apps/web/scripts/bundle-browser.ts) bundles the
+  renderer for both capture and browser tests. The [cache key](../apps/web/scripts/lanyard/generate.mjs)
+  includes the actual browser bundle, so changes to its imports invalidate previews.
+
+### Follow-up for the badge
+
+Evaluate whether the initial frame can be produced without installing Chromium
+during the Worker build. Compare any replacement with the current preview and
+the first live WebGL frame. Check both themes, both poses, phone and desktop
+sizes, both pixel densities, all locales, reduced motion and slow connections.
+Preserve the visible badge before JavaScript loads and avoid a jump when the
+interactive scene starts.
 
 ## Review a change
 

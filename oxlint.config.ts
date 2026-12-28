@@ -1,7 +1,5 @@
 import cloudflare from "@cloudflare/oxlint-config";
-import landmines from "@interfere/landmines/configs/recommended.json" with {
-  type: "json",
-};
+import landmines from "@interfere/landmines/configs/recommended.json" with { type: "json" };
 import { defineConfig, type OxlintConfig } from "oxlint";
 
 export default defineConfig({
@@ -32,6 +30,22 @@ export default defineConfig({
     "!packages/design-system/components/extend/viewer-scroll-area.tsx",
   ],
   rules: {
+    "import/no-cycle": "error",
+    "jsx-a11y/alt-text": "error",
+    "jsx-a11y/anchor-has-content": "error",
+    "jsx-a11y/aria-props": "error",
+    "jsx-a11y/aria-proptypes": "error",
+    "jsx-a11y/aria-role": "error",
+    "jsx-a11y/click-events-have-key-events": "error",
+    "jsx-a11y/heading-has-content": "error",
+    "jsx-a11y/html-has-lang": "error",
+    "jsx-a11y/iframe-has-title": "error",
+    "jsx-a11y/media-has-caption": "error",
+    "jsx-a11y/no-access-key": "error",
+    "jsx-a11y/no-aria-hidden-on-focusable": "error",
+    "jsx-a11y/tabindex-no-positive": "error",
+    "jsx-a11y/role-has-required-aria-props": "error",
+    "react/no-danger": "error",
     complexity: ["error", { max: 20 }],
     "max-depth": ["error", { max: 4 }],
     "max-params": ["error", { max: 5 }],
@@ -39,7 +53,7 @@ export default defineConfig({
     "no-nested-ternary": "error",
     "no-shadow": "error",
     "no-useless-rename": "error",
-    // Let the formatter choose numeric separators, array syntax and type import grouping.
+    // Keep existing array syntax, numeric separators and type import grouping.
     "typescript/array-type": "off",
     "unicorn/numeric-separators-style": "off",
     "import/consistent-type-specifier-style": "off",
@@ -85,6 +99,28 @@ export default defineConfig({
     ],
   },
   overrides: [
+    {
+      files: ["packages/files/{ui,contracts}/**/*.{ts,tsx}"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              {
+                group: [
+                  "**/server/**",
+                  "@upstash/redis",
+                  "@upstash/redis/**",
+                  "**/scripts/**",
+                ],
+                message:
+                  "Files UI and contracts must use the Files API for server data.",
+              },
+            ],
+          },
+        ],
+      },
+    },
     {
       // Fixtures construct partial SDK objects and inspect untyped browser and GROQ results.
       // Keep behavior checks, including all Landmines rules, active in tests.

@@ -68,7 +68,7 @@ function openConnection(sealed: string, key: Buffer) {
   try {
     return connectionSchema.parse(openJson(sealed, key));
   } catch {
-    // biome-ignore lint/style/useErrorCause: A corrupt record may contain credentials.
+    // A corrupt record may contain credentials.
     throw new FilesError("unconfigured");
   }
 }
@@ -99,7 +99,7 @@ async function refreshCredentials(
     return tokenCredentials(result, record.refreshToken);
   } catch (error) {
     if (error instanceof ResponseBodyError && error.error === "invalid_grant") {
-      // biome-ignore lint/style/useErrorCause: Keep Microsoft identity details out of the setup error.
+      // Keep Microsoft identity details out of the setup error.
       throw new FilesError("unconfigured");
     }
     throw error;
@@ -114,7 +114,7 @@ async function acquireConnection(
   const redis = requireFilesRedis();
   const { encryptionKey, redisKey } = connectionKeys(settings);
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    // biome-ignore lint/performance/noAwaitInLoops: A conflict requires a fresh read of the winning record.
+    // A conflict requires a fresh read of the winning record.
     const sealed = await redis.get<string>(redisKey);
     if (!sealed) {
       throw new FilesError("unconfigured");

@@ -153,7 +153,6 @@ test("mobile navigation manages focus, blocks background input, and closes with 
     dialog.getByRole("button", { name: "Close menu" }),
   ];
   for (let index = 0; index <= focusOrder.length; index++) {
-    // biome-ignore lint/performance/noAwaitInLoops: Verify sequential keyboard focus remains inside the modal.
     await page.keyboard.press("Tab");
     await expect(focusOrder[index % focusOrder.length]).toBeFocused();
   }

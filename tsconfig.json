@@ -12,7 +12,6 @@
     "apps/web/.astro/types.d.ts",
     "oxlint.config.ts",
     "playwright.config.ts",
-    "tests/**/*.ts",
-    "apps/web/scripts/lanyard/capture.ts"
+    "tests/**/*.ts"
   ]
 }

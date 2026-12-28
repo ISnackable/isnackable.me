@@ -267,13 +267,13 @@ export const configureSimulation = (
   body.hang.set(0, layout.hangY, 0);
 };
 
+/** Advance the body and strap in bounded substeps, preserving the solver’s integration order. */
 export const stepSimulation = (
   sim: Simulation,
   dt: number,
   physics: Physics,
   time: number,
   drag?: Vector3
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Preserve the upstream physics integration order.
 ) => {
   if (dt <= 0) {
     return;
@@ -389,8 +389,7 @@ export const stepSimulation = (
       body.angular.setLength(40);
     }
 
-    nodes[JOINTS]
-      .copy(body.hang)
+    nodes[JOINTS].copy(body.hang)
       .applyQuaternion(body.quaternion)
       .add(body.position);
     for (let i = 0; i < JOINTS; i++) {

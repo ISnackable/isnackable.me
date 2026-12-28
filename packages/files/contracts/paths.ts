@@ -3,7 +3,6 @@ import type { Locale } from "@repo/internationalization/locales";
 import { filePathLimit } from "./limits";
 
 // Microsoft forbids these characters in OneDrive names. Percent and hash are valid.
-// biome-ignore lint/suspicious/noControlCharactersInRegex: Reject URL and HTTP control characters.
 const forbiddenNameCharacters = /[\u0000-\u001f\u007f\ud800-\udfff/\\:*?"<>|]/u;
 const hiddenPassword = ".password";
 const trailingSlash = /\/$/;

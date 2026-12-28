@@ -1,13 +1,7 @@
 import { expect, test } from "@playwright/test";
-import en from "../../packages/internationalization/messages/en.json" with {
-  type: "json",
-};
-import ja from "../../packages/internationalization/messages/ja.json" with {
-  type: "json",
-};
-import zh from "../../packages/internationalization/messages/zh.json" with {
-  type: "json",
-};
+import en from "../../packages/internationalization/messages/en.json" with { type: "json" };
+import ja from "../../packages/internationalization/messages/ja.json" with { type: "json" };
+import zh from "../../packages/internationalization/messages/zh.json" with { type: "json" };
 import { openContentPage } from "./content-page";
 
 for (const [locale, dictionary] of Object.entries({ en, ja, zh })) {

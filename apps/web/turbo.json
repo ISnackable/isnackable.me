@@ -3,9 +3,6 @@
   "tasks": {
     "typecheck": {
       "outputs": [".astro/**/*.d.ts"]
-    },
-    "build": {
-      "inputs": ["$TURBO_DEFAULT$", "generated/lanyard/inputs.json"]
     }
   },
   "tags": ["app"]

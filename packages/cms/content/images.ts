@@ -1,3 +1,4 @@
+import type { SanityClient } from "@sanity/client";
 import { stegaClean } from "@sanity/client/stega";
 import {
   createImageUrlBuilder,
@@ -21,14 +22,19 @@ export function urlFor(source: SanityImageSource) {
 }
 
 // The capture script and the rendered badge must compute identical preview keys.
-export function portraitUrl(image: ProjectedImage | null) {
+export function portraitUrl(
+  image: ProjectedImage | null,
+  client?: SanityClient
+) {
   if (!image?.asset) {
     return "";
   }
+  // During Astro config loading the build client already knows the target dataset.
+  const portraits = client ? createImageUrlBuilder(client) : builder;
   if (image.asset._id.endsWith("-svg")) {
-    return urlFor(image.asset._id).url();
+    return portraits.image(image.asset._id).url();
   }
-  return urlFor(image).size(512, 512).fit("crop").url();
+  return portraits.image(stegaClean(image)).size(512, 512).fit("crop").url();
 }
 
 // Social scrapers need a still raster. Let the localized card handle SVG uploads.

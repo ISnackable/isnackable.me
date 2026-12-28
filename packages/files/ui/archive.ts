@@ -42,7 +42,7 @@ async function listFolders(
         throw new FilesError("archive-limit");
       }
       const url = filesApiHref("browse", item.path, cursor ? { cursor } : {});
-      // biome-ignore lint/performance/noAwaitInLoops: Each page supplies the next signed cursor.
+      // Each page supplies the next signed cursor.
       const page: BrowsePage = await fetchBrowsePage(url, signal);
       if (page.kind !== "folder") {
         throw new FilesError("missing");
@@ -115,7 +115,7 @@ async function* zipEntries(
       continue;
     }
     // Each file has its own Worker invocation and a fresh permission check.
-    // biome-ignore lint/performance/noAwaitInLoops: Drain one file before opening the next.
+    // Drain one file before opening the next.
     const response = await fetch(filesApiHref("content", item.path), {
       redirect: "error",
       signal,

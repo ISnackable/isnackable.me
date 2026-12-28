@@ -161,7 +161,7 @@ export function FileMarkdown({
   return (
     <div
       className="typeset overflow-x-auto wrap-break-word text-sm [&_div[align=center]_img]:inline-block"
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: DOMPurify sanitizes the Markdown output before insertion.
+      // oxlint-disable-next-line react/no-danger -- DOMPurify sanitizes the Markdown output before insertion.
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

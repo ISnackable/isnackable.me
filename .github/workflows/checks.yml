@@ -3,7 +3,7 @@ name: Portfolio checks
 on:
   pull_request:
   push:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "37 3 * * 1"
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
       PUBLIC_SANITY_DATASET: production
@@ -50,8 +50,16 @@ jobs:
           pnpm --filter @repo/cms typegen
           git diff --exit-code -- packages/cms/sanity.types.ts
       - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Verify the native Workers build without deploying
+        working-directory: apps/web
+        env:
+          WORKERS_CI: "1"
+          PUBLIC_WEB_URL: https://isnackable.me
+        run: |
+          ASTRO_KEY="$(openssl rand -base64 32)" pnpm exec cf build
+          test -s generated/lanyard/previews.json
+          pnpm exec cf deploy --dry-run --prebuilt
       - run: pnpm build:browser
-      - run: pnpm --filter web exec cf deploy --dry-run --prebuilt
       - name: Exercise the built Worker
         run: pnpm test:browser
       - name: Exercise configured Giscus without contacting GitHub

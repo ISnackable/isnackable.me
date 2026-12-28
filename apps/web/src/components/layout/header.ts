@@ -15,7 +15,7 @@ const languageButton = requireElement<HTMLButtonElement>(
 function rememberLocale() {
   if (isLocale(root.lang) && location.pathname.split("/")[1] === root.lang) {
     try {
-      // biome-ignore lint/suspicious/noDocumentCookie: Remember the validated locale before navigation, even on a cached page.
+      // Remember the validated locale before navigation, even on a cached page.
       document.cookie = `locale=${root.lang}; Path=/; Max-Age=31536000; SameSite=Lax`;
     } catch {
       // Language switching still works when the browser blocks cookies.

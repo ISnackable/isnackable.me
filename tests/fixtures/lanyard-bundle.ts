@@ -1,9 +1,5 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { build, type Options } from "tsup";
+import { bundleBrowser } from "../../apps/web/scripts/bundle-browser";
 
-const browserDependencies = /.*/;
 const LANYARD_FILE = /\/lanyard\/controller\.ts$/;
 const RENDERER_FILE = /\/lanyard\/renderer\.ts$/;
 
@@ -77,93 +73,41 @@ function instrumentRenderer(original: string) {
 }
 
 export async function bundleLanyard() {
-  const fixtureDirectory = await mkdtemp(
-    path.join(tmpdir(), "lanyard-browser-")
+  const worker = await bundleBrowser(
+    "src/components/home/lanyard/lanyard.worker.ts",
+    [
+      {
+        name: "renderer-diagnostics",
+        enforce: "pre",
+        transform(source, id) {
+          if (RENDERER_FILE.test(id)) {
+            return instrumentRenderer(source);
+          }
+        },
+      },
+    ]
   );
-  try {
-    const options: Options = {
-      config: false,
-      outDir: fixtureDirectory,
-      outExtension: () => ({ js: ".js" }),
-      format: ["iife"],
-      platform: "browser",
-      target: "es2022",
-      tsconfig: "apps/web/tsconfig.json",
-      noExternal: [browserDependencies],
-      esbuildOptions(esbuild) {
-        esbuild.jsx = "automatic";
-        esbuild.define = {
-          "process.env": "{}",
-          "process.env.NODE_ENV": '"production"',
-        };
-      },
-      esbuildPlugins: [
-        {
-          name: "renderer-diagnostics",
-          setup(bundler) {
-            bundler.onLoad(
-              { filter: RENDERER_FILE },
-              async ({ path: file }) => ({
-                contents: instrumentRenderer(await readFile(file, "utf8")),
-                loader: "ts",
-              })
+  const client = await bundleBrowser(
+    "__tests__/fixtures/lanyard-browser-client.ts",
+    [
+      {
+        name: "fixture-renderer-url",
+        enforce: "pre",
+        transform(source, id) {
+          if (LANYARD_FILE.test(id)) {
+            return replaceOnce(
+              source,
+              'new URL("./lanyard.worker.ts", import.meta.url)',
+              "globalThis.__lanyardWorkerUrl"
             );
-          },
+          }
         },
-      ],
-      minify: true,
-      silent: true,
-    };
-    await build({
-      ...options,
-      entry: {
-        worker: path.resolve(
-          "apps/web/src/components/home/lanyard/lanyard.worker.ts"
-        ),
       },
-    });
-    await build({
-      ...options,
-      loader: { ".css": "local-css" },
-      entry: {
-        lanyard: path.resolve(
-          "apps/web/__tests__/fixtures/lanyard-browser-client.ts"
-        ),
-      },
-      esbuildPlugins: [
-        {
-          name: "fixture-renderer-urls",
-          setup(bundler) {
-            bundler.onLoad(
-              { filter: LANYARD_FILE },
-              async ({ path: file }) => ({
-                contents: replaceOnce(
-                  await readFile(file, "utf8"),
-                  'new URL("./lanyard.worker.ts", import.meta.url)',
-                  "globalThis.__lanyardWorkerUrl"
-                ),
-                loader: "ts",
-              })
-            );
-          },
-        },
-      ],
-    });
-    return {
-      clientStyles: await readFile(
-        path.join(fixtureDirectory, "lanyard.css"),
-        "utf8"
-      ),
-      workerBundle: await readFile(
-        path.join(fixtureDirectory, "worker.js"),
-        "utf8"
-      ),
-      clientBundle: await readFile(
-        path.join(fixtureDirectory, "lanyard.js"),
-        "utf8"
-      ),
-    };
-  } finally {
-    await rm(fixtureDirectory, { recursive: true, force: true });
-  }
+    ]
+  );
+  return {
+    clientStyles: client.css,
+    workerBundle: worker.script,
+    clientBundle: client.script,
+  };
 }

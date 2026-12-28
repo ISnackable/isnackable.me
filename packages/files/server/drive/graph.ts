@@ -262,7 +262,7 @@ export async function fetchGraphContent(
     if (!contentHosts.has(url.hostname)) {
       break;
     }
-    // biome-ignore lint/performance/noAwaitInLoops: Check the exact host at every redirect hop.
+    // Check the exact host at every redirect hop.
     const response = await fetch(url, {
       cache: "no-store",
       headers,

@@ -4,18 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "boundaries": "turbo boundaries",
-    "prebuild": "pnpm --filter web lanyard:inputs",
-    "build": "turbo build",
+    "build": "pnpm --filter web build",
     "build:browser": "node tests/fixtures/browser-servers.mjs && pnpm --filter web lanyard:smoke",
-    "check": "ultracite check && pnpm check:astro && pnpm lint --quiet && pnpm boundaries && pnpm unused",
-    "check:astro": "pnpm --filter web exec prettier --plugin prettier-plugin-astro --check \"src/**/*.astro\"",
-    "deploy": "pnpm --filter web release:check && pnpm test && pnpm build && pnpm --filter web deploy:worker",
-    "dev": "turbo dev",
-    "fix": "ultracite fix",
-    "format:astro": "pnpm --filter web exec prettier --plugin prettier-plugin-astro --write \"src/**/*.astro\"",
-    "prelint": "pnpm --filter web exec astro sync",
-    "lint": "oxlint --max-warnings=46",
+    "check": "prettier --check . && pnpm lint && turbo boundaries && pnpm unused",
+    "dev": "pnpm --filter web dev",
+    "fix": "pnpm lint --fix && pnpm format",
+    "format": "prettier --write .",
+    "lint": "pnpm --filter web exec astro sync && oxlint --max-warnings=46",
     "security:check": "pnpm audit --audit-level=moderate",
     "test": "turbo test",
     "test:browser": "playwright test",
@@ -24,25 +19,25 @@
     "unused": "knip && knip --production --files"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.12",
     "@cloudflare/build-output-utils": "1.0.5",
     "@cloudflare/oxlint-config": "0.4.0",
     "@interfere/landmines": "0.5.0",
     "@playwright/test": "^1.66.1",
     "@repo/typescript-config": "workspace:*",
-    "@types/node": "^26.6.12",
+    "@types/node": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
     "knip": "6.58.0",
     "miniflare": "5.20261217.1",
     "oxlint": "1.99.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-astro": "1.1.2",
     "skills": "1.12.2",
     "tsrs": "7.1.0",
-    "tsup": "^9.0.0",
     "turbo": "^2.11.17",
-    "typescript": "^7.1.2",
-    "ultracite": "8.4.2"
+    "typescript": "catalog:"
   },
   "packageManager": "pnpm@12.31.0",
   "engines": {
-    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+    "node": "^24.15.0 || >=26.0.0"
   }
 }

@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noAwaitInLoops: Reuse one graphics context and bound capture memory by processing frames sequentially.
 import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -119,10 +118,17 @@ async function captureBadge(
   return preview;
 }
 
-export async function renderPreviews({ inputs, output, sizes, fov, staging }) {
+/** Capture frames sequentially to bound memory and reuse one graphics context. */
+export async function renderPreviews({
+  inputs,
+  output,
+  sizes,
+  fov,
+  captureScript,
+}) {
   const { portraits, portraitAssets } = await downloadPortraits(inputs, output);
   const previews = {};
-  await withCapturePage(staging, async (page) => {
+  await withCapturePage(captureScript, async (page) => {
     for (const input of inputs) {
       previews[input.key] = await captureBadge(page, {
         input,

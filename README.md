@@ -33,10 +33,14 @@ server and open [Presentation](docs/development.md#studio-and-preview) in Studio
 ## Verify and deploy
 
 Run `pnpm check`, `pnpm typecheck` and `pnpm test` before opening a pull request.
+Use `pnpm format` for Prettier, or `pnpm fix` to apply Oxlint fixes as well.
+Before the first build, install the browsers with `pnpm exec playwright install chromium webkit`.
+Then run `pnpm build` to generate the badge previews and the Astro Worker.
 
 - [Find the code for a feature](docs/architecture.md)
 - [Follow the code and review rules](docs/code-rules.md)
-- [Build, test and deploy the Worker](docs/development.md)
+- [Connect GitHub to Cloudflare Workers Builds](docs/development.md#deploy-to-cloudflare-workers)
+- [Configure production settings](docs/development.md#production-configuration) and [switch traffic](docs/development.md#verify-and-switch-traffic)
 - [Connect OneDrive and verify public downloads](docs/files.md)
 
 ## Authors

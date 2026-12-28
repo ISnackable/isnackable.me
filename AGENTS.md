@@ -14,16 +14,15 @@ Repo-specific guidance for AI agents working in this project. Read this before e
 All commands run from the repo root unless noted. Package manager is **pnpm** (workspaces in `apps/*` and `packages/*`).
 
 - `pnpm dev` runs the Astro site on port 3001, including `/files` and `/studio`.
-- Run `pnpm exec playwright install chromium` before the first build. `pnpm build` prepares the lanyard inputs and builds the Worker. Run tests separately.
+- Run `pnpm exec playwright install chromium webkit` before the first build or browser test. `pnpm build` runs Astro, including the lanyard preview hook. Run tests separately.
 - `pnpm test` runs the workspace tests. Use `pnpm --filter web exec vitest run <path>` for a single test.
 - `pnpm build:browser` and `pnpm test:browser` build and exercise the Worker in Miniflare on port 3101.
-- `pnpm check` runs Biome via Ultracite, Astro formatting, type-aware Oxlint with Cloudflare and Landmines, Turbo boundaries and Knip. Use `pnpm lint` to see test-double warnings. Lower the warning cap and remove per-file allowances as you fix them.
-- `pnpm fix` applies Biome fixes. Use the Astro Prettier plugin for `.astro` files.
+- `pnpm check` runs Prettier, type-aware Oxlint with Cloudflare and Landmines, Turbo boundaries and Knip. `pnpm lint` runs just Astro sync and Oxlint. Lower the warning cap and remove per-file allowances as you fix them.
+- `pnpm fix` applies Oxlint fixes and formats the workspace. `pnpm format` runs only Prettier, including the official Astro plugin.
 - `pnpm typecheck` checks all workspaces, Astro templates and the root Playwright test project. Use `pnpm --filter <pkg> typecheck` for one workspace.
 - `pnpm --filter @repo/cms typegen` regenerates Sanity types.
 - `pnpm unused` checks the workspace and separately flags production files referenced only by tests.
 - `pnpm ui:add <name>` adds a shadcn component. Inspect changes with `--diff` before updating existing controls. Never overwrite the whole registry.
-- `pnpm format:astro` formats Astro templates. Use `pnpm check:astro` for a read-only check.
 
 ## Architecture
 
@@ -43,14 +42,14 @@ All commands run from the repo root unless noted. Package manager is **pnpm** (w
 
 ## Generated files — do not hand-edit
 
-Excluded from Biome in `biome.jsonc` because they are regenerated:
+Keep the exclusions in `.prettierignore` and `oxlint.config.ts` in sync for these generated files.
 
 - `packages/design-system/components/ui`, `packages/design-system/lib` — shadcn-generated. Use `pnpm ui:add <name>` for individual controls.
 - `packages/cms/sanity.types.ts` — Sanity typegen output. Regenerate with `pnpm --filter @repo/cms typegen`.
 
 ## Deployment
 
-Build from the repository root. Verify with `pnpm --filter web exec cf deploy --dry-run --prebuilt`.
+Run `pnpm build` at the root or `pnpm exec cf build` in `apps/web`. Both use Astro’s build hook. Verify at the root with `pnpm --filter web exec cf deploy --dry-run --prebuilt`.
 The [development guide](docs/development.md) describes Worker deployment and runtime configuration.
 
 ## Primary references

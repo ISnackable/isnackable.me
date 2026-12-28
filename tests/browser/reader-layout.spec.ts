@@ -29,9 +29,17 @@ test("the strap extends behind the transparent header until the page scrolls", a
   });
   expect(behindHeader).toBe(true);
   await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
+  // WebKit can report the new offset before delivering the header's scroll event.
   const scrollTo = async (position: number) => {
-    await page.evaluate((y) => window.scrollTo(0, y), position);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(position);
+    const offset = await page.evaluate(async (y) => {
+      const scrolled = new Promise<void>((resolve) => {
+        window.addEventListener("scroll", () => resolve(), { once: true });
+      });
+      window.scrollTo(0, y);
+      await scrolled;
+      return window.scrollY;
+    }, position);
+    expect(offset).toBe(position);
   };
   await scrollTo(100);
   await expect(header).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");

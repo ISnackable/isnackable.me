@@ -357,7 +357,7 @@ export function createLanyardRenderer(
     try {
       gl.flush();
       while (isCurrent()) {
-        // biome-ignore lint/performance/noAwaitInLoops: Check one fence on successive frames without blocking the worker.
+        // Check one fence on successive frames without blocking the worker.
         await new Promise<number>(scheduleFrame);
         const status = gl.clientWaitSync(fence, 0, 0);
         if (status === gl.WAIT_FAILED) {

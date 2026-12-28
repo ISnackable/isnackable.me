@@ -17,7 +17,7 @@ async function purge(
     return false;
   }
 
-  // biome-ignore-start lint/performance/noAwaitInLoops: Wait for each purge before retrying.
+  // Wait for each purge before retrying.
   for (const delay of backoff) {
     if (Date.now() + delay + requestTimeout > deadline) {
       return false;
@@ -50,7 +50,7 @@ async function purge(
       return false;
     }
   }
-  // biome-ignore-end lint/performance/noAwaitInLoops: Retries are sequential.
+
   return false;
 }
 
@@ -66,7 +66,7 @@ async function invalidate(syncTags: string[]) {
   const tags = [...new Set(syncTags)];
   for (let offset = 0; offset < tags.length; offset += maxBatchTags) {
     const batch = tags.slice(offset, offset + maxBatchTags);
-    // biome-ignore lint/performance/noAwaitInLoops: Serialize batches against the same purge quota.
+    // Serialize batches against the same purge quota.
     if (!(await purge(url, secret, batch, deadline))) {
       return false;
     }

@@ -3,36 +3,8 @@
   "globalDependencies": ["**/.env", "**/.env.*"],
   "ui": "tui",
   "tasks": {
-    "build": {
-      "dependsOn": ["^build"],
-      "outputs": [
-        ".cloudflare/output/**",
-        "public/assets/lanyard/generated/**"
-      ],
-      "env": [
-        "PUBLIC_*",
-        "CI",
-        "ASTRO_KEY",
-        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"
-      ]
-    },
     "test": {
       "dependsOn": ["^test"]
-    },
-    "dev": {
-      "cache": false,
-      "persistent": true,
-      "passThroughEnv": [
-        "PUBLIC_*",
-        "ARCJET_KEY",
-        "GISCUS_*",
-        "FILES_*",
-        "SANITY_API_READ_TOKEN",
-        "SANITY_REVALIDATE_SECRET",
-        "READER_CACHE_TTL",
-        "KV_REST_API_*",
-        "ASTRO_KEY"
-      ]
     },
     "typecheck": {
       "dependsOn": ["^typecheck"],
@@ -43,14 +15,7 @@
   "globalPassThroughEnv": [
     "ASTRO_TELEMETRY_DISABLED",
     "WRANGLER_SEND_METRICS",
-    "WRANGLER_LOG_PATH",
-    "SANITY_CLI_NO_TELEMETRY",
-    "HTTP_PROXY",
-    "HTTPS_PROXY",
-    "NO_PROXY",
-    "NODE_USE_ENV_PROXY",
-    "NODE_EXTRA_CA_CERTS",
-    "SSL_CERT_FILE"
+    "SANITY_CLI_NO_TELEMETRY"
   ],
   "boundaries": {
     "tags": {

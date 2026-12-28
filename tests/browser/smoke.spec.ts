@@ -1,13 +1,7 @@
 import { expect, test } from "@playwright/test";
-import en from "../../packages/internationalization/messages/en.json" with {
-  type: "json",
-};
-import ja from "../../packages/internationalization/messages/ja.json" with {
-  type: "json",
-};
-import zh from "../../packages/internationalization/messages/zh.json" with {
-  type: "json",
-};
+import en from "../../packages/internationalization/messages/en.json" with { type: "json" };
+import ja from "../../packages/internationalization/messages/ja.json" with { type: "json" };
+import zh from "../../packages/internationalization/messages/zh.json" with { type: "json" };
 import { webOrigin } from "../fixtures/browser-servers.mjs";
 import { openContentPage } from "./content-page";
 
@@ -45,6 +39,27 @@ for (const locale of ["en", "ja", "zh"] as const) {
   });
 }
 
+test.describe("published badge previews", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the Worker serves a visible badge before hydration", async ({
+    page,
+  }) => {
+    const response = await page.goto("/en");
+    expect(response?.status()).toBe(200);
+    const badge = page.locator("lanyard-badge");
+    test.skip((await badge.count()) === 0, "The published hero has no badge.");
+
+    const preview = badge.locator("img:visible");
+    await expect(preview).toBeVisible();
+    const width = await preview.evaluate(async (image: HTMLImageElement) => {
+      await image.decode();
+      return image.naturalWidth;
+    });
+    expect(width).toBeGreaterThan(0);
+  });
+});
+
 test("theme selection persists after reload", async ({ page }) => {
   await page.goto("/en");
   const root = page.locator("html");
@@ -69,7 +84,6 @@ test("homepage content remains readable with reduced motion", async ({
     "Add a content section to the Home page builder to exercise reveal styling."
   );
   for (const section of await sections.all()) {
-    // biome-ignore lint/performance/noAwaitInLoops: Check each section's final accessible state.
     await expect(section).toHaveCSS("opacity", "1");
     await expect(section).toHaveCSS("transform", "none");
   }
@@ -80,7 +94,6 @@ test("homepage content remains readable with reduced motion", async ({
       "none"
     );
     for (const stroke of await signature.locator(":scope > path").all()) {
-      // biome-ignore lint/performance/noAwaitInLoops: Every tracing stroke must be hidden under reduced motion.
       await expect(stroke).toHaveCSS("display", "none");
     }
   }
@@ -101,7 +114,7 @@ test("content indexes and résumé render without framework hydration", async ({
   page,
 }) => {
   for (const route of ["/en/blog", "/en/projects", "/en/resume"]) {
-    // biome-ignore lint/performance/noAwaitInLoops: Each navigation uses the same browser page.
+    // Each navigation uses the same browser page.
     const response = await page.goto(route);
     expect(response?.status(), route).toBe(200);
     await expect(page.getByRole("heading").first()).toBeVisible();
@@ -136,7 +149,6 @@ test("project showcases keep their cover visible beside desktop copy and above m
 
 test("unknown article URLs return a real 404", async ({ request }) => {
   for (const type of ["blog", "projects", "legal"]) {
-    // biome-ignore lint/performance/noAwaitInLoops: Verify each collection's response independently.
     const response = await request.get(
       `/en/${type}/__upgrade-regression-missing__`
     );

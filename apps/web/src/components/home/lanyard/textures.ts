@@ -1,4 +1,3 @@
-// biome-ignore-all lint/suspicious/noBitwiseOperators: Deterministic texture noise uses 32-bit arithmetic.
 import {
   CanvasTexture,
   Color,
@@ -21,6 +20,7 @@ export const createCanvas = (): BadgeCanvas =>
   typeof document === "undefined"
     ? new OffscreenCanvas(1, 1)
     : document.createElement("canvas");
+// Deterministic texture noise uses 32-bit arithmetic.
 const seeded = (start: number) => {
   let state = start >>> 0;
   return () => {
