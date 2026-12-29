@@ -40,23 +40,30 @@ test("highlighting survives mixed languages across Worker requests", async ({
   page,
 }) => {
   const article = "/en/blog/test-module-fixture";
-  const tokens = page.locator("code.language-typescript .token.keyword");
+  const keyword = page
+    .locator('[data-language="typescript"] code')
+    .getByText("const", { exact: true });
   await page.goto(article);
-  await expect(tokens.first()).toHaveText("const");
+  await expect(keyword).toHaveCSS("color", "rgb(207, 34, 46)");
   await page.goto("/en/blog/test-languages");
-  await Promise.all(
-    ["mysql", "php", "groq", "tsx"].map((lang) =>
-      expect(
-        page.locator(`code.language-${lang} .token`).first()
-      ).toBeAttached()
-    )
-  );
-  await expect(page.locator("code.language-unknown")).toHaveText(
+  for (const [language, text] of [
+    ["mysql", "SELECT"],
+    ["php", "echo"],
+    ["groq", "=="],
+    ["tsx", "const"],
+  ]) {
+    const code = page.locator(`[data-language="${language}"] code`);
+    await expect(code.getByText(text, { exact: true })).toHaveCSS(
+      "color",
+      "rgb(207, 34, 46)"
+    );
+  }
+  await expect(page.locator('[data-language="unknown"] code')).toHaveText(
     "<script>alert(1)</script>"
   );
   await expect(page.locator("code script")).toHaveCount(0);
   await page.goto(article);
-  await expect(tokens.first()).toHaveText("const");
+  await expect(keyword).toHaveCSS("color", "rgb(207, 34, 46)");
 });
 
 test("shared modules use theme defaults, stable anchors, and keyboard accordions", async ({
@@ -88,7 +95,8 @@ test("shared modules use theme defaults, stable anchors, and keyboard accordions
   await expect(code).toContainText('const greeting = "<script>";');
   await expect(code.locator("script")).toHaveCount(0);
 
-  await expect(code.locator("span.token").first()).toBeVisible();
+  const greeting = code.getByText('"<script>"', { exact: true });
+  await expect(greeting).toHaveCSS("color", "rgb(10, 48, 105)");
   await page.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -140,10 +148,8 @@ test("shared modules use theme defaults, stable anchors, and keyboard accordions
   const lightBackground = await module
     .locator('[data-slot="alert"]')
     .evaluate((element) => getComputedStyle(element).backgroundColor);
-  await page.evaluate(() => {
-    document.documentElement.className = "dark";
-    document.documentElement.style.colorScheme = "dark";
-  });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(greeting).toHaveCSS("color", "rgb(165, 214, 255)");
   await expect(module.locator('[data-slot="alert"]')).not.toHaveCSS(
     "background-color",
     lightBackground
