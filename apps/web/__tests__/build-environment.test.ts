@@ -12,6 +12,24 @@ test("the build requires no runtime bindings or optional telemetry", () => {
   expect(() => validateBuildEnvironment(release)).not.toThrow();
 });
 
+test("the Worker can target a different public dataset", () => {
+  expect(() =>
+    validateBuildEnvironment({
+      ...release,
+      PUBLIC_SANITY_DATASET: "site_v2-test",
+    })
+  ).not.toThrow();
+});
+
+test.each([undefined, "", "*", "project.name", "a".repeat(65)])(
+  "rejects an invalid dataset %s",
+  (dataset) => {
+    expect(() =>
+      validateBuildEnvironment({ ...release, PUBLIC_SANITY_DATASET: dataset })
+    ).toThrow("PUBLIC_SANITY_DATASET");
+  }
+);
+
 test.each([
   undefined,
   "relative",
@@ -34,7 +52,7 @@ test("preflight names every missing setting without disclosing its value", () =>
     validateBuildEnvironment({
       ...release,
       PUBLIC_SANITY_PROJECT_ID: "",
-      PUBLIC_SANITY_DATASET: "wrong",
+      PUBLIC_SANITY_DATASET: "*",
       ASTRO_KEY: "never display this value",
     })
   ).toThrow(

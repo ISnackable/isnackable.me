@@ -55,12 +55,13 @@ jobs:
           RELEASE_ENABLED: ${{ steps.production.outcome == 'success' }}
           DEPLOYED_SHA: ${{ steps.production.outputs.sha }}
         run: node .github/scripts/web-changes.mjs
-      - name: Check public Sanity configuration for web tests
+      - name: Validate the Sanity project and dataset
         if: steps.plan.outputs.web == 'true'
         env:
           PUBLIC_SANITY_PROJECT_ID: ${{ vars.PUBLIC_SANITY_PROJECT_ID }}
+          PUBLIC_SANITY_DATASET: ${{ vars.PUBLIC_SANITY_DATASET }}
         run: |
-          : "${PUBLIC_SANITY_PROJECT_ID:?Set PUBLIC_SANITY_PROJECT_ID to a Sanity project with published content}"
+          node --input-type=module -e 'import { sanityEnvSchema } from "./packages/cms/env.ts"; sanityEnvSchema.parse(process.env)'
 
   quality:
     needs: changes
@@ -106,7 +107,7 @@ jobs:
     timeout-minutes: 15
     environment: sanity-production
     env:
-      PUBLIC_SANITY_DATASET: production
+      PUBLIC_SANITY_DATASET: ${{ vars.PUBLIC_SANITY_DATASET }}
       PUBLIC_SANITY_PROJECT_ID: ${{ vars.PUBLIC_SANITY_PROJECT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

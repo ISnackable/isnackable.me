@@ -13,6 +13,6 @@ export function getSanityConfig() {
     PUBLIC_SANITY_DATASET:
       (import.meta as PublicMeta).env?.PUBLIC_SANITY_DATASET ??
       fallback?.PUBLIC_SANITY_DATASET ??
-      "production",
+      "",
   };
 }

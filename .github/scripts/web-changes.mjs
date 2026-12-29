@@ -55,16 +55,17 @@ function impact(file, workspaces) {
     if (file.startsWith("apps/web/public/")) {
       return "release";
     }
+    if (
+      file.startsWith("packages/cms/functions/") ||
+      file === "packages/cms/sanity.blueprint.ts" ||
+      file === "packages/cms/__tests__/blueprint.test.ts"
+    ) {
+      return "quality";
+    }
     if (/\/__tests__\/|\/vitest\.config\./.test(file)) {
       return "web";
     }
     if (file.endsWith("/.env.example") || file.endsWith("/README.md")) {
-      return "quality";
-    }
-    if (
-      file.startsWith("packages/cms/functions/") ||
-      file === "packages/cms/sanity.blueprint.ts"
-    ) {
       return "quality";
     }
     return "release";

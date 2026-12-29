@@ -4,17 +4,22 @@ import blueprint from "../sanity.blueprint";
 
 vi.hoisted(() => {
   vi.stubEnv("PUBLIC_SANITY_PROJECT_ID", "example");
+  vi.stubEnv("PUBLIC_SANITY_DATASET", "editorial-test");
 });
 afterAll(() => vi.unstubAllEnvs());
 
-test("one sync tag Function subscribes only to production", () => {
-  const functions = blueprint().resources?.filter(
-    (item) => item.type === "sanity.function.sync-tag-invalidate"
-  );
-  expect(functions).toMatchObject([
+test("both Functions subscribe only to the configured dataset", () => {
+  const resource = { type: "dataset", id: "example.editorial-test" };
+  expect(blueprint().resources).toMatchObject([
     {
       name: "invalidate-sync-tags",
-      event: { resource: { type: "dataset", id: "example.production" } },
+      type: "sanity.function.sync-tag-invalidate",
+      event: { resource },
+    },
+    {
+      name: "auto-tag",
+      type: "sanity.function.document",
+      event: { resource },
     },
   ]);
 });
