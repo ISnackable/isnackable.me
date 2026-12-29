@@ -30,6 +30,13 @@
       "computedHash": "e1b377ccde1d32743d1d3f7d8626629deb8055c9114d180c184697928cc66cc6",
       "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c"
     },
+    "highlights": {
+      "source": "pierrecomputer/pierre",
+      "sourceType": "github",
+      "skillPath": "skills/highlights/SKILL.md",
+      "computedHash": "f87e930ee7898fb64a6ba769258973baa491ce7df83073ed07c10d81401cbec2",
+      "commit": "c31665f42552237377efec6897d37cef8c83d812"
+    },
     "portable-text-conversion": {
       "source": "sanity-io/agent-toolkit",
       "sourceType": "github",

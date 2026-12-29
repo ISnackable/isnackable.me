@@ -1,21 +1,48 @@
-import { refractorGroq } from "@sanity/prism-groq";
-import { toHtml } from "hast-util-to-html";
-import { refractor } from "refractor";
-import batch from "refractor/batch";
-import docker from "refractor/docker";
-import nginx from "refractor/nginx";
-import tsx from "refractor/tsx";
+import { codeToHtml, isSupportedLanguage } from "@pierre/highlights";
+import type { Lang, Theme } from "@pierre/highlights";
 
-// Register Studio's languages once. Reloading Prism dependencies between
-// Worker requests can remove a previously loaded grammar from the registry.
-refractor.register(batch);
-refractor.register(docker);
-refractor.register(nginx);
-refractor.register(tsx);
-refractor.register(refractorGroq);
-refractor.alias({ batch: "batchfile", go: "golang", sql: "mysql" });
+// Content labels without a built-in Highlights alias use their base grammar.
+const aliases = new Map<string, Lang>([
+  ["arduino", "cpp"],
+  ["atom", "xml"],
+  ["basic", "vb"],
+  ["clike", "c"],
+  ["dotnet", "csharp"],
+  ["ino", "cpp"],
+  ["markup", "html"],
+  ["mathml", "xml"],
+  ["mysql", "sql"],
+  ["rss", "xml"],
+  ["ssml", "xml"],
+  ["webmanifest", "json"],
+]);
+
+const theme = {
+  name: "Reader",
+  appearance: "light",
+  cssVariables: { prefix: "--code-" },
+  style: {
+    syntax: {
+      comment: "comment",
+      keyword: "keyword",
+      operator: "keyword",
+      tag: "keyword",
+      string: "string",
+      function: "function",
+      constructor: "function",
+      type: "function",
+      number: "literal",
+      boolean: "literal",
+      property: "literal",
+    },
+  },
+} satisfies Theme;
+
+const decoder = new TextDecoder();
 
 export function highlight(code: string, language: string) {
-  const grammar = refractor.registered(language) ? language : "text";
-  return toHtml(refractor.highlight(code, grammar));
+  const lang = isSupportedLanguage(language)
+    ? language
+    : (aliases.get(language.toLowerCase()) ?? "plain");
+  return decoder.decode(codeToHtml(code, { lang, theme }));
 }

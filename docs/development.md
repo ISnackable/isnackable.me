@@ -59,8 +59,10 @@ preview requests.
 - Render Portable Text through [RichText](../apps/web/src/components/content/RichText.astro)
   so articles and modules share heading anchors and link handling. When adding
   a Studio code language, check the [server highlighter](../apps/web/src/components/content/highlight.ts).
-  Refractor registers grammars once per Worker isolate. Unrecognized languages
-  render as escaped plain text.
+  `@pierre/highlights` renders complete code blocks with its precompiled Worker
+  lexers. [CodeBlock](../apps/web/src/components/content/CodeBlock.astro) supplies
+  the light and dark colors through CSS variables. Unrecognized languages render
+  as escaped plain text.
 
 ## Studio and preview
 

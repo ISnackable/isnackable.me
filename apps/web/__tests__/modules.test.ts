@@ -46,6 +46,21 @@ test("unknown code languages render as escaped plain text", async () => {
   expect(code?.children).toHaveLength(0);
 });
 
+test.each([
+  ["batchfile", "@echo off\necho Hello"],
+  ["golang", 'package main\n\nfunc main() { println("東京") }\n'],
+  ["mysql", "SELECT 1;"],
+  ["markup", '<p title="a & b">Hello</p>'],
+  ["webmanifest", '{"name": "Café"}'],
+])("highlights %s without changing the source", async (language, source) => {
+  const html = await render(PortableText, {
+    value: [{ ...codeFixture, language, code: source }],
+  });
+  const code = new JSDOM(html).window.document.querySelector("pre code");
+  expect(code?.textContent).toBe(source);
+  expect(code?.querySelectorAll("span").length).toBeGreaterThan(0);
+});
+
 test("article code supports keyboard scrolling and announces copy feedback", async () => {
   const html = await render(PortableText, { value: [codeFixture] });
   const { document } = new JSDOM(html).window;

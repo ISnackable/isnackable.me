@@ -17,7 +17,7 @@ export default defineConfig({
       logs: { enabled: true, invocationLogs: false },
       // Studio callbacks and OneDrive paths can contain private information.
       traces: { enabled: false },
-      issues: { enabled: false }
+      issues: { enabled: false },
     },
   },
 });
