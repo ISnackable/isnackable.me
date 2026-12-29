@@ -67,7 +67,7 @@ export default defineConfig({
   integrations: [
     sanity({
       projectId: env.PUBLIC_SANITY_PROJECT_ID,
-      dataset: env.PUBLIC_SANITY_DATASET ?? "production",
+      dataset: env.PUBLIC_SANITY_DATASET,
       apiVersion,
       useCdn: true,
       stega: { studioUrl: "/studio" },

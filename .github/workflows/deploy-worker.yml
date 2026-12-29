@@ -34,7 +34,7 @@ jobs:
           WORKERS_CI: "1"
           ASTRO_KEY: ${{ secrets.ASTRO_KEY }}
           PUBLIC_WEB_URL: ${{ inputs.origin }}
-          PUBLIC_SANITY_DATASET: production
+          PUBLIC_SANITY_DATASET: ${{ vars.PUBLIC_SANITY_DATASET }}
           PUBLIC_SANITY_PROJECT_ID: ${{ vars.PUBLIC_SANITY_PROJECT_ID }}
           PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION: ${{ vars.PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION || 'false' }}
           PUBLIC_GA_MEASUREMENT_ID: ${{ vars.PUBLIC_GA_MEASUREMENT_ID }}

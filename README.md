@@ -20,13 +20,14 @@ cp apps/web/.env.example apps/web/.env.local
 cp packages/cms/.env.example packages/cms/.env.local
 ```
 
-Set `PUBLIC_SANITY_PROJECT_ID` in both copies. The CMS copy is for the Sanity
-CLI. Keep `PUBLIC_SANITY_DATASET=production` and use a public dataset.
+Set the same `PUBLIC_SANITY_PROJECT_ID` and `PUBLIC_SANITY_DATASET` in both
+copies. The CMS copy is for the Sanity CLI. Choose a public dataset with
+published content. The examples use `production`.
 For Studio, allow `http://localhost:3001` with credentials in Sanity's CORS settings.
 
 Run `pnpm dev` and open [the site](http://localhost:3001) or
-[Studio](http://localhost:3001/studio). **Local Studio edits affect the same
-dataset as production.** Use drafts to try changes. To preview them, set a
+[Studio](http://localhost:3001/studio). **Local Studio edits affect the selected
+dataset, which may be live.** Use drafts to try changes. To preview them, set a
 Viewer token in `apps/web/.env.local` as `SANITY_API_READ_TOKEN`, restart the
 server and open [Presentation](docs/development.md#studio-and-preview) in Studio.
 
@@ -41,6 +42,7 @@ For browser tests, run `pnpm build:browser`, install browsers once with
 - [Find the code for a feature](docs/architecture.md)
 - [Follow the code and review rules](docs/code-rules.md)
 - [Deploy the Sanity schema and Cloudflare Worker from GitHub Actions](docs/development.md#deploy-to-cloudflare-workers)
+- [Deploy the Sanity Blueprint manually](docs/development.md#deploy-the-sanity-blueprint-manually)
 - [Configure production settings](docs/development.md#production-configuration) and [verify a release](docs/development.md#verify-and-recover-a-release)
 - [Connect OneDrive and verify public downloads](docs/files.md)
 

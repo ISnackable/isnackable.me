@@ -15,7 +15,7 @@ jobs:
         device: [desktop, mobile]
     env:
       DEVICE: ${{ matrix.device }}
-      PUBLIC_SANITY_DATASET: production
+      PUBLIC_SANITY_DATASET: ${{ vars.PUBLIC_SANITY_DATASET }}
       PUBLIC_SANITY_PROJECT_ID: ${{ vars.PUBLIC_SANITY_PROJECT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

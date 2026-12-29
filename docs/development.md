@@ -33,11 +33,12 @@ origin on port 3101 and enables live invalidation. Only Playwright's isolated
 folder and badge tests [bundle browser fixtures](../apps/web/__tests__/bundle-browser.ts)
 in memory. The [verification jobs](../.github/workflows/verify-and-deploy-web.yml)
 run without production secrets. Forks can run workspace quality checks without
-configuration. For web checks, set the `PUBLIC_SANITY_PROJECT_ID` repository
-variable to your own project with published content in `production`. The local
-Worker reads public content and uses fixtures for private operations.
+configuration. For web checks, set the `PUBLIC_SANITY_PROJECT_ID` and
+`PUBLIC_SANITY_DATASET` repository variables to your own project and a public
+dataset with published content. The local Worker reads public content and
+uses fixtures for private operations.
 The dry run uses `https://example.org` when `PUBLIC_WEB_URL` is unset.
-Production requires both variables and explicit opt-in.
+Production requires [explicit configuration](#production-configuration).
 
 ## Astro and Sanity
 
@@ -103,6 +104,7 @@ the selected language has no valid legal links.
 Pull requests and pushes to `main` run checks based on the files that changed.
 **Run workflow** runs full verification without deploying. Only a push to
 `main` in a repository with `WEB_DEPLOYMENTS_ENABLED=true` can release.
+The [Sanity Blueprint](#deploy-the-sanity-blueprint-manually) is deployed manually.
 
 ### Which jobs run
 
@@ -114,8 +116,8 @@ in each package. Mixed changes run the union of the required checks.
 | Change | Workspace quality | Web checks | Production release |
 | --- | --- | --- | --- |
 | Root Markdown, `docs/`, formatting settings, unrelated workspaces | Yes | Skip | Skip |
-| Sanity Blueprint or Function source only | Yes | Skip | Skip |
-| Tests, fixtures, Playwright, Vitest or CI files only | Yes | Yes | Skip |
+| Sanity Blueprint, Function source or their tests only | Yes | Skip | Skip |
+| Web tests, fixtures, Playwright, Vitest or CI files only | Yes | Yes | Skip |
 | Web source, public assets, Studio or a web dependency | Yes | Yes | Yes |
 | Root package settings, lockfile, patches or unknown root inputs | Yes | Yes | Yes |
 
@@ -148,7 +150,8 @@ Run `node --test .github/scripts/web-changes.test.mjs` when changing the rules.
    quality job. It accepts a skipped browser job only when the plan explicitly
    skips web checks and deployment.
 4. For a release, **schema** extracts the Studio manifest on a fresh runner.
-   The [sync script](../.github/scripts/sync-schema.sh) reads the live
+   The [sync script](../.github/scripts/sync-schema.sh) verifies the manifest
+   project and dataset against the repository variables. It reads the live
    `_.schemas.default` document and runs `pnpm --filter @repo/cms run deploy:schema`
    only when the stored schema differs. A write must match on readback.
    A missing schema, failed read, failed write or mismatch blocks the Worker.
@@ -196,7 +199,8 @@ Set repository variables under **GitHub → Settings → Secrets and variables
 | Repository variable | Value |
 | --- | --- |
 | `PUBLIC_WEB_URL` | Canonical HTTPS origin for this deployment, e.g. `https://isnackable.me`. Use your own domain on a fork. |
-| `PUBLIC_SANITY_PROJECT_ID` | Your Sanity project with a public `production` dataset. |
+| `PUBLIC_SANITY_PROJECT_ID` | Your Sanity project ID. |
+| `PUBLIC_SANITY_DATASET` | A public dataset with published content, e.g. `production`. Set it before opening a web PR. Web checks, schema synchronization, Studio and the Worker use this value. |
 | `WEB_DEPLOYMENTS_ENABLED` | Only `true` enables production on pushes to `main`. Unset by default. |
 
 Review the Worker name in [cloudflare.config.ts](../apps/web/cloudflare.config.ts)
@@ -334,6 +338,53 @@ A matching event offers the reader a refresh. With the default build setting
 `PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION=false`, an event can arrive before the
 cache purge. Leave this setting off until the Function can release events.
 
+### Deploy the Sanity Blueprint manually
+
+GitHub Actions runs the Function tests. Deploy the [Blueprint](../packages/cms/sanity.blueprint.ts)
+from your local checkout when you change a Function, its bundled dependencies,
+its trigger or its target dataset. Publishing content and routine Worker releases
+need no Blueprint deployment.
+
+1. After verification passes, use a shell authenticated with Sanity. Match
+   both public values to the intended Worker build and select the existing
+   stack. The stack ID is local to this shell.
+
+   ```sh
+   export PUBLIC_SANITY_PROJECT_ID="<project ID>"
+   export PUBLIC_SANITY_DATASET="<dataset name>"
+   export SANITY_PROJECT_ID="$PUBLIC_SANITY_PROJECT_ID"
+   pnpm --filter @repo/cms exec sanity blueprints stacks --project-id "$SANITY_PROJECT_ID"
+   export SANITY_BLUEPRINT_STACK_ID="<existing stack ID>"
+   pnpm --filter @repo/cms exec sanity blueprints plan
+   ```
+
+2. Review the plan before deploying. Both `auto-tag` and `invalidate-sync-tags`
+   subscribe only to `<projectId>.<dataset>`. Check the project, dataset,
+   Function sources and triggers. Investigate unexpected additions or removals.
+   `auto-tag` can spend AI credits and edit published posts and projects.
+   Sanity allows one [sync tag Function](https://www.sanity.io/docs/functions/sync-tag-function-quickstart)
+   per dataset.
+3. Deploy from the same checkout and shell, then check the stack status.
+
+   ```sh
+   pnpm --filter @repo/cms run deploy:blueprint
+   pnpm --filter @repo/cms exec sanity blueprints info
+   ```
+
+   The [installer flag](https://www.sanity.io/docs/blueprints/project-layout-and-monorepos)
+   in the package script accounts for the lockfile at the repository root.
+   If the CLI loses contact, check the stack status before retrying.
+
+GitHub Actions can publish the Worker as soon as verification and schema
+synchronization pass. If a web change depends on a Function update, deploy
+and verify the compatible Function before merging that web change. If the
+Function also needs new schema fields, release those additions first.
+
+Changing a GitHub variable alone does not trigger a release. When switching
+datasets, prepare the schema and published content, keep cache TTLs short,
+and coordinate a fresh Worker build with a manual Blueprint deployment.
+[Verify publishing and invalidation](#verify-the-deployed-cache) before extending TTLs.
+
 ### Roll out on the short TTLs
 
 1. Keep the Worker variable `READER_CACHE_TTL=short` or leave it unset.
@@ -343,30 +394,10 @@ cache purge. Leave this setting off until the Function can release events.
    `SANITY_REVALIDATE_SECRET` as a Worker secret. Never put it in a public
    variable, the Blueprint, or a build artifact.
 2. Check [Functions availability and usage](https://www.sanity.io/docs/functions/functions-introduction)
-   and export `PUBLIC_SANITY_PROJECT_ID` in the CLI shell, matching the Worker
-   build. Select the existing stack that owns `auto-tag`.
-
-   ```sh
-   export SANITY_PROJECT_ID="$PUBLIC_SANITY_PROJECT_ID"
-   pnpm --filter @repo/cms exec sanity blueprints stacks --project-id "$SANITY_PROJECT_ID"
-   export SANITY_BLUEPRINT_STACK_ID="<existing stack ID>"
-   ```
-
-   The [Blueprint](../packages/cms/sanity.blueprint.ts) scopes one
-   [sync tag Function](https://www.sanity.io/docs/functions/sync-tag-function-quickstart)
-   to that project's `production` dataset. Sanity allows one per dataset.
-   The same Blueprint deploys `auto-tag`, which can use AI credits and edit
-   published posts and projects.
-3. Run `pnpm --filter @repo/cms exec sanity blueprints plan`. Expect a new
-   `invalidate-sync-tags` resource. Review any `auto-tag` source, filter and
-   projection changes against the live stack before deploying. A change to
-   the filter can affect which documents trigger AI edits.
-   Deploy manually with `pnpm --filter @repo/cms run deploy:blueprint`.
-   The [installer flag](https://www.sanity.io/docs/blueprints/project-layout-and-monorepos)
-   accounts for the lockfile at the repository root. The production workflow
-   handles the schema separately and never deploys Functions.
-   Check the deployed stack with `pnpm --filter @repo/cms exec sanity blueprints info`.
-4. Set the [deployed Function variables](https://www.sanity.io/docs/functions/function-env-vars)
+   and [deploy the Blueprint manually](#deploy-the-sanity-blueprint-manually)
+   for the same project and dataset as the Worker. Keep the shell open for
+   the Function settings.
+3. Set the [deployed Function variables](https://www.sanity.io/docs/functions/function-env-vars)
    using the same secret from your secret manager. In a private shell with
    command tracing disabled, set `SANITY_REVALIDATE_SECRET` and set
    `PUBLIC_WEB_URL` to the canonical HTTPS origin.
@@ -376,7 +407,7 @@ cache purge. Leave this setting off until the Function can release events.
    pnpm --filter @repo/cms exec sanity functions env add invalidate-sync-tags SANITY_REVALIDATE_SECRET "$SANITY_REVALIDATE_SECRET"
    ```
 
-5. Verify the live behavior below, including the Function's `done()` callback.
+4. Verify the live behavior below, including the Function's `done()` callback.
    Set `PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION=true` at build time and redeploy
    to hold live events until the Function completes. Check that refreshing an
    open page after a publication shows the change. Only then set the Worker

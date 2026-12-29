@@ -1,3 +1,4 @@
+import { sanityEnvSchema } from "@repo/cms/env.ts";
 import { z } from "zod";
 
 const buildEnvironment = z.object({
@@ -13,8 +14,7 @@ const buildEnvironment = z.object({
         [url.origin, `${url.origin}/`].includes(value)
       );
     }),
-  PUBLIC_SANITY_PROJECT_ID: z.string().regex(/^[a-z0-9-]+$/),
-  PUBLIC_SANITY_DATASET: z.literal("production"),
+  ...sanityEnvSchema.shape,
   ASTRO_KEY: z
     .base64()
     .refine((value) => Buffer.from(value, "base64").length === 32),

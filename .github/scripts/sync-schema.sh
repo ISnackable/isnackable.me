@@ -3,6 +3,7 @@
 set -euo pipefail
 : "${SANITY_AUTH_TOKEN:?Set SANITY_AUTH_TOKEN in sanity-production}"
 : "${PUBLIC_SANITY_PROJECT_ID:?Missing project ID}"
+: "${PUBLIC_SANITY_DATASET:?Missing Sanity dataset}"
 dir="${RUNNER_TEMP:?}/manifest"
 
 fail() {
@@ -10,15 +11,13 @@ fail() {
   exit 1
 }
 
-[[ "${PUBLIC_SANITY_DATASET:-}" == production ]] || fail "Expected the production dataset."
-
 # Compare the schema Sanity stores. The manifest timestamp and Studio tools
 # change independently, and TypeGen's schema.json is a different format.
-file="$(jq -ser --arg project "$PUBLIC_SANITY_PROJECT_ID" '
+file="$(jq -ser --arg project "$PUBLIC_SANITY_PROJECT_ID" --arg dataset "$PUBLIC_SANITY_DATASET" '
   select(length == 1) | .[0].workspaces | select(length == 1) | .[0] |
-  select(.name == "default" and .dataset == "production" and .projectId == $project) |
+  select(.name == "default" and .dataset == $dataset and .projectId == $project) |
   .schema | select(test("^[a-zA-Z0-9_-]+[.]create-schema[.]json$"))
-' "$dir/create-manifest.json")" || fail "Expected one default Studio workspace for this production project."
+' "$dir/create-manifest.json")" || fail "Expected one default Studio workspace for the configured project and dataset."
 
 normalize_schema() {
   jq -seS 'select(length == 1) | .[0] |
