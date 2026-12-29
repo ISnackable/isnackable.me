@@ -14,7 +14,7 @@
   "cacheMaxSize": "2GB",
   "globalPassThroughEnv": [
     "ASTRO_TELEMETRY_DISABLED",
-    "WRANGLER_SEND_METRICS",
+    "CF_SEND_TELEMETRY",
     "SANITY_CLI_NO_TELEMETRY"
   ],
   "boundaries": {

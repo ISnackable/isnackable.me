@@ -1,0 +1,135 @@
+name: CI/CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Serialize web pushes from baseline lookup through both production writes.
+concurrency:
+  group: web-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      web: ${{ steps.plan.outputs.web }}
+      deploy: ${{ steps.plan.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Find the last successful web deployment
+        if: github.event_name == 'push' && vars.WEB_DEPLOYMENTS_ENABLED == 'true'
+        id: production
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLIC_WEB_URL: ${{ vars.PUBLIC_WEB_URL }}
+        run: |
+          : "${PUBLIC_WEB_URL:?Set the PUBLIC_WEB_URL repository variable}"
+          deployments="repos/$GITHUB_REPOSITORY/deployments"
+          latest="$(gh api "$deployments?environment=cloudflare-production&per_page=1" --jq '.[0] // empty')"
+          if [[ -n "$latest" ]]; then
+            id="$(jq -er .id <<< "$latest")"
+            state="$(gh api "$deployments/$id/statuses?per_page=1" --jq '.[0].state // "unknown"')"
+            if [[ "$state" == success ]]; then
+              sha="$(jq -er .sha <<< "$latest")"
+              echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - uses: ./.github/actions/setup-workspace
+      - name: Select web checks and deployment
+        id: plan
+        env:
+          CHANGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          RELEASE_ENABLED: ${{ steps.production.outcome == 'success' }}
+          DEPLOYED_SHA: ${{ steps.production.outputs.sha }}
+        run: node .github/scripts/web-changes.mjs
+      - name: Check public Sanity configuration for web tests
+        if: steps.plan.outputs.web == 'true'
+        env:
+          PUBLIC_SANITY_PROJECT_ID: ${{ vars.PUBLIC_SANITY_PROJECT_ID }}
+        run: |
+          : "${PUBLIC_SANITY_PROJECT_ID:?Set PUBLIC_SANITY_PROJECT_ID to a Sanity project with published content}"
+
+  quality:
+    needs: changes
+    uses: ./.github/workflows/quality.yml
+    with:
+      check-web: ${{ needs.changes.outputs.web == 'true' }}
+
+  browser:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    uses: ./.github/workflows/browser.yml
+
+  # Keep one required check, even for changes that intentionally skip Playwright.
+  verify:
+    if: always()
+    needs: [changes, quality, browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require the planned checks
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          QUALITY: ${{ needs.quality.result }}
+          BROWSER: ${{ needs.browser.result }}
+          WEB: ${{ needs.changes.outputs.web }}
+          DEPLOY: ${{ needs.changes.outputs.deploy }}
+        run: |
+          echo "Changes $CHANGES, quality $QUALITY, browser $BROWSER"
+          if [[ "$CHANGES" != success || "$QUALITY" != success ]]; then
+            echo "::error::Change detection and workspace quality must both pass."
+            exit 1
+          fi
+          case "$WEB/$DEPLOY/$BROWSER" in
+            true/true/success|true/false/success|false/false/skipped) exit 0 ;;
+            *) echo "::error::The web checks did not match the plan."; exit 1 ;;
+          esac
+
+  schema:
+    needs: [changes, verify]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.WEB_DEPLOYMENTS_ENABLED == 'true' && needs.changes.outputs.deploy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: sanity-production
+    env:
+      PUBLIC_SANITY_DATASET: production
+      PUBLIC_SANITY_PROJECT_ID: ${{ vars.PUBLIC_SANITY_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Extract the default Studio schema
+        working-directory: packages/cms
+        run: pnpm exec sanity manifest extract --path "$RUNNER_TEMP/manifest"
+      - name: Refuse a superseded release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/require-current-main.sh
+      - name: Compare with Sanity and deploy only if changed
+        env:
+          SANITY_AUTH_TOKEN: ${{ secrets.SANITY_AUTH_TOKEN }}
+        run: bash .github/scripts/sync-schema.sh
+
+  worker:
+    needs: schema
+    if: vars.WEB_DEPLOYMENTS_ENABLED == 'true'
+    uses: ./.github/workflows/deploy-worker.yml
+    with:
+      directory: apps/web
+      environment: cloudflare-production
+      origin: ${{ vars.PUBLIC_WEB_URL }}

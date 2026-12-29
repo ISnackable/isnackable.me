@@ -24,15 +24,20 @@ The Worker build does not need a browser. For browser tests, run
 `pnpm build:browser`, then `pnpm test:browser`. Install [Playwright's browsers](https://playwright.dev/docs/browsers)
 with `pnpm exec playwright install chromium webkit` before the first test or
 after upgrading Playwright. Linux CI uses
-`pnpm exec playwright install --with-deps chromium webkit`. For an explicit
-Chromium binary, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+`pnpm exec playwright install --with-deps --only-shell chromium webkit`.
+This installs the [headless Chromium shell](https://playwright.dev/docs/browsers#chromium-headless-shell)
+and WebKit. For an explicit local Chromium binary, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
 
 The [test build](../tests/fixtures/browser-servers.mjs) sets the local Worker
 origin on port 3101 and enables live invalidation. Only Playwright's isolated
 folder and badge tests [bundle browser fixtures](../apps/web/__tests__/bundle-browser.ts)
-in memory. The [GitHub workflow](../.github/workflows/checks.yml)
-needs the repository variable `PUBLIC_SANITY_PROJECT_ID`. It uses published
-content and local fixtures for private operations. It needs no production secrets.
+in memory. The [verification jobs](../.github/workflows/verify-and-deploy-web.yml)
+run without production secrets. Forks can run workspace quality checks without
+configuration. For web checks, set the `PUBLIC_SANITY_PROJECT_ID` repository
+variable to your own project with published content in `production`. The local
+Worker reads public content and uses fixtures for private operations.
+The dry run uses `https://example.org` when `PUBLIC_WEB_URL` is unset.
+Production requires both variables and explicit opt-in.
 
 ## Astro and Sanity
 
@@ -94,77 +99,153 @@ the selected language has no valid legal links.
 
 ## Deploy to Cloudflare Workers
 
-GitHub Actions [checks the pull request](../.github/workflows/checks.yml).
-[Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)
-publishes the `isnackable` Worker on pushes to `main`. The two services run
-independently. A failed GitHub check on a push does not block Cloudflare.
+[CI/CD](../.github/workflows/verify-and-deploy-web.yml) is the entry point for the web app.
+Pull requests and pushes to `main` run checks based on the files that changed.
+**Run workflow** runs full verification without deploying. Only a push to
+`main` in a repository with `WEB_DEPLOYMENTS_ENABLED=true` can release.
 
-### Before connecting GitHub
+### Which jobs run
 
-1. In **GitHub → Settings → Secrets and variables → Actions → Variables**, set
-   `PUBLIC_SANITY_PROJECT_ID`. The workflow uses this public ID, test discussion
-   identifiers and a throwaway Astro key. It has no production credentials.
-2. [Protect main](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
-   Require a pull request and the `verify` job from **Portfolio checks** before
-   merging. Confirm the target branch contains [the Astro Worker config](../apps/web/cloudflare.config.ts)
-   and [Astro configuration](../apps/web/astro.config.mjs) before enabling automatic deployments.
-3. If the previous host also deploys from `main`, pause its automatic production
-   deployment before merging the migration. Keep its last working deployment
-   available and record the current DNS and routing settings for rollback.
+The [change detector](../.github/scripts/web-changes.mjs) uses
+`pnpm exec turbo ls --filter=web... --output=json` to find the web app and
+its transitive workspace dependencies. Keep workspace dependencies declared
+in each package. Mixed changes run the union of the required checks.
 
-### Connect the Worker
+| Change | Workspace quality | Web checks | Production release |
+| --- | --- | --- | --- |
+| Root Markdown, `docs/`, formatting settings, unrelated workspaces | Yes | Skip | Skip |
+| Sanity Blueprint or Function source only | Yes | Skip | Skip |
+| Tests, fixtures, Playwright, Vitest or CI files only | Yes | Yes | Skip |
+| Web source, public assets, Studio or a web dependency | Yes | Yes | Yes |
+| Root package settings, lockfile, patches or unknown root inputs | Yes | Yes | Yes |
 
-Open **Cloudflare → Workers & Pages → isnackable → Settings → Build → Connect**
-to [connect the existing Worker](https://developers.cloudflare.com/workers/ci-cd/builds/#connect-an-existing-worker).
-Grant the [GitHub app](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/)
-access to `ISnackable/isnackable.me`. Set these values before the first build.
+The table assumes production was current before the push. The plan in the
+Actions run summary uses two comparisons.
 
-| Dashboard field | Value |
-| --- | --- |
-| Worker name | `isnackable` |
-| Production branch | `main` |
-| Root directory | `apps/web` |
-| Build command | `pnpm exec cf build` |
-| Deploy command | `pnpm exec cf deploy --prebuilt` |
-| Build API token | Use Cloudflare's generated token |
-| Preview builds | Off for the production Worker |
-| Build watch paths | Leave unrestricted so shared packages and the root lockfile trigger builds |
+- **Checks** compare the checked-out commit with the PR base or the previous
+  push SHA. A missing base triggers full verification. A rename checks both
+  the old and new paths.
+- **Releases** compare the checked-out commit with the latest successful
+  [GitHub deployment](https://docs.github.com/en/rest/deployments/deployments#list-deployments)
+  for `cloudflare-production`. The first release, a latest deployment without
+  confirmed success or unavailable Git history triggers a full release.
+  A GitHub API error fails the check. A pending web change still gets tested
+  and released on a later documentation-only push. A previous test-only edit
+  does not keep triggering Playwright.
 
-The [monorepo root setting](https://developers.cloudflare.com/workers/ci-cd/builds/advanced-setups/#monorepos)
-points at `cloudflare.config.ts`. Leave automatic dependency installation enabled.
-[Astro’s Workers Builds commands](https://docs.astro.build/en/guides/deploy/cloudflare/#how-to-deploy-with-cicd)
-build the app once and upload the prebuilt output. No output directory or
-Cloudflare token in GitHub is needed.
+Run `node --test .github/scripts/web-changes.test.mjs` when changing the rules.
 
-For the first hosted check, set the deploy command to
-`pnpm exec cf deploy --dry-run --prebuilt` to validate the package without uploading.
-After the dry run succeeds, switch to the deploy command above when ready to publish.
+### Verification and release order
+
+1. [Quality](../.github/workflows/quality.yml) checks the CI scripts, audits
+   dependencies and runs formatting, lint, boundaries, type checks and unit
+   tests. Web changes also require fresh Sanity types and a Worker dry run
+   with a temporary Astro key.
+2. [Browser tests](../.github/workflows/browser.yml) run alongside quality when
+   web checks are required. Desktop and mobile jobs each run Chromium, WebKit
+   and a second pass for configured comments.
+3. **verify** is the required check. It requires a successful change plan and
+   quality job. It accepts a skipped browser job only when the plan explicitly
+   skips web checks and deployment.
+4. For a release, **schema** extracts the Studio manifest on a fresh runner.
+   The [sync script](../.github/scripts/sync-schema.sh) reads the live
+   `_.schemas.default` document and runs `pnpm --filter @repo/cms run deploy:schema`
+   only when the stored schema differs. A write must match on readback.
+   A missing schema, failed read, failed write or mismatch blocks the Worker.
+5. After the schema job succeeds, [deploy-worker.yml](../.github/workflows/deploy-worker.yml)
+   receives the app directory, GitHub environment and public origin. In
+   `apps/web` it runs the [app's scripts](../apps/web/package.json)
+   `pnpm run worker:build` and `pnpm run worker:deploy --dry-run`. It then
+   uploads that same prebuilt output with the commit SHA in the message.
+   The [pinned Cloudflare CLI](https://developers.cloudflare.com/cf/ci/) runs
+   on a separate runner from Sanity. Verification builds stay on their own runners.
+
+The self-hosted Studio at `/studio` ships with the Worker.
+[Deploying the schema](https://www.sanity.io/docs/apis-and-sdks/schema-deployment)
+publishes metadata for Sanity tools. Functions, hosted Studio deployment and
+content migration are separate operations. The comparison includes schema
+inputs from plugins, locales and shared packages. A production release can
+restore a manually changed schema. Check the manifest format on CLI upgrades.
+For a new dataset, confirm the CLI project and dataset, then run
+`pnpm --filter @repo/cms run deploy:schema` once before enabling deployments.
+
+### Actions and caching
+
+The repository's [Allow actions created by GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository)
+setting covers all three actions. `actions/checkout`, `actions/setup-node` and
+`actions/upload-artifact` are pinned to full commit SHAs. [Dependabot](../.github/dependabot.yml)
+checks for updates. The [local setup action](../.github/actions/setup-workspace/action.yml)
+installs Node and dependencies after checkout. The change detector has read
+access to GitHub deployments. No third-party action or repository write access
+is required.
+
+In the [previous single-job run](https://github.com/ISnackable/isnackable.me/actions/runs/52494800550/job/162401692288),
+installing dependencies took 10 seconds and Playwright took almost seven minutes.
+The matrix trades extra runner minutes for parallel browser tests. Each job
+installs from the frozen lockfile. Avoid sharing [pnpm stores](https://pnpm.io/continuous-integration)
+between verification and release jobs. [Browser caches](https://playwright.dev/docs/ci#caching-browsers)
+still require the Linux system packages. Production bundles include build-specific
+settings and stay on the runner that deploys them. Reader cache TTLs are
+[configured separately](#publishing-and-cache-invalidation).
 
 ### Production configuration
 
-Use [Settings → Build → Build variables and secrets](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#build-variables-and-secrets).
-The [build image](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
-reads the pinned pnpm version from the repository's `packageManager` field.
+Set repository variables under **GitHub → Settings → Secrets and variables
+→ Actions → Variables**. Leave deployments disabled until cutover.
 
-| Build setting | Value |
+| Repository variable | Value |
 | --- | --- |
-| `NODE_VERSION` | `24.24.0` |
-| `PUBLIC_WEB_URL` | `https://isnackable.me` even during the initial workers.dev check |
-| `PUBLIC_SANITY_PROJECT_ID`, `PUBLIC_SANITY_DATASET` | Same public ID as GitHub, and `production` |
-| `PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION` | `false` until the [purge rollout](#roll-out-on-the-short-ttls) is verified |
-| `ASTRO_KEY` | **Build secret**. Reuse the existing key. For a new site, run `pnpm --filter web exec astro create-key` once and store the result privately. [Keep it stable across releases](https://docs.astro.build/en/guides/server-islands/). |
-| `PUBLIC_GA_MEASUREMENT_ID`, `PUBLIC_SENTRY_DSN` | Optional public integrations |
+| `PUBLIC_WEB_URL` | Canonical HTTPS origin for this deployment, e.g. `https://isnackable.me`. Use your own domain on a fork. |
+| `PUBLIC_SANITY_PROJECT_ID` | Your Sanity project with a public `production` dataset. |
+| `WEB_DEPLOYMENTS_ENABLED` | Only `true` enables production on pushes to `main`. Unset by default. |
 
-[Workers Builds sets `WORKERS_CI=1`](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#default-variables).
-The [build validation](../apps/web/build-environment.ts) checks the public origin,
-Sanity configuration and Astro key before rendering. A push to `main` triggers a
-build. Changes to build settings require a fresh build. Badge profile edits
-appear through the normal published content and cache invalidation flow.
+Review the Worker name in [cloudflare.config.ts](../apps/web/cloudflare.config.ts)
+and the target account before enabling deployments on a fork.
+Create [GitHub environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+under **Settings → Environments**. Restrict both to deployments from the `main`
+branch and keep their secrets out of repository-wide settings.
 
-The badge uses a cross-origin image from Sanity for the WebGL texture. Allow
-the exact site origin in [Sanity CORS](https://www.sanity.io/docs/content-lake/cors)
-to test the live portrait. This includes `http://localhost:3001` for development.
-An unapproved origin can still show the static badge without the portrait.
+| GitHub environment | Kind | Names and values |
+| --- | --- | --- |
+| `sanity-production` | Secret | `SANITY_AUTH_TOKEN` from a [project deploy token](https://www.sanity.io/docs/apis-and-sdks/schema-deployment) with the `deployStudio` grant |
+| `cloudflare-production` | Secrets | `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Create a [dedicated deploy token](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) scoped to the correct account and required permissions. Start from Edit Cloudflare Workers. |
+| `cloudflare-production` | Secret | `ASTRO_KEY`, the same [stable key](https://docs.astro.build/en/guides/server-islands/) as the current production build. Retrieve it from your secret manager. For a new site generate one with `pnpm --filter web exec astro create-key`. |
+| `cloudflare-production` | Variables | Copy `PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION`, `PUBLIC_GA_MEASUREMENT_ID` and `PUBLIC_SENTRY_DSN` if configured. Live waiting defaults to `false` until [purges are verified](#roll-out-on-the-short-ttls). |
+
+The workflow sets `WORKERS_CI=1` explicitly for [build validation](../apps/web/build-environment.ts)
+and installs the repository's pinned pnpm on Node 24. The Sanity deploy token
+is only passed to the schema synchronization step. The Cloudflare API token
+and account ID are only passed to the upload step. Changes to build variables
+take effect on a fresh production build. The badge portrait and Studio need
+the exact site origin in [Sanity CORS](https://www.sanity.io/docs/content-lake/cors).
+Allow credentials for the Studio origin.
+
+### Move the existing Worker to Actions
+
+1. Record the current Worker version, custom domain, settings and rollback path.
+   Check the stored build settings against the table above. Preserve the current
+   Worker, domain, [runtime settings](#worker-runtime-settings) and secrets.
+   `cf deploy --prebuilt` sends 100% of traffic to the new version and replaces
+   any active traffic split. Configure both GitHub environments
+   before merging the workflow. Make sure no other workflow or deploy hook publishes.
+2. Keep native preview builds off. Open a pull request for the workflow and
+   confirm `verify` passes and the production jobs are skipped.
+   [Protect main](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+   by requiring a pull request and the `verify` status check from GitHub Actions.
+   Remove any required Workers Builds check before disconnecting it.
+3. Pause merges and let any running native builds finish. In **Cloudflare →
+   Workers & Pages → isnackable → Settings → Builds**, select
+   [Disconnect](https://developers.cloudflare.com/workers/ci-cd/builds/#disconnecting-builds)
+   for this Worker. Check that no queued or active native deploy remains.
+   Disconnecting this repository trigger does not require deleting the Worker,
+   removing the domain, or uninstalling the GitHub app.
+4. Set the repository variable `WEB_DEPLOYMENTS_ENABLED=true`, then merge the
+   reviewed change. The first eligible push establishes the deployment baseline.
+   Check the plan, the schema job summary and the active Worker version and commit
+   in Cloudflare. Smoke-test the custom domain. Retire the former build token
+   after checking whether anything else still uses it.
+
+### Worker runtime settings
 
 Set the following under **Settings → Variables and Secrets** on the deployed
 Worker. Use **Secret** for each dashboard-managed value. The [Cloudflare CLI
@@ -185,24 +266,36 @@ Keep runtime credentials out of the build and GitHub. The
 [environment example](../apps/web/.env.example) lists the variable names.
 Save and deploy the runtime settings before testing authenticated features.
 
-### Verify and switch traffic
+### Verify and recover a release
 
-1. Use the Worker URL first. Check `/en`, `/ja`, `/zh`, a blog article and its
-   `/opengraph-image`, résumé downloads, `/files` and `/studio`. Confirm that
-   canonical URLs use the production origin. Check CPU time and errors on cold
-   requests, particularly share images, against the [Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
-2. Allow the exact production origin with credentials in [Sanity CORS](https://www.sanity.io/docs/content-lake/cors).
-   To test Presentation on workers.dev, allow only the exact test origin temporarily.
-   Verify [draft isolation](#studio-and-preview), then remove the temporary origin.
-   Check the deployed Studio schema and confirm each résumé has its downloadable PDF.
-3. When ready, use **Settings → Domains & Routes → Add → Custom Domain** for
-   `isnackable.me`. Check for [conflicting DNS records](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
-   before cutover. Test HTTPS, locale redirects, comments, Files, previews and
-   the [deployed cache](#verify-the-deployed-cache) again on the custom domain.
-4. For a first-cutover failure, restore the previous host's DNS and routing.
-   For a later code regression, [roll back the Worker version](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
-   and revert the change in GitHub before the next production build. DNS changes
-   and Sanity publications need separate recovery.
+Use the [custom domain](https://isnackable.me/). The [Worker config](../apps/web/cloudflare.config.ts)
+disables workers.dev and preview URLs. Check locale redirects, `/en`, `/ja`,
+`/zh`, a post and its share image, résumé downloads, Files, comments,
+[Studio Presentation](#studio-and-preview) and the [deployed cache](#verify-the-deployed-cache).
+Inspect CPU usage and errors on cold requests. A content publication uses the
+cache policy below and needs no code deployment.
+
+- For a browser failure, download the affected device's `playwright-<device>-<attempt>`
+  artifact from the run within five days. Unzip it and run
+  `pnpm exec playwright show-trace <path-to-trace.zip>` on the retained trace.
+- Open the run in GitHub Actions and choose [Re-run failed jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
+  A failed schema job and its dependent Worker job rerun without repeating a
+  successful verification job. A failed Worker job rebuilds and retries only
+  that job. If a write succeeded but the readback failed, the retry compares
+  again before writing.
+- Main pushes share a web concurrency group from change detection through
+  the Worker upload. A newer push can replace a pending run. Active releases
+  are never auto-canceled. Both
+  production jobs reject stale retries by checking the current tip of `main`.
+  If a run is superseded, use the latest main run. Avoid re-running old commits.
+- If the Worker build fails after a schema update, the previous site stays live.
+  For an interrupted upload, check the active version in Cloudflare before retrying.
+  GitHub deployment history cannot detect manual changes made in Cloudflare.
+  A [Worker rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
+  leaves Sanity unchanged. Fix forward or revert the corresponding commit by PR.
+  For a field rename or removal, plan an explicit [content migration](https://www.sanity.io/docs/content-lake/schema-validation-and-the-content-lake).
+  Deploying a schema does not populate fields on existing documents. Test data
+  changes against the current site before switching the code that consumes them.
 
 ## Publishing and cache invalidation
 
@@ -268,10 +361,10 @@ cache purge. Leave this setting off until the Function can release events.
    `invalidate-sync-tags` resource. Review any `auto-tag` source, filter and
    projection changes against the live stack before deploying. A change to
    the filter can affect which documents trigger AI edits.
-   Deploy with `pnpm --filter @repo/cms exec sanity blueprints deploy --fn-installer pnpm`.
+   Deploy manually with `pnpm --filter @repo/cms run deploy:blueprint`.
    The [installer flag](https://www.sanity.io/docs/blueprints/project-layout-and-monorepos)
-   accounts for the lockfile at the repository root. Use
-   `pnpm --filter @repo/cms run deploy` when also publishing the schema.
+   accounts for the lockfile at the repository root. The production workflow
+   handles the schema separately and never deploys Functions.
    Check the deployed stack with `pnpm --filter @repo/cms exec sanity blueprints info`.
 4. Set the [deployed Function variables](https://www.sanity.io/docs/functions/function-env-vars)
    using the same secret from your secret manager. In a private shell with
