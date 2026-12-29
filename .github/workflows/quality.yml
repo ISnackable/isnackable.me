@@ -1,0 +1,45 @@
+name: Workspace quality
+on:
+  workflow_call:
+    inputs:
+      check-web:
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PUBLIC_SANITY_DATASET: production
+      PUBLIC_SANITY_PROJECT_ID: ${{ vars.PUBLIC_SANITY_PROJECT_ID || 'fixture' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Check CI scripts
+        run: |
+          for script in .github/scripts/*.sh; do bash -n "$script"; done
+          node --test .github/scripts/*.test.mjs
+      - run: pnpm security:check
+      - run: pnpm check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Verify generated Sanity types
+        if: inputs.check-web
+        run: |
+          pnpm --filter @repo/cms typegen
+          git diff --exit-code -- packages/cms/sanity.types.ts
+      - name: Verify the native Workers build without deploying
+        if: inputs.check-web
+        working-directory: apps/web
+        env:
+          WORKERS_CI: "1"
+          PUBLIC_WEB_URL: ${{ vars.PUBLIC_WEB_URL || 'https://example.org' }}
+        run: |
+          ASTRO_KEY="$(openssl rand -base64 32)" pnpm run worker:build
+          pnpm run worker:deploy --dry-run

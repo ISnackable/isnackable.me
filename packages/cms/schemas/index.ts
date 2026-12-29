@@ -15,8 +15,8 @@ import { seo } from "./objects/seo";
 
 /**
  * Schema registry. Order doesn't matter — Sanity wires references up by name.
- * The Studio reads this via `sanity.config.ts`; TypeGen reads it via
- * `sanity schema extract`.
+ * The Studio loads this registry through `sanity.config.ts`.
+ * TypeGen uses the output of `sanity schemas extract`.
  */
 export const schemaTypes: SchemaTypeDefinition[] = [
   // Documents

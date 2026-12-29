@@ -40,8 +40,8 @@ For browser tests, run `pnpm build:browser`, install browsers once with
 
 - [Find the code for a feature](docs/architecture.md)
 - [Follow the code and review rules](docs/code-rules.md)
-- [Connect GitHub to Cloudflare Workers Builds](docs/development.md#deploy-to-cloudflare-workers)
-- [Configure production settings](docs/development.md#production-configuration) and [switch traffic](docs/development.md#verify-and-switch-traffic)
+- [Deploy the Sanity schema and Cloudflare Worker from GitHub Actions](docs/development.md#deploy-to-cloudflare-workers)
+- [Configure production settings](docs/development.md#production-configuration) and [verify a release](docs/development.md#verify-and-recover-a-release)
 - [Connect OneDrive and verify public downloads](docs/files.md)
 
 ## Authors

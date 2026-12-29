@@ -4,10 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "deploy": "sanity schema deploy && sanity blueprints deploy --fn-installer pnpm",
+    "deploy:schema": "sanity schemas deploy --workspace default",
+    "deploy:blueprint": "sanity blueprints deploy --fn-installer pnpm",
     "test": "vitest run __tests__",
     "typecheck": "tsc --noEmit",
-    "typegen": "sanity schema extract --force && sanity typegen generate"
+    "typegen": "sanity schemas extract --force && sanity typegen generate"
   },
   "dependencies": {
     "@repo/config": "workspace:*",

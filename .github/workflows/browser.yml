@@ -1,0 +1,44 @@
+name: Web browser tests
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  playwright:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [desktop, mobile]
+    env:
+      DEVICE: ${{ matrix.device }}
+      PUBLIC_SANITY_DATASET: production
+      PUBLIC_SANITY_PROJECT_ID: ${{ vars.PUBLIC_SANITY_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm build:browser
+      - run: pnpm exec playwright install --with-deps --only-shell chromium webkit
+      - name: Exercise the built Worker
+        run: pnpm test:browser --project="$DEVICE" --project="webkit-$DEVICE"
+      - name: Exercise configured Giscus without contacting GitHub
+        env:
+          GISCUS_REPO: owner/public.site
+          GISCUS_REPO_ID: repo-id
+          GISCUS_CATEGORY: Comments
+          GISCUS_CATEGORY_ID: category-id
+        run: pnpm test:browser tests/browser/comments.spec.ts --project="$DEVICE" --project="webkit-$DEVICE"
+      - name: Save failed Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-${{ matrix.device }}-${{ github.run_attempt }}
+          path: test-results/**/trace.zip
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 5
