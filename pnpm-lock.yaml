@@ -213,7 +213,7 @@ catalogs:
 
 overrides:
   '@sanity/visual-editing>next': '-'
-  '@oclif/core>minimatch': 11.0.13
+  '@oclif/core>minimatch': 11.0.30
   '@module-federation/dts-plugin>undici': 7.30.2
   '@vercel/frameworks>js-yaml': 3.15.3
   '@vercel/frameworks>smol-toml': 1.9.1
@@ -3364,8 +3364,8 @@ packages:
     peerDependencies:
       oxlint: '>=1.81.0'
 
-  '@isaacs/nonrecursive-glob-match@1.1.0':
-    resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
+  '@isaacs/nonrecursive-glob-match@1.1.14':
+    resolution: {integrity: sha512-eqjzNmPw1AyLqUOgS+CPLPCYk05vmZ1yXZeUg+Mv0Fg2YTCtPWVT87/Mf9Ybmhdvp4MSpUQofsme45w6pj+p9Q==}
 
   '@isaacs/ttlcache@2.1.5':
     resolution: {integrity: sha512-VwGZqqjAWPICTmxUZnbpEfO60LhPWzquik+bmyXGY7pYRn6diEvCI5i6Ca+J6o2y4vS73HrpuMTo2dOvUevH8w==}
@@ -6140,8 +6140,8 @@ packages:
     resolution: {integrity: sha512-F3PH5k5juxom4xktynS7MoFY+NUWH5LC4CnH11YB8NPew+HLpmBLCybSAEyb2F+4pRXhuhWqFesoQd6DAyc2hw==}
     engines: {node: '>=18'}
 
-  brace-expansion@5.0.12:
-    resolution: {integrity: sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942iuLZTHWogWktgwVDhU09iNEimQ==}
+  brace-expansion@5.1.6:
+    resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
     engines: {node: 20 || >=22}
 
   braces@3.0.3:
@@ -7583,8 +7583,8 @@ packages:
       kerberos:
         optional: true
 
-  minimatch@11.0.13:
-    resolution: {integrity: sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==}
+  minimatch@11.0.30:
+    resolution: {integrity: sha512-7jF/p7FDA/FuNluiP75H1ZBHTpJLQNAVOv4GLorK2Dua+jONERuMawbEJ3Za5UHmK4RxIe4Nth/44zpMQDD+uw==}
     engines: {node: 20 || >=22}
 
   minimist@1.2.8:
@@ -8650,8 +8650,8 @@ packages:
   tar-stream@3.3.0:
     resolution: {integrity: sha512-rQZZfW2Q4YDCFJyP8KFDG+gfMzcOHaMYq0gb9jzH2gsK0P5qXVpu+UoKE1qaZcs3/R6QVkJr2228nlZoM1V5PA==}
 
-  tar@8.1.8:
-    resolution: {integrity: sha512-VXHSeNtzzt82VTI7WeGKcCtH1KiYYYcGk6aghfJpVlIlqxzM6TV9oI7cgJede3gEOkUMDHXBQZ8vnvr7ztvSLw==}
+  tar@8.2.3:
+    resolution: {integrity: sha512-we+Kl9CewW7UKfWyucbG0RaTM19pAroyV7nb1+/nW39rv04rj3Re08IAdsSACxGDbQLWbwTDuToWT0nWVJHBeQ==}
     engines: {node: '>=22'}
 
   teex@1.0.1:
@@ -12801,7 +12801,7 @@ snapshots:
       oxlint: 1.99.0
       zod: 4.6.6
 
-  '@isaacs/nonrecursive-glob-match@1.1.0': {}
+  '@isaacs/nonrecursive-glob-match@1.1.14': {}
 
   '@isaacs/ttlcache@2.1.5': {}
 
@@ -13078,7 +13078,7 @@ snapshots:
       get-package-type: 0.1.0
       indent-string: 4.0.0
       lilconfig: 3.1.4
-      minimatch: 11.0.13
+      minimatch: 11.0.30
       semver: 7.8.6
       string-width: 4.2.3
       supports-color: 8.1.1
@@ -14127,7 +14127,7 @@ snapshots:
       smol-toml: 1.9.1
       string-argv: 0.4.0
       string-width: 7.2.0
-      tar: 8.1.8
+      tar: 8.2.3
       tar-stream: 3.3.0(bare-buffer@3.7.1)
       tinyglobby: 0.2.17
       valibot: 1.6.0(typescript@7.1.2)
@@ -14231,7 +14231,7 @@ snapshots:
       smol-toml: 1.9.1
       string-argv: 0.4.0
       string-width: 7.2.0
-      tar: 8.1.8
+      tar: 8.2.3
       tar-stream: 3.3.0(bare-buffer@3.7.1)
       tinyglobby: 0.2.17
       valibot: 1.6.0(typescript@6.0.3)
@@ -15125,7 +15125,7 @@ snapshots:
       open: 11.0.4
       rxjs: 7.8.2
       semver: 7.8.6
-      tar: 8.1.8
+      tar: 8.2.3
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
       zod: 4.6.7
     transitivePeerDependencies:
@@ -15169,7 +15169,7 @@ snapshots:
       open: 11.0.4
       rxjs: 7.8.2
       semver: 7.8.6
-      tar: 8.1.8
+      tar: 8.2.3
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
       zod: 4.6.7
     transitivePeerDependencies:
@@ -16327,7 +16327,7 @@ snapshots:
       widest-line: 5.0.0
       wrap-ansi: 9.0.2
 
-  brace-expansion@5.0.12:
+  brace-expansion@5.1.6:
     dependencies:
       balanced-match: 4.0.4
 
@@ -17735,10 +17735,10 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  minimatch@11.0.13:
+  minimatch@11.0.30:
     dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.0
-      brace-expansion: 5.0.12
+      '@isaacs/nonrecursive-glob-match': 1.1.14
+      brace-expansion: 5.1.6
 
   minimist@1.2.8: {}
 
@@ -19103,7 +19103,7 @@ snapshots:
   skills@1.12.2:
     dependencies:
       nostics: 1.4.0
-      tar: 8.1.8
+      tar: 8.2.3
       yaml: 2.9.1
 
   slash@3.0.0: {}
@@ -19286,7 +19286,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  tar@8.1.8: {}
+  tar@8.2.3: {}
 
   teex@1.0.1:
     dependencies:

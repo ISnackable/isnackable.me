@@ -11,6 +11,13 @@ on:
       origin:
         required: true
         type: string
+    secrets:
+      ASTRO_KEY:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      CLOUDFLARE_API_TOKEN:
+        required: true
 
 permissions:
   contents: read
@@ -39,7 +46,9 @@ jobs:
           PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION: ${{ vars.PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION || 'false' }}
           PUBLIC_GA_MEASUREMENT_ID: ${{ vars.PUBLIC_GA_MEASUREMENT_ID }}
           PUBLIC_SENTRY_DSN: ${{ vars.PUBLIC_SENTRY_DSN }}
-        run: pnpm run worker:build
+        run: |
+          : "${ASTRO_KEY:?Missing ASTRO_KEY. Check the deployment environment and caller secret mapping.}"
+          pnpm run worker:build
       - name: Verify the production build
         working-directory: ${{ inputs.directory }}
         run: pnpm run worker:deploy --dry-run
