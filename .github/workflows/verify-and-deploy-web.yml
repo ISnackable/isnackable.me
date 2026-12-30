@@ -134,3 +134,8 @@ jobs:
       directory: apps/web
       environment: cloudflare-production
       origin: ${{ vars.PUBLIC_WEB_URL }}
+    # Environment secrets also need to be passed to the reusable workflow.
+    secrets:
+      ASTRO_KEY: ${{ secrets.ASTRO_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

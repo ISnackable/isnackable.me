@@ -216,10 +216,15 @@ branch and keep their secrets out of repository-wide settings.
 | `cloudflare-production` | Secret | `ASTRO_KEY`, the same [stable key](https://docs.astro.build/en/guides/server-islands/) as the current production build. Retrieve it from your secret manager. For a new site generate one with `pnpm --filter web exec astro create-key`. |
 | `cloudflare-production` | Variables | Copy `PUBLIC_SANITY_LIVE_WAIT_FOR_FUNCTION`, `PUBLIC_GA_MEASUREMENT_ID` and `PUBLIC_SENTRY_DSN` if configured. Live waiting defaults to `false` until [purges are verified](#roll-out-on-the-short-ttls). |
 
+The [caller](../.github/workflows/verify-and-deploy-web.yml) must
+[pass all three Worker secrets by name](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows#using-inputs-and-secrets-in-a-reusable-workflow)
+even though the [deploy job](../.github/workflows/deploy-worker.yml) selects
+`cloudflare-production`. Keep the values in that environment. The build step
+receives `ASTRO_KEY`, the upload step receives the Cloudflare account ID and API
+token, and only the schema synchronization step receives `SANITY_AUTH_TOKEN`.
+
 The workflow sets `WORKERS_CI=1` explicitly for [build validation](../apps/web/build-environment.ts)
-and installs the repository's pinned pnpm on Node 24. The Sanity deploy token
-is only passed to the schema synchronization step. The Cloudflare API token
-and account ID are only passed to the upload step. Changes to build variables
+and installs the repository's pinned pnpm on Node 24. Changes to build variables
 take effect on a fresh production build. The badge portrait and Studio need
 the exact site origin in [Sanity CORS](https://www.sanity.io/docs/content-lake/cors).
 Allow credentials for the Studio origin.
@@ -287,6 +292,9 @@ cache policy below and needs no code deployment.
   successful verification job. A failed Worker job rebuilds and retries only
   that job. If a write succeeded but the readback failed, the retry compares
   again before writing.
+- If the deploy job reports a missing secret, check both the environment and
+  the caller's secret mapping. A retry uses the original commit. For workflow
+  fixes, merge the correction and use the new `main` run.
 - Main pushes share a web concurrency group from change detection through
   the Worker upload. A newer push can replace a pending run. Active releases
   are never auto-canceled. Both
