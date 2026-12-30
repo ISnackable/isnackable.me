@@ -1,4 +1,4 @@
-import type { Locale } from "@repo/internationalization/locales";
+import { defaultLocale, type Locale } from "@repo/internationalization/locales";
 import { LEGAL_PAGE_QUERY } from "../queries/legal";
 import { sanityFetch } from "../server/fetch";
 
@@ -9,7 +9,7 @@ export function getLegalPage(
 ) {
   return sanityFetch(LEGAL_PAGE_QUERY, {
     operation: "sanity.legal.page",
-    params: { slug, locale },
+    params: { slug, locale, defaultLocale },
     perspective,
   });
 }

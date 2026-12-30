@@ -8,14 +8,6 @@
       "computedHash": "1ff92f577fc2b7781ed622fd4eb5e514c252cf5cb95c3661743cd127ee01290a",
       "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c"
     },
-    "arcjet": {
-      "source": "arcjet/skills",
-      "commit": "d5f06e7d82eaae49a4b8a47d5620f062fe153362",
-      "sourceType": "github",
-      "skillPath": "arcjet/SKILL.md",
-      "computedHash": "0faa13ee0803257d3f1c14559881bd845b7697f5a1655d43b51b8895de930e9f",
-      "installMode": "copy"
-    },
     "content-modeling-best-practices": {
       "source": "sanity-io/agent-toolkit",
       "sourceType": "github",

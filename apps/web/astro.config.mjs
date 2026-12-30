@@ -1,4 +1,3 @@
-import arcjet, { shield } from "@arcjet/astro";
 import cloudflare from "@astrojs/cloudflare";
 import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import partytown from "@astrojs/partytown";
@@ -73,10 +72,6 @@ export default defineConfig({
       stega: { studioUrl: "/studio" },
       studioBasePath: "/studio",
       injectTypes: true,
-    }),
-    arcjet({
-      characteristics: ["ip.src", "userAgent"],
-      rules: [shield({ mode: "LIVE" })],
     }),
     react(),
     getMeasurementId(env.PUBLIC_GA_MEASUREMENT_ID) &&

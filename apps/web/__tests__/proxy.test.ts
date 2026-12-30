@@ -1,12 +1,7 @@
 import { defaultLocale, locales } from "@repo/internationalization/locales";
-import { filesApiBots, linkPreviewBots } from "@repo/security/bots";
 import { createContext } from "astro/middleware";
-import { beforeEach, expect, test, vi } from "vitest";
-import { onRequest } from "../src/middleware";
-
-const protectRequest = vi.hoisted(() => vi.fn());
-vi.mock("@/server/protection", () => ({ protectRequest }));
-beforeEach(() => protectRequest.mockReset().mockResolvedValue(undefined));
+import { expect, test } from "vitest";
+import { onRequest } from "@/middleware";
 
 async function visit(
   path: string,
@@ -23,9 +18,10 @@ async function visit(
   context.routePattern = routePattern ?? context.url.pathname;
   const response = await onRequest(
     context,
-    async () => new Response("allowed")
+    async () =>
+      new Response("page", { headers: { "Content-Type": "text/html" } })
   );
-  return { response, request, context };
+  return { response, context };
 }
 
 test.each([
@@ -36,9 +32,11 @@ test.each([
   "/_server-islands/graph",
   "/robots.txt",
   "/sitemap.xml",
-])("bypasses locale routing and bot checks on %s", async (path) => {
-  expect((await visit(path)).response?.status).toBe(200);
-  expect(protectRequest).not.toHaveBeenCalled();
+  "/api/sanity/revalidate",
+])("bypasses locale routing on %s", async (path) => {
+  const { response, context } = await visit(path);
+  expect(response?.status).toBe(200);
+  expect(context.locals.locale).toBeUndefined();
 });
 
 test("unmatched API paths get the dictionary required by the 404 page", async () => {
@@ -47,27 +45,35 @@ test("unmatched API paths get the dictionary required by the 404 page", async ()
 });
 
 test.each([
-  ["/files/opengraph-image", "/[locale]/opengraph-image"],
-  ["/en/files/opengraph-image", "/[locale]/files/[...path]"],
-])("keeps the Files bot policy on %s", async (path, pattern) => {
-  const { request } = await visit(path, {}, pattern);
-  expect(protectRequest).toHaveBeenCalledWith(
-    expect.objectContaining({ kind: "files", bots: linkPreviewBots }),
-    request
-  );
-});
+  ["/files/opengraph-image", "/[locale]/opengraph-image", 307, undefined],
+  ["/en/files/opengraph-image", "/[locale]/files/[...path]", 200, "en"],
+  [
+    "/files-static/opengraph-image",
+    "/files-static/opengraph-image",
+    200,
+    undefined,
+  ],
+] as const)(
+  "keeps Files headers on %s",
+  async (path, pattern, status, locale) => {
+    const { response, context } = await visit(path, {}, pattern);
+    expect(response?.status).toBe(status);
+    expect(response?.headers.get("Content-Security-Policy")).toContain(
+      "frame-src 'none'"
+    );
+    expect(response?.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+    expect(context.cookies.get("locale")?.value).toBe(locale);
+  }
+);
 
 test.each(["/api/files/browse", "/api/files/content", "/api/files/thumbnail"])(
-  "%s receives Files API protection without setting a locale",
+  "%s receives Files API headers without setting a locale",
   async (path) => {
-    const { request, response, context } = await visit(path);
-    expect(protectRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: "files-api", bots: filesApiBots }),
-      request
-    );
+    const { response, context } = await visit(path);
     expect(response?.headers.get("Content-Security-Policy")).toBe(
       "default-src 'none'; sandbox;"
     );
+    expect(response?.headers.get("Referrer-Policy")).toBe("no-referrer");
     expect(context.cookies.get("locale")).toBeUndefined();
   }
 );
@@ -75,57 +81,23 @@ test.each(["/api/files/browse", "/api/files/content", "/api/files/thumbnail"])(
 test.each(["/en/blog/files", "/ja/files-news", "/api/fileshare"])(
   "does not apply the Files policy to a similar path %s",
   async (path) => {
-    const { request, response } = await visit(path);
-    expect(protectRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
-        kind: "reader",
-        bots: expect.arrayContaining(["CATEGORY:SEARCH_ENGINE"]),
-      }),
-      request
-    );
+    const { response } = await visit(path);
     expect(response?.headers.has("Content-Security-Policy")).toBe(false);
-  }
-);
-
-test.each(["/en", "/en/blog/test", "/ja/projects"])(
-  "protects %s and allows public crawlers",
-  async (path) => {
-    const { response, request, context } = await visit(path);
-    expect(protectRequest).toHaveBeenCalledWith(
-      expect.objectContaining({
-        kind: "reader",
-        bots: expect.arrayContaining([
-          "CATEGORY:SEARCH_ENGINE",
-          "CATEGORY:PREVIEW",
-          "SLACK_CRAWLER",
-          "ARCHIVEORG_ARCHIVER",
-        ]),
-      }),
-      request
-    );
-    expect(response?.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(context.locals.locale).toBe(path.slice(1, 3));
+    expect(response?.headers.has("X-Robots-Tag")).toBe(false);
   }
 );
 
 test.each([
-  ["/en/opengraph-image", "/[locale]/opengraph-image"],
-  ["/zh/blog/test/opengraph-image", "/[locale]/blog/[slug]/opengraph-image"],
-  ["/ja/projects/opengraph-image", "/[locale]/projects/opengraph-image"],
-  ["/files-static/opengraph-image", "/files-static/opengraph-image"],
-])("only exempts reads on %s from bot checks", async (path, pattern) => {
-  await visit(path, {}, pattern);
-  expect(protectRequest).toHaveBeenCalledWith(
-    expect.objectContaining({ bots: null }),
-    expect.any(Request)
-  );
-  await visit(path, { method: "POST" }, pattern);
-  expect(protectRequest).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      bots: expect.arrayContaining(["CATEGORY:PREVIEW"]),
-    }),
-    expect.any(Request)
-  );
+  ["/en", "/[locale]"],
+  ["/en/blog/test", "/[locale]/blog/[slug]"],
+  ["/ja/projects", "/[locale]/projects"],
+])("sets reader headers and locale on %s", async (path, pattern) => {
+  const { response, context } = await visit(path, {}, pattern);
+  expect(response?.headers.get("x-content-type-options")).toBe("nosniff");
+  expect(
+    response?.headers.get("Content-Security-Policy-Report-Only")
+  ).toContain("default-src 'self'");
+  expect(context.locals.locale).toBe(path.slice(1, 3));
 });
 
 test.each([
@@ -150,16 +122,3 @@ test.each([
     expect(response?.headers.get("x-content-type-options")).toBe("nosniff");
   }
 );
-
-test("denies a blocked request before any redirect", async () => {
-  protectRequest.mockResolvedValue(
-    Response.json(
-      { error: "denied" },
-      { status: 403, headers: { "Cache-Control": "private, no-store" } }
-    )
-  );
-  const { response } = await visit("/");
-  expect(response?.status).toBe(403);
-  expect(response?.headers.get("cache-control")).toBe("private, no-store");
-  expect(response?.headers.has("location")).toBe(false);
-});

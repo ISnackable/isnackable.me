@@ -40,7 +40,7 @@ complete executable rule lists, including file patterns and exceptions.
   Files API, static assets, localized and unlocalized Files pages, preview and
   reader requests have distinct behavior. Use whole path segments and the matched
   route pattern. A file named `opengraph-image` still follows the Files policy.
-  Do not duplicate path checks in bot protection or header generation.
+  Do not duplicate path checks in header generation.
 - [Reader caching](../apps/web/src/server/reader-cache.ts) is opt-in. Never share
   drafts, redirects, errors, private requests, Studio, Files or API responses.
   Preserve the no-store fallback when sync tags are missing.
@@ -120,8 +120,6 @@ remove allowances when fixing old tests. Never increase them to land a change.
 
 - Keep shared React and toolchain versions in the [workspace catalog](../pnpm-workspace.yaml).
   Use [pnpm's `catalog:` protocol](https://pnpm.io/catalogs) in the consuming packages.
-- Keep Arcjet's SDK dependencies in the web app. The Astro integration injects
-  imports into a virtual module that Knip cannot see in the source files.
 - The app uses TypeScript 6 while `@astrojs/check` peers on TypeScript 5 or 6.
   The rest of the workspace uses TypeScript 7. Review the checker peer range
   when upgrading.

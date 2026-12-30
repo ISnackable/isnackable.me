@@ -5,19 +5,16 @@ import { sanityClient } from "@repo/cms/server/client";
 import { getSyncTags } from "@repo/cms/server/fetch";
 import Analytics from "../components/layout/Analytics.astro";
 import SanityLive from "../components/SanityLive.astro";
-import type { getReaderLayout } from "@/server/reader-layout";
+import type { getReaderPage } from "@/server/reader-layout";
 import { fonts } from "@repo/design-system/lib/fonts";
 import { getMeasurementId, getSentryDsn } from "@/lib/telemetry/config";
-import type { createWebMetadata } from "@/server/seo/page-metadata";
 import Head from "../components/layout/Head.astro";
 import SiteHead from "../components/layout/SiteHead.astro";
 import PortfolioHeader from "../components/layout/PortfolioHeader.astro";
 import Footer from "../components/layout/Footer.astro";
 import DraftTools from "../components/preview/PreviewTools.astro";
 
-interface Props extends Awaited<ReturnType<typeof getReaderLayout>> {
-  meta?: Awaited<ReturnType<typeof createWebMetadata>>;
-}
+type Props = Awaited<ReturnType<typeof getReaderPage>>;
 const { site, legal, meta } = Astro.props;
 const { dictionary, preview, locale } = Astro.locals;
 const tags = meta && !preview ? getSyncTags() : [];
@@ -40,14 +37,7 @@ const dsn = telemetry && getSentryDsn(import.meta.env.PUBLIC_SENTRY_DSN);
     {tags.length > 0 && (
       <link rel="preconnect" href={events.origin} crossorigin="anonymous" />
     )}
-    {meta !== undefined ? (
-      <Head meta={meta} />
-    ) : (
-      <>
-        <title>{dictionary.web.errors.notFoundTitle}</title>
-        <meta name="robots" content="noindex" />
-      </>
-    )}
+    <Head meta={meta} />
     {analytics && <Analytics analytics={analytics} />}
     {dsn && <meta name="sentry-dsn" content={dsn} />}
     <script>

@@ -1,21 +1,38 @@
+import { getPost } from "@repo/cms/data/blog";
+import { getLegalPage } from "@repo/cms/data/legal";
+import { getProject } from "@repo/cms/data/projects";
 import {
   getEntryCard,
   getPageCard,
   getResumeCard,
 } from "@repo/cms/data/social";
 import { sanityClient } from "@repo/cms/server/client";
+import { withSanity } from "@repo/cms/server/fetch";
 import { beforeEach, expect, test } from "vitest";
 import { siteUrl } from "@/lib/site-url";
+import { getReaderEntry } from "@/server/reader-layout";
 import { createWebMetadata } from "@/server/seo/page-metadata";
 import { evaluateSanityQuery } from "./fixtures/sanity-query";
 
 // Run real metadata reads and GROQ against a local dataset.
 let dataset: Record<string, unknown>[];
+const draftSiteName = "Unpublished site";
 const reads: URLSearchParams[] = [];
 sanityClient.config({
   resolveFetch: () => (input, init) => {
     const request = new Request(input, init);
-    reads.push(new URL(request.url).searchParams);
+    const params = new URL(request.url).searchParams;
+    reads.push(params);
+    if (params.get("perspective") === "drafts") {
+      return evaluateSanityQuery(
+        request,
+        dataset.map((document) =>
+          document._type === "settings"
+            ? { ...document, title: draftSiteName }
+            : document
+        )
+      );
+    }
     return evaluateSanityQuery(request, dataset);
   },
 });
@@ -40,6 +57,97 @@ const origin = siteUrl.origin;
 beforeEach(() => {
   reads.length = 0;
   dataset = [settings];
+});
+
+const entries = [
+  {
+    type: "post",
+    legalLanguage: "en",
+    read: () => getReaderEntry("ja", { kind: "post", slug: "entry" }, getPost),
+  },
+  {
+    type: "project",
+    legalLanguage: "en",
+    read: () =>
+      getReaderEntry("ja", { kind: "project", slug: "entry" }, getProject),
+  },
+  {
+    type: "legalPage",
+    legalLanguage: "ja",
+    read: () =>
+      getReaderEntry("ja", { kind: "legal", slug: "entry" }, getLegalPage),
+  },
+];
+
+test.each(entries)(
+  "missing $type only performs the document lookup",
+  async ({ read }) => {
+    await withSanity(undefined, async () => {
+      expect(await read()).toBeNull();
+      return new Response(null, { status: 404 });
+    });
+    expectPublishedReads(1);
+  }
+);
+
+test.each(entries)(
+  "published $type includes its layout and metadata in one request",
+  async ({ type, legalLanguage, read }) => {
+    dataset.push(
+      {
+        _type: type,
+        _id: "entry",
+        language: "ja",
+        slug: { current: "entry" },
+        title: "記事",
+      },
+      {
+        _type: "legalPage",
+        _id: "notice",
+        language: "en",
+        slug: { current: "notice" },
+        title: "Notice",
+      }
+    );
+    await withSanity(undefined, async () => {
+      const result = await read();
+      expect(result?.entry.title).toBe("記事");
+      expect(result?.layout.site.name).toBe(settings.title);
+      expect(result?.layout.meta?.siteName).toBe(settings.title);
+      expect(result?.layout.legal.pages).toHaveLength(1);
+      expect(result?.layout.legal.language).toBe(legalLanguage);
+      return new Response();
+    });
+    expectPublishedReads(1);
+  }
+);
+
+test("preview uses draft layout settings and published metadata in separate reads", async () => {
+  dataset.push({
+    _type: "post",
+    _id: "entry",
+    language: "en",
+    slug: { current: "entry" },
+    title: "Article",
+  });
+  const response = await withSanity(
+    { perspective: "drafts", token: "test-preview-token" },
+    async () => {
+      const result = await getReaderEntry(
+        "en",
+        { kind: "post", slug: "entry" },
+        getPost
+      );
+      expect(result?.layout.site.name).toBe(draftSiteName);
+      expect(result?.layout.meta?.siteName).toBe(settings.title);
+      return new Response();
+    }
+  );
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(reads).toHaveLength(2);
+  expect(reads.map((params) => params.get("perspective"))).toEqual(
+    expect.arrayContaining(["drafts", "published"])
+  );
 });
 
 test.each(["blog", "projects"] as const)(
@@ -172,7 +280,7 @@ test("post metadata declares the canonical URL and actual translations using pub
     publishedTime: "2026-11-01T00:00:00Z",
     image: `${origin}/en/blog/first%20post/opengraph-image`,
   });
-  expectPublishedReads(2);
+  expectPublishedReads(1);
 });
 
 test("legal metadata only resolves published slugs for the requested language", async () => {

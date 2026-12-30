@@ -13,21 +13,19 @@ import ArticleBody from "@/components/content/ArticleBody.astro";
 import ArticleMeta from "@/components/content/ArticleMeta.astro";
 import Sidebar from "@/components/blog/Sidebar.astro";
 import Layout from "@/layouts/Layout.astro";
-import { getReaderPage } from "@/server/reader-layout";
+import { getReaderEntry } from "@/server/reader-layout";
 
 const { locale, dictionary, preview } = Astro.locals;
 const slug = getContentSlug(Astro.request);
 if (!slug) {
   return Astro.rewrite("/404");
 }
-const [post, layout] = await Promise.all([
-  getPost(slug, locale),
-  getReaderPage(locale, { kind: "post", slug }),
-]);
-if (!post) {
+const result = await getReaderEntry(locale, { kind: "post", slug }, getPost);
+if (!result) {
   return Astro.rewrite("/404");
 }
 
+const { entry: post, layout } = result;
 const { content } = dictionary.web;
 const comments =
   post.commentsEnabled && !preview && getGiscusConfig(process.env);

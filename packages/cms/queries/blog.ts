@@ -6,6 +6,7 @@ import {
   imageFragment,
   translationFragment,
 } from "./fragments";
+import { entryLayoutFragment } from "./navigation";
 
 const publicPostFilter = `_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true`;
 
@@ -47,7 +48,8 @@ export const POST_QUERY = defineQuery(`
     "commentsEnabled": commentsEnabled != false,
     ${contentFragment},
     ${translationFragment},
-    ${entrySeoFragment}
+    ${entrySeoFragment},
+    ${entryLayoutFragment}
   }
 `);
 

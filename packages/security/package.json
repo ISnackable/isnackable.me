@@ -7,7 +7,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "arcjet": "1.17.0",
     "nosecone": "1.17.0"
   },
   "devDependencies": {

@@ -639,6 +639,24 @@ function isBrowseRequest(url: URL, path: string) {
   );
 }
 
+test("a rate limit from the edge shows the retry message for a folder", async ({
+  page,
+}) => {
+  await page.route(
+    (url) => isBrowseRequest(url, "Documents"),
+    (route) =>
+      route.fulfill({
+        status: 429,
+        contentType: "text/html",
+        body: "<h1>Too many requests</h1>",
+      })
+  );
+  await page.goto("/en/files/Documents");
+  await expect(
+    page.getByText("Too many requests. Try again in a few minutes.")
+  ).toBeVisible();
+});
+
 for (const { path, filename, panelSelector, hasTextPreview } of [
   {
     path: "Archive/large.bin",

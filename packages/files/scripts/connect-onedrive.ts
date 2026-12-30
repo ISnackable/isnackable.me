@@ -36,7 +36,7 @@ import { getRedis } from "../server/redis";
 import { getSettings } from "../server/settings";
 
 const callback = new URL("http://localhost:8765/onedrive/callback");
-const credentialEnvironment = /^(?:FILES_|UPSTASH_|KV_|ARCJET_|SANITY_)/i;
+const credentialEnvironment = /^(?:FILES|UPSTASH|KV|SANITY)_|_KEY$/i;
 const callbackHeaders = {
   "Cache-Control": "no-store",
   "Content-Type": "text/plain; charset=utf-8",

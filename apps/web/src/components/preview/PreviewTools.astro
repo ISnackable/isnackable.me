@@ -4,11 +4,13 @@ import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { PreviewEditor } from "./editor";
 
 const { preview } = Astro.locals;
-const { pathname, search } = new URL(Astro.request.url);
-const exit = `${previewPrefix}/disable?redirect=${encodeURIComponent(previewPrefix + pathname + search)}`;
+if (!preview) {
+  return null;
+}
+const exit = `${previewPrefix}/disable?redirect=${encodeURIComponent(preview.path)}`;
 ---
 
-{preview && <PreviewEditor client:only="react" perspective={preview} />}
+<PreviewEditor client:only="react" perspective={preview.perspective} />
 <a
   id="exit-preview"
   class={buttonVariants({ class: "fixed right-4 bottom-4 z-50 shadow-lg" })}

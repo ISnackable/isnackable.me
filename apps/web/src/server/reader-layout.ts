@@ -1,23 +1,46 @@
 import { resolveSiteSettings } from "@repo/cms/content/site";
-import { getLegalLinks } from "@repo/cms/data/navigation";
+import { getLegalLinks, selectLegalLinks } from "@repo/cms/data/navigation";
 import { getSettings } from "@repo/cms/data/settings";
+import type {
+  LEGAL_LINKS_QUERY_RESULT,
+  SETTINGS_QUERY_RESULT,
+} from "@repo/cms/sanity.types";
 import type { Locale } from "@repo/internationalization/locales";
 import { createWebMetadata, type SeoRoute } from "@/server/seo/page-metadata";
 
-export async function getReaderLayout(locale: Locale) {
-  const [document, legal] = await Promise.all([
+// Resolve dependencies before Astro starts streaming and commits cache headers.
+export async function getReaderPage(
+  locale: Locale,
+  route: Exclude<SeoRoute, { slug: string }>
+) {
+  const [document, legal, meta] = await Promise.all([
     getSettings(),
     getLegalLinks(locale).catch(() => ({ language: locale, pages: [] })),
-  ]);
-  return { site: resolveSiteSettings(document), legal };
-}
-
-// Await in page frontmatter. Astro may return the streaming response before
-// nested components finish, so the layout must already have all dependencies.
-export async function getReaderPage(locale: Locale, route: SeoRoute) {
-  const [layout, meta] = await Promise.all([
-    getReaderLayout(locale),
     createWebMetadata(route, locale),
   ]);
-  return { ...layout, meta };
+  return { site: resolveSiteSettings(document), legal, meta };
+}
+
+interface EntryLayout {
+  settings: SETTINGS_QUERY_RESULT;
+  legalLinks: LEGAL_LINKS_QUERY_RESULT;
+}
+
+// Public entries and SEO share one request-scoped query. Previews fetch published
+// metadata in parallel, keeping draft settings out of the document head.
+export async function getReaderEntry<T extends EntryLayout>(
+  locale: Locale,
+  route: Extract<SeoRoute, { slug: string }>,
+  read: (slug: string, locale: Locale) => Promise<T | null>
+) {
+  const [entry, meta] = await Promise.all([
+    read(route.slug, locale),
+    createWebMetadata(route, locale),
+  ]);
+  if (!entry) {
+    return null;
+  }
+  const site = resolveSiteSettings(entry.settings);
+  const legal = selectLegalLinks(entry.legalLinks, locale);
+  return { entry, layout: { site, legal, meta } };
 }

@@ -5,6 +5,7 @@ import {
   imageFragment,
   translationFragment,
 } from "./fragments";
+import { entryLayoutFragment } from "./navigation";
 
 const listedProjects = `*[_type == "project" && language == $locale && defined(slug.current) && seo.noIndex != true]`;
 const sortedProjects = `${listedProjects} | order(coalesce(featured, false) desc, date desc, _id asc)`;
@@ -56,6 +57,8 @@ export const PROJECT_QUERY = defineQuery(`
     },
     ${contentFragment},
     ${translationFragment},
-    ${entrySeoFragment}
+    ${entrySeoFragment},
+    ${entryLayoutFragment},
+    "related": ${sortedProjects}[_id != ^._id][0...2]{ ${projectCard} }
   }
 `);

@@ -267,13 +267,65 @@ Build values do not automatically become Worker bindings.
 | `GISCUS_REPO`, `GISCUS_REPO_ID`, `GISCUS_CATEGORY`, `GISCUS_CATEGORY_ID` | Optional comments. Enable Discussions and install [Giscus](https://giscus.app/) on the public repository. No GitHub token is needed. |
 | `SANITY_API_READ_TOKEN` | Sanity Viewer token for Presentation. Public reads use the public dataset. |
 | `FILES_BASE_DIRECTORY`, `FILES_CLIENT_ID`, `FILES_CLIENT_SECRET`, `FILES_SIGNING_SECRET`, `KV_REST_API_URL`, `KV_REST_API_TOKEN` | [Files setup and owner connection](files.md). Reuse the signing secret for an existing encrypted connection. Add `FILES_TENANT_ID` for a work account and `FILES_CONTENT_HOSTS` only when needed. |
-| `ARCJET_KEY` | Optional request protection |
 | `READER_CACHE_TTL` | Leave unset or use `short` initially |
 | `SANITY_REVALIDATE_SECRET` | Add when configuring the Sanity Function below |
 
 Keep runtime credentials out of the build and GitHub. The
 [environment example](../apps/web/.env.example) lists the variable names.
 Save and deploy the runtime settings before testing authenticated features.
+
+### Configure Cloudflare request filtering
+
+Configure these controls on the **isnackable.me** zone before rolling out the
+Worker. Deploying the Worker does not create zone rules. The Worker supplies
+Nosecone response headers, validates Files requests and checks Sanity signatures.
+It does not classify bots or enforce a per-client request limit.
+
+**The rules below do not recreate the previous crawler allowlists.**
+Search crawlers and monitors could read published pages, while Files allowed
+a narrower set of link preview bots. [Shared files are public](files.md).
+Automated downloads below the rate limit can still succeed. Decide whether
+that is acceptable before deploying.
+
+1. **Check managed protection.** Select the domain in Cloudflare.
+   [Cloudflare deploys the Free Managed Ruleset by default on Free](https://developers.cloudflare.com/waf/get-started/).
+   On a paid zone, open **Security → Settings**, filter by **Web application
+   exploits** and check **Cloudflare managed ruleset**. If it is off, enable
+   it with the default actions. Preserve existing overrides and review exceptions.
+2. **Limit Files traffic.** Open **Security → Security rules** and choose
+   [Create rule → Rate limiting rules](https://developers.cloudflare.com/waf/rate-limiting-rules/create-zone-dashboard/).
+   Match **URI Path starts with** `/api/files/` and count by IP. On plans
+   supporting a host condition, also match `isnackable.me`. Otherwise the path
+   rule applies across the zone. [Free supports one rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability)
+   with a 10-second window and a 10-second block. Start with a draft. Measure a large folder
+   load, thumbnails, media seeking and a multi-file ZIP download. Set the
+   threshold above the largest legitimate burst for the selected period,
+   allowing for shared IPs. Use **Block** for the shortest suitable duration
+   and keep the [HTTP 429 response](https://developers.cloudflare.com/waf/rate-limiting-rules/parameters/)
+   so the Files browser can show the retry message.
+   Avoid [HTML challenges](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/)
+   on APIs and webhooks. Test normal downloads after deploying the rule.
+3. **Review bot controls separately.** Leave [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/)
+   off initially. It covers the whole domain and cannot make per-route
+   exceptions. If using [Super Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/super-bot-fight-mode/),
+   check [verified bot categories](https://developers.cloudflare.com/bots/concepts/bot/verified-bots/)
+   for search, monitoring and link previews. If a legitimate integration is
+   blocked, narrow the exception by host, exact path and method. The
+   [Skip option](https://developers.cloudflare.com/waf/custom-rules/skip/options/)
+   **All Super Bot Fight Mode rules** skips that entire phase for matching
+   requests. Leave managed rules and rate limiting enabled.
+4. **Verify the rollout.** After each change, test the locale redirect,
+   `/files`, a localized folder, a download, `/files-static/opengraph-image`,
+   Studio, preview and a signed publish. An unknown path such as
+   `/example.php` should return the standalone 404 without contacting Sanity.
+   Review [Security Events](https://developers.cloudflare.com/waf/analytics/security-events/)
+   by rule and path. Compare **Workers & Pages → isnackable → Metrics** for
+   CPU time P99, errors by outcome and invocations before and after rollout.
+   If legitimate requests fail, disable the matching new rule and retest.
+   Keep credentials required by the previous Worker version valid through
+   the rollback window. Once that version is retired, remove its unused
+   [Worker secret](https://developers.cloudflare.com/workers/configuration/secrets/#delete-secrets-from-your-project)
+   and revoke the provider key if nothing else uses it.
 
 ### Verify and recover a release
 
@@ -314,7 +366,7 @@ cache policy below and needs no code deployment.
 [Astro’s experimental Cloudflare provider](https://docs.astro.build/en/guides/caching/#cloudflare)
 enables [Workers Cache](https://developers.cloudflare.com/workers/cache/) on the
 existing Worker. Keep the default per-version cache isolation. Each deployment
-starts cold. A hit skips Worker code, including request middleware and Arcjet.
+starts cold. A hit skips Worker code, including request middleware.
 Cloudflare counts hits and static asset requests toward Workers request usage
 while this feature is enabled. Hits save CPU and Sanity reads.
 

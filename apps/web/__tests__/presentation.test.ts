@@ -64,7 +64,7 @@ test.each([
     const slug = "夏 / C++ 50%";
     const document = { slug, title: "Sample", language: "ja" };
     expect(locate(document)?.locations?.[0].href).toBe(
-      readerHref(contentPath("ja", collection, slug), "drafts")
+      readerHref(contentPath("ja", collection, slug), true)
     );
     expect(locate({ ...document, title: "" })?.locations?.[0].title).toBe(
       "Untitled"

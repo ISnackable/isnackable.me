@@ -159,7 +159,6 @@ export default defineConfig({
         "apps/web/__tests__/folder-hydration.test.ts",
         "apps/web/__tests__/folder.test.ts",
         "apps/web/__tests__/music-player.test.ts",
-        "apps/web/__tests__/proxy.test.ts",
         "packages/files/__tests__/files-navigation.test.tsx",
         "packages/files/__tests__/files.test.ts",
         "packages/files/__tests__/onedrive-auth.test.ts",

@@ -126,14 +126,37 @@ test("project showcases keep their cover visible beside desktop copy and above m
   }
 });
 
-test("unknown article URLs return a real 404", async ({ request }) => {
-  for (const type of ["blog", "projects", "legal"]) {
-    const response = await request.get(
-      `/en/${type}/__upgrade-regression-missing__`
+for (const [path, locale] of [
+  ["/404", "en"],
+  ["/example.php", "en"],
+  ["/missing-page", "en"],
+  ["/en/blog/__upgrade-regression-missing__", "en"],
+  ["/ja/projects/__upgrade-regression-missing__", "ja"],
+  ["/zh/legal/__upgrade-regression-missing__", "zh"],
+] as const) {
+  test(`${path} renders the standalone localized 404`, async ({ page }) => {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(404);
+    expect(await response?.headerValue("cache-tag")).toBeNull();
+    const { errors } = dictionaries[locale].web;
+    await expect(page).toHaveTitle(errors.notFoundTitle);
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "noindex"
     );
-    expect(response.status(), type).toBe(404);
-  }
-});
+    await expect(page.getByRole("banner")).toHaveCount(0);
+    await expect(page.getByRole("contentinfo")).toHaveCount(0);
+    await expect(page.locator("#sanity-live, #exit-preview")).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: errors.notFoundTitle })
+    ).toBeFocused();
+    await expect(page.getByRole("link", { name: errors.home })).toHaveAttribute(
+      "href",
+      `/${locale}`
+    );
+  });
+}
 
 for (const [locale, dictionary] of Object.entries(dictionaries)) {
   test(`unmatched ${locale} URLs use the standalone 404 with keyboard recovery`, async ({

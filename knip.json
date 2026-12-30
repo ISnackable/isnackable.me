@@ -21,12 +21,6 @@
         "!__tests__/**!"
       ],
       "ignoreDependencies": [
-        "@arcjet/env",
-        "@arcjet/headers",
-        "@arcjet/ip",
-        "@arcjet/logger",
-        "@arcjet/protocol",
-        "@arcjet/transport",
         "@fontsource-variable/geist",
         "@fontsource-variable/geist-mono"
       ]

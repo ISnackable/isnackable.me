@@ -79,7 +79,11 @@ export async function renderPreview(
   if (!session) {
     return context.redirect(path + url.search, 307);
   }
-  context.locals.preview = session.perspective;
+  // Preserve the encoded preview URL even if a missing draft rewrites to /404.
+  context.locals.preview = {
+    perspective: session.perspective,
+    path: encodedPath + url.search,
+  };
   context.locals.locale = locale;
   context.locals.dictionary = await getPortfolioDictionary(locale);
   const target = new URL(path + url.search, url.origin);

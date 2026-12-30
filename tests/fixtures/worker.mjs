@@ -1,27 +1,14 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { readBuildOutput } from "@cloudflare/build-output-utils";
-import { Miniflare } from "miniflare";
 import {
   codeFixture,
   localizedSlug,
   localizedTitles,
   moduleFixtures,
 } from "../../apps/web/__tests__/fixtures/cms-modules.ts";
-import { hostname as host, webOrigin, webPort } from "./browser-servers.mjs";
+import { webOrigin, webPort } from "./browser-servers.mjs";
 import { filesBindings, filesFetch } from "./files-services.mjs";
+import { createWorker } from "./local-worker.mjs";
 import { draftResumePdf, draftTitle, previewToken } from "./preview.mjs";
 
-const { workers } = await readBuildOutput("apps/web");
-const { config, assetsDir, bundleDir } = workers.default;
-// Cloudflare resolves module names and formats. Miniflare also needs their bytes.
-const { mainModule, modules } = config.manifest;
-const loadedModules = await Promise.all(
-  Object.entries(modules).map(async ([name, { type }]) => [
-    name,
-    { type, contents: await readFile(path.join(bundleDir, name)) },
-  ])
-);
 const bindings = {
   ...filesBindings,
   SANITY_API_READ_TOKEN: previewToken,
@@ -29,6 +16,13 @@ const bindings = {
     Object.entries(process.env).filter(([key]) => key.startsWith("GISCUS_"))
   ),
 };
+
+// Article HTML embeds settings in its projection. Share cards fetch them separately.
+const settings = {
+  title: "Portfolio",
+  githubUrl: "https://github.com/example",
+};
+const settingsFilter = '*[_type == "settings"';
 
 function outbound(request) {
   const { hostname } = new URL(request.url);
@@ -118,7 +112,20 @@ async function sanityFetch(request) {
   const isFixtureDraft =
     !process.env.SANITY_API_READ_TOKEN &&
     url.searchParams.get("perspective") === "drafts";
+  if (query?.trimStart().startsWith(settingsFilter)) {
+    return Response.json({
+      ms: 1,
+      syncTags: ["s1:settings"],
+      result: settings,
+    });
+  }
   const slug = param("slug");
+  if (
+    slug === "__upgrade-regression-missing__" ||
+    slug === "no-such-preview-fixture"
+  ) {
+    return Response.json({ ms: 1, syncTags: ["s1:missing"], result: null });
+  }
   if (
     [
       "test-module-fixture",
@@ -128,19 +135,25 @@ async function sanityFetch(request) {
     ].includes(slug)
   ) {
     const title = localizedTitles[param("locale")] ?? "Module tests";
-    const article = query.includes("authors[]->");
+    const syncTags = ["s1:post/+"];
+    if (query.includes("authors[]->")) {
+      syncTags.push("s1:author", "s1:translations");
+    }
+    if (query.includes(settingsFilter)) {
+      syncTags.push("s1:settings");
+    }
+    if (query.includes('"legalLinks":')) {
+      syncTags.push("s1:legal");
+    }
     return Response.json({
       ms: 1,
-      syncTags:
-        slug === "test-missing-tags"
-          ? undefined
-          : article
-            ? ["s1:post/+", "s1:author", "s1:translations"]
-            : ["s1:post/+"],
+      syncTags: slug === "test-missing-tags" ? undefined : syncTags,
       result: {
         _id: "test-module-fixture",
         _type: "post",
         title: isFixtureDraft ? draftTitle : title,
+        settings,
+        legalLinks: [],
         commentsEnabled: true,
         slug,
         translations: [],
@@ -181,32 +194,6 @@ async function sanityFetch(request) {
   });
 }
 
-const server = new Miniflare({
-  host,
-  port: webPort,
-  workers: [
-    {
-      config: {
-        ...config,
-        manifest: {
-          mainModule,
-          modulesRoot: bundleDir,
-          modules: Object.fromEntries(loadedModules),
-        },
-        assets: { ...config.assets, directory: assetsDir, hasUserWorker: true },
-        env: {
-          ...config.env,
-          ...Object.fromEntries(
-            Object.entries(bindings).map(([key, value]) => [
-              key,
-              { type: "text", value },
-            ])
-          ),
-        },
-      },
-      dev: { outboundService: { type: "fetcher", handler: outbound } },
-    },
-  ],
-});
+const server = await createWorker({ outbound, port: webPort, bindings });
 await server.ready;
 console.log(`Test worker ready at ${webOrigin}`);

@@ -1,5 +1,5 @@
 ---
-import { getFeaturedProjects, getProject } from "@repo/cms/data/projects";
+import { getProject } from "@repo/cms/data/projects";
 import { contentPath } from "@repo/config/routes";
 import ArrowLeftIcon from "@lucide/astro/icons/arrow-left";
 import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
@@ -11,29 +11,28 @@ import ArticleMeta from "@/components/content/ArticleMeta.astro";
 import ProjectCard from "@/components/projects/ProjectCard.astro";
 import ProjectFacts from "@/components/projects/ProjectFacts.astro";
 import Layout from "@/layouts/Layout.astro";
-import { getReaderPage } from "@/server/reader-layout";
+import { getReaderEntry } from "@/server/reader-layout";
 
 const { locale, dictionary } = Astro.locals;
 const slug = getContentSlug(Astro.request);
 if (!slug) {
   return Astro.rewrite("/404");
 }
-const [project, otherProjects, layout] = await Promise.all([
-  getProject(slug, locale),
-  getFeaturedProjects(locale, 4).catch(() => []),
-  getReaderPage(locale, { kind: "project", slug }),
-]);
-if (!project) {
+const result = await getReaderEntry(
+  locale,
+  { kind: "project", slug },
+  getProject,
+);
+if (!result) {
   return Astro.rewrite("/404");
 }
 
+const { entry: project, layout } = result;
 const { content } = dictionary.web;
 const { author } = layout.site;
 const title = project.title ?? content.untitled;
 const body = project.content ?? [];
-const related = otherProjects
-  .filter((item) => item._id !== project._id)
-  .slice(0, 2);
+const { related } = project;
 const permalink = new URL(
   contentPath(locale, "projects", project.slug ?? slug),
   siteUrl,
