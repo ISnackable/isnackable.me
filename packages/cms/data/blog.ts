@@ -1,4 +1,4 @@
-import type { Locale } from "@repo/internationalization/locales";
+import { defaultLocale, type Locale } from "@repo/internationalization/locales";
 import {
   BLOG_INDEX_QUERY,
   blogSearchTerms,
@@ -39,7 +39,7 @@ export function getPost(
 ) {
   return sanityFetch(POST_QUERY, {
     operation: "sanity.post",
-    params: { slug, locale },
+    params: { slug, locale, defaultLocale },
     perspective,
   });
 }

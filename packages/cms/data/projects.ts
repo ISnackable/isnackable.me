@@ -1,4 +1,4 @@
-import type { Locale } from "@repo/internationalization/locales";
+import { defaultLocale, type Locale } from "@repo/internationalization/locales";
 import {
   PROJECT_QUERY,
   PROJECTS_INDEX_QUERY,
@@ -33,7 +33,7 @@ export function getProject(
 ) {
   return sanityFetch(PROJECT_QUERY, {
     operation: "sanity.project",
-    params: { slug, locale },
+    params: { slug, locale, defaultLocale },
     perspective,
   });
 }

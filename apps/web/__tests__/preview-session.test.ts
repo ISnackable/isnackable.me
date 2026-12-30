@@ -225,7 +225,12 @@ test.each([
   ["mailto:editor@example.org", "mailto:editor@example.org"],
 ])("preview resolves Portable Text links from %s", (href, expected) => {
   const page = new URL("https://example.org/en/blog/article");
-  expect(richTextHref(href, page, "drafts")).toBe(expected);
+  expect(
+    richTextHref(href, page, {
+      perspective: "drafts",
+      path: "/preview/ja/blog",
+    })
+  ).toBe(expected);
   expect(richTextHref(href, page, undefined)).toBe(href);
 });
 
@@ -237,7 +242,9 @@ test("only localized reader links stay in preview", () => {
     "/en/resume",
     "/ja/projects/foo%2Fbar",
   ]) {
-    expect(readerHref(path, "published")).toBe(`/preview${path}`);
+    expect(
+      readerHref(path, { perspective: "published", path: "/preview/ja" })
+    ).toBe(`/preview${path}`);
     expect(readerHref(path, undefined)).toBe(path);
   }
   for (const path of [
@@ -251,6 +258,8 @@ test("only localized reader links stay in preview", () => {
     "/en/resume/opengraph-image",
     "/en/blog/a/opengraph-image",
   ]) {
-    expect(readerHref(path, "drafts")).toBe(path);
+    expect(
+      readerHref(path, { perspective: "drafts", path: "/preview/ja" })
+    ).toBe(path);
   }
 });

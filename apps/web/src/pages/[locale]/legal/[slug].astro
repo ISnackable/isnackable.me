@@ -3,20 +3,22 @@ import { getLegalPage } from "@repo/cms/data/legal";
 import { getContentSlug } from "@/lib/routes";
 import RichText from "@/components/content/RichText.astro";
 import Layout from "@/layouts/Layout.astro";
-import { getReaderPage } from "@/server/reader-layout";
+import { getReaderEntry } from "@/server/reader-layout";
 
 const { locale, dictionary } = Astro.locals;
 const slug = getContentSlug(Astro.request);
 if (!slug) {
   return Astro.rewrite("/404");
 }
-const [page, layout] = await Promise.all([
-  getLegalPage(slug, locale),
-  getReaderPage(locale, { kind: "legal", slug }),
-]);
-if (!page) {
+const result = await getReaderEntry(
+  locale,
+  { kind: "legal", slug },
+  getLegalPage,
+);
+if (!result) {
   return Astro.rewrite("/404");
 }
+const { entry: page, layout } = result;
 ---
 
 <Layout {...layout}>

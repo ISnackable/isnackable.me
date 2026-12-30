@@ -19,7 +19,7 @@ has its own file because it defines a complete editor within the hero.
 | Shared URL conventions and site identity | [Config](../packages/config). Use `contentPath` with raw slugs. |
 | Locale selection and translations | [Internationalization](../packages/internationalization) |
 | Shared controls, themes and styles | [Design system](../packages/design-system) |
-| Bot policies and security headers | [Security](../packages/security). The Worker applies them to requests. |
+| Security headers | [Security](../packages/security) defines the shared Nosecone settings and reader policy. [Request policy](../apps/web/src/server/request-policy.ts) selects headers for each route. |
 | Shared compiler settings | [TypeScript config](../packages/typescript-config) |
 
 Use `@/` for web source and `@repo/` for workspace source. Import the module
@@ -46,8 +46,11 @@ only tests import. The [code rules](code-rules.md) cover lint and formatting.
    scope for duplicate reads and sync tags. Only an authenticated preview
    gets a [client with a Viewer token](../packages/cms/server/client.ts).
 3. The [article route](../apps/web/src/pages/[locale]/blog/[slug].astro)
-   prepares the data for the layout and content components. Finish reads
-   before rendering so the response includes every dependency.
+   resolves the article, layout and published metadata before rendering.
+   Blog, project and legal detail queries select layout fields inside the
+   matching document. A missing slug costs one public lookup. The
+   [standalone 404](../apps/web/src/pages/404.astro) needs no CMS data.
+   Previews read published metadata separately from the draft.
 4. The [reader cache](../apps/web/src/server/reader-cache.ts) checks the original
    request and response before opting in. A failed or untagged query makes
    the whole render private. The [invalidation Function](../packages/cms/functions/invalidate-sync-tags)

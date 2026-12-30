@@ -2,7 +2,10 @@ declare namespace App {
   interface Locals {
     dictionary: import("@repo/internationalization/dictionaries").PortfolioDictionary;
     locale: import("@repo/internationalization/locales").Locale;
-    preview?: import("@repo/cms/server/preview-session").PreviewPerspective;
+    preview?: {
+      perspective: import("@repo/cms/server/preview-session").PreviewPerspective;
+      path: string;
+    };
   }
 }
 declare module "cloudflare:workers" {

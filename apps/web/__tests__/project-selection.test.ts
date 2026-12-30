@@ -1,4 +1,5 @@
 import {
+  PROJECT_QUERY,
   PROJECTS_INDEX_QUERY,
   PROJECTS_META_QUERY,
 } from "@repo/cms/queries/projects";
@@ -49,6 +50,16 @@ test("older featured projects survive the homepage limit alongside legacy record
     "featured",
     "recent-3",
   ]);
+
+  const detail = await (
+    await evaluate(parse(PROJECT_QUERY), {
+      dataset,
+      params: { locale: "en", defaultLocale: "en", slug: "recent-3" },
+    })
+  ).get();
+  expect(detail.related.map((project: { _id: string }) => project._id)).toEqual(
+    ["featured", "recent-2"]
+  );
 });
 
 test("the projects directory includes older projects beyond 50 and excludes hidden entries", async () => {

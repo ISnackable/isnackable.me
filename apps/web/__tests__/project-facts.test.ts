@@ -23,6 +23,9 @@ const minimalProject: NonNullable<PROJECT_QUERY_RESULT> = {
   coverImage: null,
   content: [],
   translations: [],
+  settings: null,
+  legalLinks: [],
+  related: [],
   seo: {
     title: "Minimal project",
     description: "",

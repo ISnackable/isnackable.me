@@ -3,14 +3,17 @@ import { readerHref } from "@/lib/routes";
 import { contentPath } from "@repo/config/routes";
 import GitHubLogoIcon from "../github-logo.svg";
 import LinkedInLogoIcon from "../linkedin-logo.svg";
-import type { getReaderLayout } from "@/server/reader-layout";
+import type { getReaderPage } from "@/server/reader-layout";
 import { contentText } from "@repo/cms/content/text";
 import { siteConfig } from "@repo/config/site";
 import SiteLogo from "../site-logo.svg";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
 
-interface Props extends Awaited<ReturnType<typeof getReaderLayout>> {
+interface Props extends Pick<
+  Awaited<ReturnType<typeof getReaderPage>>,
+  "site" | "legal"
+> {
   dictionary: PortfolioDictionary;
   locale: string;
 }

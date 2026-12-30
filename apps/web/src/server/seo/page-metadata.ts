@@ -8,7 +8,10 @@ import { getPage } from "@repo/cms/data/pages";
 import { getProject } from "@repo/cms/data/projects";
 import { getResume, getResumeLanguages } from "@repo/cms/data/resume";
 import { getSettings } from "@repo/cms/data/settings";
-import type { RESUME_CARD_QUERY_RESULT } from "@repo/cms/sanity.types";
+import type {
+  RESUME_CARD_QUERY_RESULT,
+  SETTINGS_QUERY_RESULT,
+} from "@repo/cms/sanity.types";
 import { contentPath, localizedPath, routes } from "@repo/config/routes";
 import {
   getPortfolioDictionary,
@@ -118,12 +121,12 @@ const detailReaders = {
   project: { collection: "projects", read: getProject },
 } as const;
 
-async function getEntrySeo(
-  kind: keyof typeof detailReaders,
-  locale: Locale,
-  slug: string
-): Promise<SeoContent | null> {
-  const { collection, read } = detailReaders[kind];
+async function getEntryMetadata(
+  route: Extract<SeoRoute, { slug: string }>,
+  locale: Locale
+) {
+  const { collection, read } = detailReaders[route.kind];
+  const { slug } = route;
   const [document, dictionary] = await Promise.all([
     read(slug, locale, "published"),
     getPortfolioDictionary(locale),
@@ -134,7 +137,7 @@ async function getEntrySeo(
   const description =
     "summary" in document ? document.summary : document.description;
   const image = "image" in document.seo ? document.seo.image : null;
-  return {
+  const content: SeoContent = {
     title:
       document.seo.title || document.title || dictionary.web.content.untitled,
     description: document.seo.description || description,
@@ -149,38 +152,39 @@ async function getEntrySeo(
       document.translations
     ),
   };
+  return buildMetadata(route, locale, content, seoSite(document.settings));
 }
 
-function getSeoContent(route: SeoRoute, locale: Locale) {
-  switch (route.kind) {
-    case "blog":
-    case "home":
-    case "projects":
-      return getSectionSeo(route, locale);
-    case "resume":
-      return getResumeSeo(locale);
-    default:
-      return getEntrySeo(route.kind, locale, route.slug);
-  }
-}
-
-export async function getSeoSite() {
-  const document = await getSettings("published");
+function seoSite(document: SETTINGS_QUERY_RESULT) {
   return {
     ...resolveSiteSettings(document),
     imageAlt: contentText(document?.ogImage?.alt),
   };
 }
 
+export async function getSeoSite() {
+  return seoSite(await getSettings("published"));
+}
+
 export async function createWebMetadata(route: SeoRoute, locale: Locale) {
+  if ("slug" in route) {
+    return getEntryMetadata(route, locale);
+  }
   const [content, site] = await Promise.all([
-    getSeoContent(route, locale),
+    route.kind === "resume"
+      ? getResumeSeo(locale)
+      : getSectionSeo(route, locale),
     getSeoSite(),
   ]);
-  if (!content) {
-    return null;
-  }
+  return content && buildMetadata(route, locale, content, site);
+}
 
+function buildMetadata(
+  route: SeoRoute,
+  locale: Locale,
+  content: SeoContent,
+  site: ReturnType<typeof seoSite>
+) {
   const url = new URL(content.path, siteUrl);
   const canonical = url.href;
   const fallback = content.languages[defaultLocale];

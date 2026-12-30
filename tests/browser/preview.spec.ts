@@ -101,11 +101,26 @@ test("preview links and locale switching stay private without changing the reade
   expect(
     (await page.context().cookies()).some((cookie) => cookie.name === "locale")
   ).toBe(false);
-  const missing = await page.request.get(
-    "/preview/ja/blog/no-such-preview-fixture"
+});
+
+test("missing drafts have a standalone private 404 and a working preview exit", async ({
+  page,
+}) => {
+  const missing = "/ja/blog/no-such-preview-fixture?from=studio";
+  const response = await enterPreview(page, missing);
+  expect(response?.status()).toBe(404);
+  expect(await response?.headerValue("cache-control")).toBe(
+    "private, no-store"
   );
-  expect(missing.status()).toBe(404);
-  expect(missing.headers()["cache-control"]).toBe("private, no-store");
+  expect(await response?.headerValue("x-robots-tag")).toContain("noindex");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+  await expect(page.getByRole("banner")).toHaveCount(0);
+  await expect(page.getByRole("contentinfo")).toHaveCount(0);
+  await expect(page.locator("main a")).toHaveAttribute("href", "/preview/ja");
+  await page.getByRole("link", { name: "Exit preview" }).click();
+  await expect(page).toHaveURL(missing);
+  await expect(page.locator("#exit-preview")).toHaveCount(0);
+  await expect(page.locator("main a")).toHaveAttribute("href", "/ja");
 });
 
 test("untrusted preview requests cannot reach draft readers or external redirects", async ({
