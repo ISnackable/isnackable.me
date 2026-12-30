@@ -278,30 +278,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@arcjet/astro':
-        specifier: 1.17.0
-        version: 1.17.0(astro@7.5.3(@types/node@26.6.12)(@upstash/redis@1.41.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
-      '@arcjet/body':
-        specifier: 1.17.0
-        version: 1.17.0
-      '@arcjet/env':
-        specifier: 1.17.0
-        version: 1.17.0
-      '@arcjet/headers':
-        specifier: 1.17.0
-        version: 1.17.0
-      '@arcjet/ip':
-        specifier: 1.17.0
-        version: 1.17.0
-      '@arcjet/logger':
-        specifier: 1.17.0
-        version: 1.17.0
-      '@arcjet/protocol':
-        specifier: 1.17.0
-        version: 1.17.0
-      '@arcjet/transport':
-        specifier: 1.17.0
-        version: 1.17.0
       '@astrojs/cloudflare':
         specifier: ^15.0.0
         version: 15.0.0(@types/node@26.6.12)(astro@7.5.3(@types/node@26.6.12)(@upstash/redis@1.41.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(workerd@1.20261217.1)(yaml@2.9.1)
@@ -359,9 +335,6 @@ importers:
       '@takumi-rs/wasm':
         specifier: 2.24.0
         version: 2.24.0(csstype@3.2.4)(preact@10.29.8)(react@19.3.1)
-      arcjet:
-        specifier: 1.17.0
-        version: 1.17.0
       astro:
         specifier: ^7.5.3
         version: 7.5.3(@types/node@26.6.12)(@upstash/redis@1.41.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
@@ -786,9 +759,6 @@ importers:
 
   packages/security:
     dependencies:
-      arcjet:
-        specifier: 1.17.0
-        version: 1.17.0
       nosecone:
         specifier: 1.17.0
         version: 1.17.0
@@ -834,71 +804,6 @@ packages:
   '@architect/utils@6.0.3':
     resolution: {integrity: sha512-6m2Tpw/X5lHy0551TcGyDFY8RxNUegcZYbgt6N/fZ3o+fK0b03W6xecS8lXrnxxbUk9EWrweI/9TbJIysafdbg==}
     engines: {node: '>=22'}
-
-  '@arcjet/analyze-wasm@1.17.0':
-    resolution: {integrity: sha512-2Hp3on9LMIwMOBlSfWdd9ONfnKTGCbl7GfGq1QOqx4Iv5fdzOvswfnjthsAIoQZ2wvm34AUArQxyO+zrms63AA==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
-  '@arcjet/analyze@1.17.0':
-    resolution: {integrity: sha512-HLhNHYokTGfiaGdh8LnHkc1DBrr6m2ce5ki6wIZ07s4qpZoluGWzNhZfhbEwz6fHAszL5/YGhOjos8E6RYeh9w==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
-  '@arcjet/astro@1.17.0':
-    resolution: {integrity: sha512-55cJk3YU1vIoGeWA/OsohZu9GoGm9yDD/UEiyebJTAIJq/ozuSPyC+ia7IYciEZLcmUuVd0Gx7wFGp+bMEE3EQ==}
-    peerDependencies:
-      astro: ^5.9.3 || ^6.0.0 || ^7.0.0
-
-  '@arcjet/body@1.17.0':
-    resolution: {integrity: sha512-SsMP9t+DG5MK83XAhXobCZQX3Vl8SaYtY5jTAT3KkXExbIQYN0fUZfKoDW3awAZGNhw6v4NXlCQ08u4Tah9a3w==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
-  '@arcjet/cache@1.17.0':
-    resolution: {integrity: sha512-CxdxZvoLI5tTNcvUkUYWNVsa49k1ZjU+dV7dcslXc14hgrPmXWcZ1FmxV3ToKesCAc5P2QgSJqcyhh0FUgk6dQ==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
-  '@arcjet/duration@1.17.0':
-    resolution: {integrity: sha512-feCNKFQEO/iIXyc0uNWO+py2ERv8PESWhW09VxmYHZ5+cmODR48wFX+9NOckAsZklEW35lUcj9Uxc+bqOtDsaw==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
-  '@arcjet/env@1.17.0':
-    resolution: {integrity: sha512-jFtPo6PMIRAxRQ7pVB+0FyPtBgKODT7goLtDYGSmdN8piNa5/Kf9Sth+jTi27OgPHNGqxGlwHOrJswOycGuyLg==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
-  '@arcjet/headers@1.17.0':
-    resolution: {integrity: sha512-We6RV34vctg9KGUPTa9+d3hHb0paCg02YmMVgMN30lTAZdYny1zeJeOisx9yYexKR7FBta7djcKDHsgc7rsc/w==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
-  '@arcjet/ip@1.17.0':
-    resolution: {integrity: sha512-uI8/kzERr8Kfs6XWYq2xUbbcGmc1jnuDMLNc4jNDmg15eKTaBCVGQnjZRqN5XX3dFUD/i2geDxHsKp6gQImCdw==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
-  '@arcjet/logger@1.17.0':
-    resolution: {integrity: sha512-y1rkjnhN32xfnEBo+y5jfMRbdV8rbTvLfuDKklqk1XEyAx9dJN62FubDrM0Yz1pg9fx47Cul6+FOLDG5CBUdgA==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
-  '@arcjet/protocol@1.17.0':
-    resolution: {integrity: sha512-s8SFdyBMEXUxw84KSsuIVDyRcWuRUYYBrkXuhXl+UeZbzAu7jXDzYsYNiVKQbxC38iRuzDS1obyw82y0wja2ow==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
-  '@arcjet/runtime@1.17.0':
-    resolution: {integrity: sha512-I9YahMOPKqK10wX2oN0ttCGXxtpjvtpFs4PpbBR2anLIQQhD3v7IqJ3eCe/JzOw2ppG8xOOuPXXN8hiYLjvxNQ==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
-  '@arcjet/skills@1.17.0':
-    resolution: {integrity: sha512-SiSSWiVFzd4SzYLNa5DAiX+18lvA1uXiV4JggfkfBGzGMoorpuQZ3FXVASM12pnF2WJ465zN8MlSy9qfgyxihQ==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
-  '@arcjet/sprintf@1.17.0':
-    resolution: {integrity: sha512-w1jNUWEghs+nSk85XSD5l1sVumQVBru5s7GGhJnwged/sm2eiKbduAcXYxAgZnNy9XT3uQHCYyDFCZiNc2/wJA==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
-  '@arcjet/stable-hash@1.17.0':
-    resolution: {integrity: sha512-1zonJV3dd5YW+Py9ADXF1LTqgxoSoTyEkKKY3F6V/TUtTmaiBlk2B3CAhXvu8cpD8C5H5bhwpVIg3yL7ihxiCw==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
-  '@arcjet/transport@1.17.0':
-    resolution: {integrity: sha512-hLjnCdMwWbrooc2/vV1RSDIvxSAfb3G2iSY8HoBD+Nkr7LhG8tj/ldLtTS2uEYmDvpwZpU9Xx7216jx1IhJ/fw==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
 
   '@asamuzakjp/css-color@5.1.11':
     resolution: {integrity: sha512-KVw6qIiCTUQhByfTd78h2yD1/00waTmm9uy/R7Ck/ctUyAPj+AEDLkQIdJW0T8+qGgj3j5bpNKK7Q3G+LedJWg==}
@@ -1938,9 +1843,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@bufbuild/protobuf@2.17.0':
-    resolution: {integrity: sha512-hcPkSz6D7MiTU/5VBBhK+kxaYDoOdQ6yJRFJ3kS8Nydp+VZXfg1vrpABKPNod8bXMufsVCmiUJVIKFzCzta4uw==}
-
   '@capsizecss/unpack@4.0.1':
     resolution: {integrity: sha512-CuNiSqg7+e1cO/GjffyMOm5Tt2jUF9CWHHnvQ/UkqvtkGfHdgwEC0wpmq7fkN3gxwpRnrAN0WzO3vREKmNolMQ==}
     engines: {node: '>=18'}
@@ -2086,24 +1988,6 @@ packages:
 
   '@codemirror/view@6.44.3':
     resolution: {integrity: sha512-mPhbIjcKO7ZM87ewSWnpQzatJgteDP9MQ8SFUtn0rluXiCPPot18Cu1PNlcrg+Ckt0+1uO2L0/2HqTC0eboi+g==}
-
-  '@connectrpc/connect-node@2.3.0':
-    resolution: {integrity: sha512-kcQgV4GqFIESsl0MOHInC9/wNYU4aJDvG1OfGR5Lq6/l0gqycSGqEk+fixXGcUtPLc8vJBgS4V1nTmWlh4o9gw==}
-    engines: {node: '>=22'}
-    peerDependencies:
-      '@bufbuild/protobuf': ^2.7.0
-      '@connectrpc/connect': 2.3.0
-
-  '@connectrpc/connect-web@2.3.0':
-    resolution: {integrity: sha512-JPXOiWaVsj+ZwaXOQjwvhc0ORnkl0a1w36Qyl3j1WTuak6/VYyuWGl1Aq8I60gQfQRjsjLLFGr64tO0sjwstcg==}
-    peerDependencies:
-      '@bufbuild/protobuf': ^2.7.0
-      '@connectrpc/connect': 2.3.0
-
-  '@connectrpc/connect@2.3.0':
-    resolution: {integrity: sha512-rjAn8L9KbAZrkwiB8m1qzDsLs74hkYmwwM2iSWuxTPVOTRm/EZw31smKbQqPU50AXqJC5eKKpEnA6Uf/swQOgQ==}
-    peerDependencies:
-      '@bufbuild/protobuf': ^2.7.0
 
   '@cspotcode/source-map-support@0.8.1':
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
@@ -5972,10 +5856,6 @@ packages:
     resolution: {integrity: sha512-KMReFUr0B4t+D+OBkjR3KYqvocp2XaSzO55UcB6mgQMd3KbcE+mWTyvVV7D/zsdEbNnV6acZUutkiHQXvTr1Rw==}
     engines: {node: '>= 8'}
 
-  arcjet@1.17.0:
-    resolution: {integrity: sha512-O5ZC5p4JOuxd7roeOEa85YSDW3WNkTIHJsWvJAEdypg1vausYZi1GNiIbub9hhQVTxgAS1Ku4U+SpVUss7IZeQ==}
-    engines: {node: '>=22.21.0 <23 || >=24.5.0'}
-
   argparse@1.0.10:
     resolution: {integrity: sha512-o5Roy6tNG4SL/FOkCAN6RzjiakZS25RLYFrcMttJqbdd8BWrnA+fGz57iN5Pb06pvBGvl5gQ0B48dJlslXvoTg==}
 
@@ -9498,64 +9378,6 @@ snapshots:
       '@aws-lite/client': 0.23.7
       lambda-runtimes: 3.0.0
 
-  '@arcjet/analyze-wasm@1.17.0': {}
-
-  '@arcjet/analyze@1.17.0':
-    dependencies:
-      '@arcjet/analyze-wasm': 1.17.0
-      '@arcjet/protocol': 1.17.0
-
-  '@arcjet/astro@1.17.0(astro@7.5.3(@types/node@26.6.12)(@upstash/redis@1.41.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))':
-    dependencies:
-      '@arcjet/body': 1.17.0
-      '@arcjet/env': 1.17.0
-      '@arcjet/headers': 1.17.0
-      '@arcjet/ip': 1.17.0
-      '@arcjet/logger': 1.17.0
-      '@arcjet/protocol': 1.17.0
-      '@arcjet/transport': 1.17.0
-      arcjet: 1.17.0
-      astro: 7.5.3(@types/node@26.6.12)(@upstash/redis@1.41.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
-
-  '@arcjet/body@1.17.0': {}
-
-  '@arcjet/cache@1.17.0': {}
-
-  '@arcjet/duration@1.17.0': {}
-
-  '@arcjet/env@1.17.0': {}
-
-  '@arcjet/headers@1.17.0': {}
-
-  '@arcjet/ip@1.17.0': {}
-
-  '@arcjet/logger@1.17.0':
-    dependencies:
-      '@arcjet/sprintf': 1.17.0
-
-  '@arcjet/protocol@1.17.0':
-    dependencies:
-      '@arcjet/cache': 1.17.0
-      '@bufbuild/protobuf': 2.17.0
-      '@connectrpc/connect': 2.3.0(@bufbuild/protobuf@2.17.0)
-
-  '@arcjet/runtime@1.17.0': {}
-
-  '@arcjet/skills@1.17.0': {}
-
-  '@arcjet/sprintf@1.17.0': {}
-
-  '@arcjet/stable-hash@1.17.0': {}
-
-  '@arcjet/transport@1.17.0':
-    dependencies:
-      '@arcjet/env': 1.17.0
-      '@arcjet/logger': 1.17.0
-      '@bufbuild/protobuf': 2.17.0
-      '@connectrpc/connect': 2.3.0(@bufbuild/protobuf@2.17.0)
-      '@connectrpc/connect-node': 2.3.0(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.3.0(@bufbuild/protobuf@2.17.0))
-      '@connectrpc/connect-web': 2.3.0(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.3.0(@bufbuild/protobuf@2.17.0))
-
   '@asamuzakjp/css-color@5.1.11':
     dependencies:
       '@asamuzakjp/generational-cache': 1.0.1
@@ -11554,8 +11376,6 @@ snapshots:
   '@bruits/satteri-win32-x64-msvc@0.11.7':
     optional: true
 
-  '@bufbuild/protobuf@2.17.0': {}
-
   '@capsizecss/unpack@4.0.1':
     dependencies:
       fontkitten: 1.0.3
@@ -11777,20 +11597,6 @@ snapshots:
       crelt: 1.0.7
       style-mod: 4.1.4
       w3c-keyname: 2.2.8
-
-  '@connectrpc/connect-node@2.3.0(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.3.0(@bufbuild/protobuf@2.17.0))':
-    dependencies:
-      '@bufbuild/protobuf': 2.17.0
-      '@connectrpc/connect': 2.3.0(@bufbuild/protobuf@2.17.0)
-
-  '@connectrpc/connect-web@2.3.0(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.3.0(@bufbuild/protobuf@2.17.0))':
-    dependencies:
-      '@bufbuild/protobuf': 2.17.0
-      '@connectrpc/connect': 2.3.0(@bufbuild/protobuf@2.17.0)
-
-  '@connectrpc/connect@2.3.0(@bufbuild/protobuf@2.17.0)':
-    dependencies:
-      '@bufbuild/protobuf': 2.17.0
 
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
@@ -16067,17 +15873,6 @@ snapshots:
     dependencies:
       normalize-path: 3.0.0
       picomatch: 2.3.2
-
-  arcjet@1.17.0:
-    dependencies:
-      '@arcjet/analyze': 1.17.0
-      '@arcjet/cache': 1.17.0
-      '@arcjet/duration': 1.17.0
-      '@arcjet/headers': 1.17.0
-      '@arcjet/protocol': 1.17.0
-      '@arcjet/runtime': 1.17.0
-      '@arcjet/skills': 1.17.0
-      '@arcjet/stable-hash': 1.17.0
 
   argparse@1.0.10:
     dependencies:

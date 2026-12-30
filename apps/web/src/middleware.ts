@@ -10,7 +10,6 @@ import {
 import { readerPolicy } from "@repo/security/reader";
 import type { APIContext, MiddlewareNext } from "astro";
 import { renderPreview } from "@/server/preview";
-import { protectRequest } from "@/server/protection";
 import { cacheReaderResponse } from "@/server/reader-cache";
 import { type RequestPolicy, requestPolicy } from "@/server/request-policy";
 
@@ -136,10 +135,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const policy = requestPolicy(context);
   // A missing draft rewrites to the error page inside its existing Sanity request.
   const previewError = context.locals.preview && routePattern === "/404";
-  if (previewControls.has(routePattern) || previewError) {
-    return applyResponsePolicy(context, policy, await next());
-  }
-  const denied = await protectRequest(policy, context.request);
-  const response = denied ?? (await renderLocalizedPage(context, next, policy));
+  const response =
+    previewControls.has(routePattern) || previewError
+      ? await next()
+      : await renderLocalizedPage(context, next, policy);
   return applyResponsePolicy(context, policy, response);
 });

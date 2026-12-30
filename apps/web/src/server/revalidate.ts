@@ -1,5 +1,4 @@
 import type { cache as workerCache } from "cloudflare:workers";
-import { readBodyWeb } from "@arcjet/body";
 import { maxBatchBytes, maxBatchTags, syncTagList } from "@repo/cms/sync-tags";
 import {
   assertValidSignature,
@@ -9,6 +8,7 @@ import {
 import { z } from "zod";
 
 const maxAge = 5 * 60 * 1000;
+const firstChunkTimeoutMs = 100;
 const batch = z.strictObject({
   syncTags: syncTagList.max(maxBatchTags),
 });
@@ -18,6 +18,31 @@ function receipt(status: number) {
     status,
     headers: { "Cache-Control": "private, no-store" },
   });
+}
+
+async function readBatchBody(body: ReadableStream<Uint8Array>) {
+  const bytes = new Uint8Array(maxBatchBytes);
+  let length = 0;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), firstChunkTimeoutMs);
+  try {
+    await body.pipeTo(
+      new WritableStream<Uint8Array>({
+        write(chunk) {
+          clearTimeout(timeout);
+          // A write past the fixed buffer throws and pipeTo cancels the source.
+          bytes.set(chunk, length);
+          length += chunk.byteLength;
+        },
+      }),
+      { signal: controller.signal }
+    );
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+      bytes.subarray(0, length)
+    );
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 async function signedBody(request: Request, secret: string) {
@@ -30,7 +55,7 @@ async function signedBody(request: Request, secret: string) {
     if (Math.abs(Date.now() - timestamp) > maxAge) {
       return;
     }
-    const raw = await readBodyWeb(request.body, { limit: maxBatchBytes });
+    const raw = await readBatchBody(request.body);
     await assertValidSignature(raw, signature, secret);
     return raw;
   } catch {

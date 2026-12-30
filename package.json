@@ -10,7 +10,7 @@
     "dev": "pnpm --filter web dev",
     "fix": "pnpm lint --fix && pnpm format",
     "format": "prettier --write .",
-    "lint": "pnpm --filter web exec astro sync && oxlint --max-warnings=46",
+    "lint": "pnpm --filter web exec astro sync && oxlint --max-warnings=43",
     "security:check": "pnpm audit --audit-level=moderate",
     "test": "turbo test",
     "test:browser": "playwright test",

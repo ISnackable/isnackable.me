@@ -25,7 +25,6 @@ const thumbnailSuffix = "/thumbnails";
 const byteRange = /^bytes=(\d+)-(\d*)$/;
 
 export const filesBindings = {
-  ARCJET_KEY: "",
   FILES_BASE_DIRECTORY: rootPath.join("/"),
   FILES_CLIENT_ID: clientId,
   FILES_CLIENT_SECRET: "fixture-only-client-secret",

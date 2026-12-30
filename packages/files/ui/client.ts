@@ -10,6 +10,11 @@ export async function fetchBrowsePage(
   signal?: AbortSignal
 ): Promise<BrowsePage> {
   const response = await fetch(url, { signal, redirect: "error" });
+  // An edge rate limit can return HTML or an empty body before the Worker runs.
+  if (response.status === 429) {
+    await response.body?.cancel();
+    throw new FilesError("rate-limited");
+  }
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const { data } = errorResponseSchema.safeParse(body);
