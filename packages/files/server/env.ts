@@ -12,7 +12,8 @@ const schema = z.object({
 
 export function readFilesEnv() {
   const values = Object.fromEntries(
-    Object.keys(schema.shape).map((key) => [key, process.env[key] || undefined])
+    Object.keys(schema.shape).map((key) => [key, process.env[key] || undefined]),
   );
+
   return schema.safeParse(values).data;
 }

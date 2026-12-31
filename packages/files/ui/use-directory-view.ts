@@ -1,5 +1,6 @@
-import type { FileSystemView } from "@repo/design-system/components/extend/file-system";
 import { useSyncExternalStore } from "react";
+
+import type { FileSystemView } from "@repo/design-system/components/extend/file-system";
 
 const viewKey = "files:view";
 const viewEvent = "files:view-changed";
@@ -8,6 +9,7 @@ let fallbackView: FileSystemView | undefined;
 function subscribeView(change: () => void) {
   window.addEventListener("storage", change);
   window.addEventListener(viewEvent, change);
+
   return () => {
     window.removeEventListener("storage", change);
     window.removeEventListener(viewEvent, change);
@@ -18,6 +20,7 @@ function readView(): FileSystemView {
   if (fallbackView) {
     return fallbackView;
   }
+
   try {
     return window.localStorage.getItem(viewKey) === "icons" ? "icons" : "list";
   } catch {
@@ -32,14 +35,12 @@ function writeView(view: FileSystemView) {
   } catch {
     fallbackView = view;
   }
+
   window.dispatchEvent(new Event(viewEvent));
 }
 
 export function useDirectoryView() {
-  const view = useSyncExternalStore<FileSystemView>(
-    subscribeView,
-    readView,
-    () => "list"
-  );
+  const view = useSyncExternalStore<FileSystemView>(subscribeView, readView, () => "list");
+
   return [view, writeView] as const;
 }

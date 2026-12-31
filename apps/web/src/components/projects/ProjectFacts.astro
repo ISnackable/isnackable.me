@@ -1,11 +1,13 @@
 ---
-import type { PROJECT_QUERY_RESULT } from "@repo/cms/sanity.types";
-import { cn } from "@repo/design-system/lib/utils";
-import { buttonVariants } from "@repo/design-system/components/ui/button";
-import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
-import { stegaClean } from "@sanity/client/stega";
 import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
 import Code2Icon from "@lucide/astro/icons/code-xml";
+import { stegaClean } from "@sanity/client/stega";
+
+import type { PROJECT_QUERY_RESULT } from "@repo/cms/sanity.types";
+import { buttonVariants } from "@repo/design-system/components/ui/button";
+import { cn } from "@repo/design-system/lib/utils";
+import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
+
 import ContentTags from "../content/ContentTags.astro";
 
 interface Props {
@@ -19,7 +21,9 @@ const formatDate = (value?: string | null) => {
   if (!value) {
     return null;
   }
+
   const date = new Date(`${stegaClean(value)}T00:00:00Z`);
+
   return Number.isNaN(date.getTime())
     ? null
     : new Intl.DateTimeFormat(locale, {
@@ -28,17 +32,14 @@ const formatDate = (value?: string | null) => {
         timeZone: "UTC",
       }).format(date);
 };
+
 const start = formatDate(project.startDate);
 const end = formatDate(project.endDate);
 const status = project.status ? stegaClean(project.status) : null;
 const statusLabel =
-  status === "inProgress" || status === "completed" || status === "archived"
-    ? copy[status]
-    : null;
+  status === "inProgress" || status === "completed" || status === "archived" ? copy[status] : null;
 const period = start
-  ? [start, end ?? (status === "inProgress" ? copy.present : null)]
-      .filter(Boolean)
-      .join(" — ")
+  ? [start, end ?? (status === "inProgress" ? copy.present : null)].filter(Boolean).join(" — ")
   : end;
 const facts = [
   { label: copy.role, value: project.role },
@@ -70,7 +71,7 @@ const hidden = !(
     ) : null}
     {project.technologies?.length ? (
       <div class="flex flex-wrap items-center gap-3">
-        <p class="text-muted-foreground text-sm">{copy.technologies}</p>
+        <p class="text-sm text-muted-foreground">{copy.technologies}</p>
         <ContentTags values={project.technologies} />
       </div>
     ) : null}

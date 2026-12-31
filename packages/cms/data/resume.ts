@@ -1,4 +1,5 @@
 import type { Locale } from "@repo/internationalization/locales";
+
 import { RESUME_LANGUAGES_QUERY, RESUME_QUERY } from "../queries/resume";
 import type { RESUME_QUERY_RESULT } from "../sanity.types";
 import { sanityFetch } from "../server/fetch";

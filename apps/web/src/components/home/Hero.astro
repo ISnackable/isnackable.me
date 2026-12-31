@@ -1,18 +1,21 @@
 ---
+import { stegaClean } from "@sanity/client/stega";
+
 import type { HeroSectionContent } from "@repo/cms/content/pages";
 import type { SiteSettings } from "@repo/cms/content/site";
-import { getHeroContent } from "./hero-content";
-import SanityImage from "@/components/SanityImage.astro";
 import { contentText } from "@repo/cms/content/text";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
-import { stegaClean } from "@sanity/client/stega";
+
+import SanityImage from "@/components/SanityImage.astro";
+
 import Github from "../github-logo.svg";
 import ContributionFrame from "./contributions/ContributionFrame.astro";
 import ContributionGraph from "./contributions/ContributionGraph.astro";
-import HeroIdentity from "./HeroIdentity.astro";
 import { HeroFolder } from "./folder/hero-folder";
+import { getHeroContent } from "./hero-content";
 import layout from "./hero-layout.module.css";
+import HeroIdentity from "./HeroIdentity.astro";
 import Lanyard from "./lanyard/Lanyard.astro";
 import MusicPlayer from "./music/MusicPlayer.astro";
 import PhotoCollage from "./PhotoCollage.astro";
@@ -25,16 +28,8 @@ interface Props {
 
 const { content: hero, site } = Astro.props;
 const { dictionary, locale } = Astro.locals;
-const {
-  name,
-  hasDecorations,
-  username,
-  badge,
-  folderItems,
-  folderLabel,
-  tracks,
-  collagePhotos,
-} = getHeroContent(hero, dictionary.web.home, site.social.github);
+const { name, hasDecorations, username, badge, folderItems, folderLabel, tracks, collagePhotos } =
+  getHeroContent(hero, dictionary.web.home, site.social.github);
 ---
 
 {!hasDecorations ? (
@@ -55,7 +50,7 @@ const {
             <div
               class={cn(
                 layout.feature,
-                "rotate-[4deg] transition-transform duration-300 ease-out hover:-translate-y-2 hover:rotate-0 hover:scale-105",
+                "rotate-[4deg] transition-transform duration-300 ease-out hover:-translate-y-2 hover:scale-105 hover:rotate-0",
               )}
             >
               <SanityImage
@@ -79,11 +74,7 @@ const {
         {site.social.github ? (
           <a
             aria-label="GitHub"
-            class={cn(
-              buttonVariants({ variant: "ghost" }),
-              layout.github,
-              "hover:bg-transparent!",
-            )}
+            class={cn(buttonVariants({ variant: "ghost" }), layout.github, "hover:bg-transparent!")}
             href={site.social.github}
             rel="noopener noreferrer"
             target="_blank"
@@ -125,10 +116,7 @@ const {
       {username ? (
         <div
           data-slot="contributions-panel"
-          class={cn(
-            layout.contributions,
-            "rounded-lg border bg-background p-2",
-          )}
+          class={cn(layout.contributions, "rounded-lg border bg-background p-2")}
         >
           <ContributionGraph
             server:defer
@@ -149,7 +137,7 @@ const {
           class={cn(
             layout.sticker,
             collagePhotos.length > 0 && layout.stickerWithCollage,
-            "-rotate-[6deg] transition-transform duration-300 ease-out hover:-translate-y-2 hover:rotate-0 hover:scale-150",
+            "-rotate-[6deg] transition-transform duration-300 ease-out hover:-translate-y-2 hover:scale-150 hover:rotate-0",
           )}
         >
           <SanityImage
@@ -163,10 +151,7 @@ const {
       ) : null}
       {collagePhotos.length ? (
         <div class={layout.collage}>
-          <PhotoCollage
-            caption={contentText(hero?.galleryCaption)}
-            photos={collagePhotos}
-          />
+          <PhotoCollage caption={contentText(hero?.galleryCaption)} photos={collagePhotos} />
         </div>
       ) : null}
     </div>

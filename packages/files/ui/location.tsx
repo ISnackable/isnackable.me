@@ -1,3 +1,6 @@
+import { HouseIcon } from "lucide-react";
+import { Fragment } from "react";
+
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -8,8 +11,7 @@ import {
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import type { FilesMessages } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
-import { HouseIcon } from "lucide-react";
-import { Fragment } from "react";
+
 import { browseHref } from "../contracts/paths";
 import { BrowseLink } from "./browse-link";
 
@@ -52,21 +54,17 @@ export function FileLocation({
         </BreadcrumbItem>
         {path.map((name, index) => {
           const segment = path.slice(0, index + 1);
+
           return (
             <Fragment key={browseHref(locale, segment)}>
               <BreadcrumbSeparator className="shrink-0" />
-              <BreadcrumbItem className="min-w-0 max-w-full wrap-anywhere">
+              <BreadcrumbItem className="max-w-full min-w-0 wrap-anywhere">
                 {index === path.length - 1 ? (
-                  <h1
-                    aria-current="page"
-                    className="font-normal text-foreground"
-                  >
+                  <h1 aria-current="page" className="font-normal text-foreground">
                     {name}
                   </h1>
                 ) : (
-                  <BreadcrumbLink
-                    render={<BrowseLink locale={locale} path={segment} />}
-                  >
+                  <BreadcrumbLink render={<BrowseLink locale={locale} path={segment} />}>
                     {name}
                   </BreadcrumbLink>
                 )}

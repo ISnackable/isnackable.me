@@ -1,5 +1,7 @@
-import { siteConfig } from "@repo/config/site";
 import { stegaClean } from "@sanity/client/stega";
+
+import { siteConfig } from "@repo/config/site";
+
 import type { SETTINGS_QUERY_RESULT } from "../sanity.types";
 import { socialImageUrl } from "./images";
 import { contentText } from "./text";
@@ -10,11 +12,11 @@ export function httpsUrl(value: string | null | undefined): string {
   if (!value) {
     return "";
   }
+
   try {
     const url = new URL(stegaClean(value));
-    return url.protocol === "https:" && !url.username && !url.password
-      ? url.href
-      : "";
+
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
   } catch {
     return "";
   }
@@ -22,11 +24,13 @@ export function httpsUrl(value: string | null | undefined): string {
 
 export function githubUsername(value: string | null | undefined): string {
   const url = httpsUrl(value);
+
   return GITHUB_PROFILE_URL.exec(url)?.[1] ?? "";
 }
 
 export function resolveSiteSettings(document: SETTINGS_QUERY_RESULT) {
   const name = contentText(document?.title) || siteConfig.name;
+
   return {
     name,
     description: contentText(document?.description),
@@ -36,9 +40,7 @@ export function resolveSiteSettings(document: SETTINGS_QUERY_RESULT) {
     },
     twitterHandle: stegaClean(document?.twitterHandle ?? ""),
     social: {
-      github: githubUsername(document?.githubUrl)
-        ? httpsUrl(document?.githubUrl)
-        : "",
+      github: githubUsername(document?.githubUrl) ? httpsUrl(document?.githubUrl) : "",
       linkedin: httpsUrl(document?.linkedinUrl),
     },
     image: socialImageUrl(document?.ogImage),

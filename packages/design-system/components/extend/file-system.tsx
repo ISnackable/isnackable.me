@@ -1,13 +1,7 @@
 import { LayoutGridIcon, ListIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "../ui/table";
+
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
 import { formatFileSize } from "./file-format";
 import {
@@ -46,11 +40,7 @@ interface FileSystemProps {
   readonly locale: string;
   readonly onViewChange: (view: FileSystemView) => void;
   readonly renderItemActions?: (item: FileSystemItem) => ReactNode;
-  readonly renderLink: (
-    item: FileSystemItem,
-    children: ReactNode,
-    className: string
-  ) => ReactNode;
+  readonly renderLink: (item: FileSystemItem, children: ReactNode, className: string) => ReactNode;
   readonly selection?: {
     readonly all: ReactNode;
     readonly item: (item: FileSystemItem) => ReactNode;
@@ -63,7 +53,9 @@ function TileVisual({ item }: { readonly item: FileSystemItem }) {
   if (item.kind === "folder") {
     return <FileSystemFolderGlyph className="h-13 w-auto drop-shadow-sm" />;
   }
+
   const extension = displayExtension.exec(item.name)?.[1];
+
   return (
     <FileThumbnail
       className="w-12 rounded-sm shadow-xs"
@@ -71,7 +63,7 @@ function TileVisual({ item }: { readonly item: FileSystemItem }) {
         <span className="flex size-full flex-col items-center justify-center gap-1 bg-card text-muted-foreground">
           <FileTypeIcon className="size-4" fileName={item.name} />
           {extension && (
-            <span className="max-w-full truncate px-0.5 font-semibold text-[0.5rem] uppercase">
+            <span className="max-w-full truncate px-0.5 text-[0.5rem] font-semibold uppercase">
               {extension}
             </span>
           )}
@@ -104,16 +96,11 @@ export function FileSystem({
   });
 
   return (
-    <div
-      className="overflow-hidden rounded-xl border bg-card"
-      data-slot="file-system"
-    >
+    <div className="overflow-hidden rounded-xl border bg-card" data-slot="file-system">
       <FileSystemIconSpriteSheet />
       <div className="flex min-h-12 items-center gap-2 border-b px-3 py-2 sm:gap-3 sm:px-4">
         {selection && view === "icons" && (
-          <div className="flex size-8 shrink-0 items-center justify-center">
-            {selection.all}
-          </div>
+          <div className="flex size-8 shrink-0 items-center justify-center">{selection.all}</div>
         )}
         <div className="ms-auto flex min-w-0 items-center">{actions}</div>
         <ToggleGroup
@@ -128,18 +115,10 @@ export function FileSystem({
           value={[view]}
           variant="outline"
         >
-          <ToggleGroupItem
-            aria-label={labels.list}
-            title={labels.list}
-            value="list"
-          >
+          <ToggleGroupItem aria-label={labels.list} title={labels.list} value="list">
             <ListIcon aria-hidden />
           </ToggleGroupItem>
-          <ToggleGroupItem
-            aria-label={labels.grid}
-            title={labels.grid}
-            value="icons"
-          >
+          <ToggleGroupItem aria-label={labels.grid} title={labels.grid} value="icons">
             <LayoutGridIcon aria-hidden />
           </ToggleGroupItem>
         </ToggleGroup>
@@ -150,9 +129,7 @@ export function FileSystem({
             {items.map((item) => (
               <li
                 className="rounded-lg data-[state=selected]:bg-muted"
-                data-state={
-                  selection?.selectedKeys.has(item.key) ? "selected" : undefined
-                }
+                data-state={selection?.selectedKeys.has(item.key) ? "selected" : undefined}
                 key={item.key}
               >
                 {renderLink(
@@ -162,12 +139,10 @@ export function FileSystem({
                       <TileVisual item={item} />
                     </span>
                     <span className="flex w-full items-start justify-center gap-1 px-1.5 text-center text-xs leading-tight">
-                      <span className="line-clamp-2 break-all">
-                        {item.name}
-                      </span>
+                      <span className="line-clamp-2 break-all">{item.name}</span>
                     </span>
                   </>,
-                  "group flex h-[6.375rem] flex-col items-center gap-1.5 rounded-lg outline-none"
+                  "group flex h-[6.375rem] flex-col items-center gap-1.5 rounded-lg outline-none",
                 )}
                 {(selection || renderItemActions) && (
                   <div className="mt-1 flex items-center justify-center gap-0.5">
@@ -186,12 +161,8 @@ export function FileSystem({
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/35 hover:bg-muted/35">
-                {selection && (
-                  <TableHead className="w-11 ps-4">{selection.all}</TableHead>
-                )}
-                <TableHead className="px-4 text-muted-foreground">
-                  {labels.name}
-                </TableHead>
+                {selection && <TableHead className="w-11 ps-4">{selection.all}</TableHead>}
+                <TableHead className="px-4 text-muted-foreground">{labels.name}</TableHead>
                 <TableHead className="hidden w-40 text-muted-foreground sm:table-cell">
                   {labels.modified}
                 </TableHead>
@@ -208,23 +179,14 @@ export function FileSystem({
             <TableBody>
               {items.map((item) => {
                 const size =
-                  item.size === undefined
-                    ? undefined
-                    : formatFileSize(item.size, locale);
+                  item.size === undefined ? undefined : formatFileSize(item.size, locale);
+
                 return (
                   <TableRow
-                    data-state={
-                      selection?.selectedKeys.has(item.key)
-                        ? "selected"
-                        : undefined
-                    }
+                    data-state={selection?.selectedKeys.has(item.key) ? "selected" : undefined}
                     key={item.key}
                   >
-                    {selection && (
-                      <TableCell className="ps-4">
-                        {selection.item(item)}
-                      </TableCell>
-                    )}
+                    {selection && <TableCell className="ps-4">{selection.item(item)}</TableCell>}
                     <TableCell className="max-w-0 p-0">
                       {renderLink(
                         item,
@@ -232,36 +194,30 @@ export function FileSystem({
                           {item.kind === "folder" ? (
                             <FileSystemFolderGlyph className="w-5 shrink-0" />
                           ) : (
-                            <FileTypeIcon
-                              className="size-5"
-                              fileName={item.name}
-                            />
+                            <FileTypeIcon className="size-5" fileName={item.name} />
                           )}
                           <span className="flex min-w-0 flex-col gap-0.5">
                             <span className="truncate">{item.name}</span>
                             {size && (
-                              <span className="font-normal text-muted-foreground text-xs tabular-nums sm:hidden">
+                              <span className="text-xs font-normal text-muted-foreground tabular-nums sm:hidden">
                                 {size}
                               </span>
                             )}
                           </span>
                         </>,
-                        "flex min-h-11 items-center gap-2 px-2 py-2 font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:gap-3 sm:px-4"
+                        "flex min-h-11 items-center gap-2 px-2 py-2 font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:gap-3 sm:px-4",
                       )}
                     </TableCell>
-                    <TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
-                      {item.updatedAt &&
-                      Number.isFinite(Date.parse(item.updatedAt))
+                    <TableCell className="hidden text-xs text-muted-foreground sm:table-cell">
+                      {item.updatedAt && Number.isFinite(Date.parse(item.updatedAt))
                         ? date.format(new Date(item.updatedAt))
                         : "–"}
                     </TableCell>
-                    <TableCell className="hidden pe-4 text-right text-muted-foreground text-xs tabular-nums sm:table-cell">
+                    <TableCell className="hidden pe-4 text-right text-xs text-muted-foreground tabular-nums sm:table-cell">
                       {size ?? "–"}
                     </TableCell>
                     {renderItemActions && (
-                      <TableCell className="pr-3">
-                        {renderItemActions(item)}
-                      </TableCell>
+                      <TableCell className="pr-3">{renderItemActions(item)}</TableCell>
                     )}
                   </TableRow>
                 );

@@ -1,3 +1,6 @@
+import { CalendarDaysIcon, FileTypeIcon, HardDriveIcon, type LucideIcon } from "lucide-react";
+import { useMemo, type ReactNode } from "react";
+
 import { formatFileSize } from "@repo/design-system/components/extend/file-format";
 import {
   Card,
@@ -8,13 +11,7 @@ import {
 } from "@repo/design-system/components/ui/card";
 import type { FilesMessages } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
-import {
-  CalendarDaysIcon,
-  FileTypeIcon,
-  HardDriveIcon,
-  type LucideIcon,
-} from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+
 import type { FileDetails } from "../contracts/responses";
 import illustration from "./file-details.webp?url";
 
@@ -61,7 +58,7 @@ export function FileDetailsFallback({
         timeZoneName: "short",
         year: "numeric",
       }),
-    [locale]
+    [locale],
   );
   const checksums = [
     { label: "QuickXorHash", value: hashes?.quickXorHash },
@@ -93,10 +90,7 @@ export function FileDetailsFallback({
             {hasProperties && (
               <dl className="grid gap-3">
                 {hasModifiedDate && (
-                  <FileProperty
-                    icon={CalendarDaysIcon}
-                    label={messages.modified}
-                  >
+                  <FileProperty icon={CalendarDaysIcon} label={messages.modified}>
                     <time dateTime={modifiedAt}>
                       {modifiedDateFormat.format(new Date(modifiedAt))}
                     </time>
@@ -125,7 +119,7 @@ export function FileDetailsFallback({
                     >
                       <dt className="text-muted-foreground">{label}</dt>
                       <dd>
-                        <code className="break-all text-xs">{value}</code>
+                        <code className="text-xs break-all">{value}</code>
                       </dd>
                     </div>
                   ))}

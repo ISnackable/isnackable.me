@@ -1,40 +1,46 @@
 // @vitest-environment jsdom
 
+import { evaluate, parse } from "groq-js";
+import { beforeEach, expect, test } from "vitest";
+
 import { pageRoutes } from "@repo/cms/content/pages";
 import { RESUME_QUERY } from "@repo/cms/queries/resume";
 import { sanityClient } from "@repo/cms/server/client";
 import { locales } from "@repo/internationalization/locales";
-import { evaluate, parse } from "groq-js";
-import { beforeEach, expect, test } from "vitest";
+
 import { GET } from "../src/pages/sitemap.xml";
 import { evaluateSanityQuery } from "./fixtures/sanity-query";
 
 const requests: Request[] = [];
 let failNext: boolean;
+
 sanityClient.config({
   resolveFetch: () => (input, init) => {
     const request = new Request(input, init);
+
     requests.push(request);
+
     if (failNext) {
       failNext = false;
-      return Promise.resolve(
-        Response.json({ error: "CMS unavailable" }, { status: 400 })
-      );
+
+      return Promise.resolve(Response.json({ error: "CMS unavailable" }, { status: 400 }));
     }
+
     return evaluateSanityQuery(request, dataset);
   },
 });
 
 async function createSitemap() {
   const response = await GET();
+
   expect(response.headers.get("content-type")).toContain("application/xml");
-  const document = new DOMParser().parseFromString(
-    await response.text(),
-    "application/xml"
-  );
+  const document = new DOMParser().parseFromString(await response.text(), "application/xml");
+
   expect(document.documentElement.localName).toBe("urlset");
+
   return Array.from(document.querySelectorAll("url"), (element) => {
     const lastModified = element.querySelector("lastmod")?.textContent;
+
     return {
       url: element.querySelector("loc")?.textContent,
       lastModified: lastModified ? new Date(lastModified) : undefined,
@@ -52,19 +58,19 @@ beforeEach(() => {
 
 test("an empty CMS retains static routes without inventing modification dates", async () => {
   const entries = await createSitemap();
+
   expect(entries.map((entry) => entry.url)).toEqual(
     expect.arrayContaining([
       "https://example.com/en",
       "https://example.com/en/blog",
       "https://example.com/en/projects",
-    ])
+    ]),
   );
-  expect(entries.map((entry) => entry.url)).not.toContain(
-    "https://example.com/en/resume"
-  );
+  expect(entries.map((entry) => entry.url)).not.toContain("https://example.com/en/resume");
   expect(entries.every((entry) => entry.lastModified === undefined)).toBe(true);
   expect(requests).toHaveLength(1);
   const params = new URL(requests[0].url).searchParams;
+
   expect(params.get("perspective")).toBe("published");
   expect(params.has("resultSourceMap")).toBe(false);
 });
@@ -82,17 +88,19 @@ test.each(pageRoutes)(
       _updatedAt: updatedAt,
       seo: { noIndex: true },
     };
+
     dataset = [document];
     const hidden = (await createSitemap()).map((entry) => entry.url);
+
     expect(hidden).not.toContain(`https://example.com/en${path}`);
     expect(hidden).toContain(`https://example.com/ja${path}`);
     dataset = [{ ...document, seo: { noIndex: false } }];
     const restored = await createSitemap();
+
     expect(
-      restored.find((entry) => entry.url === `https://example.com/en${path}`)
-        ?.lastModified
+      restored.find((entry) => entry.url === `https://example.com/en${path}`)?.lastModified,
     ).toEqual(new Date(updatedAt));
-  }
+  },
 );
 
 test("hidden detail documents stay excluded while published translations and legal pages retain their paths", async () => {
@@ -113,6 +121,7 @@ test("hidden detail documents stay excluded while published translations and leg
     { _type: "legalPage", language: "zh", slug: { current: "yinsi" } },
   ];
   const urls = (await createSitemap()).map((entry) => entry.url);
+
   expect(urls).toContain("https://example.com/ja/blog/visible-post");
   expect(urls).not.toContain("https://example.com/en/blog/visible-post");
   expect(urls).not.toContain("https://example.com/en/projects/hidden-project");
@@ -127,6 +136,7 @@ test("hidden detail documents stay excluded while published translations and leg
 test("a failed CMS read returns a retryable response without a partial sitemap", async () => {
   failNext = true;
   const response = await GET();
+
   expect(response.status).toBe(503);
   expect(response.headers.get("Cache-Control")).toBe("no-store");
   expect(response.headers.get("Retry-After")).toBe("60");
@@ -143,6 +153,7 @@ test("résumé detail and sitemap choose the same complete profile once per loca
     lastName: "Author",
   };
   const _updatedAt = "2026-07-01T00:00:00Z";
+
   dataset = [
     { ...profile, _id: "a", lastName: "" },
     { ...profile, _id: "d", _createdAt: "2026-04-01T00:00:00Z" },
@@ -151,9 +162,8 @@ test("résumé detail and sitemap choose the same complete profile once per loca
     { ...profile, _id: "missing", language: "en", firstName: null },
     { ...profile, _id: "unsupported", language: "fr" },
   ];
-  const matches = (await createSitemap()).filter((entry) =>
-    entry.url?.endsWith("/resume")
-  );
+  const matches = (await createSitemap()).filter((entry) => entry.url?.endsWith("/resume"));
+
   expect(matches).toEqual([
     {
       url: "https://example.com/ja/resume",
@@ -161,8 +171,10 @@ test("résumé detail and sitemap choose the same complete profile once per loca
     },
   ]);
   const query = parse(RESUME_QUERY);
+
   const select = async (locale: string) =>
     (await evaluate(query, { dataset, params: { locale } })).get();
+
   expect(await select("ja")).toMatchObject({ _id: "b" });
   expect(await select("en")).toBeNull();
 });
@@ -175,6 +187,7 @@ test("reserved route segments stay out of the sitemap", async () => {
     { _type: "legalPage", language: "ja", slug: { current: ".." } },
   ];
   const entries = await createSitemap();
+
   expect(entries).toHaveLength(locales.length * pageRoutes.length);
 });
 
@@ -197,15 +210,14 @@ test("the fixed page identity controls sitemap visibility regardless of creation
       seo: { noIndex: true },
     },
   ];
-  expect((await createSitemap()).map((entry) => entry.url)).toContain(
-    "https://example.com/en"
-  );
+  expect((await createSitemap()).map((entry) => entry.url)).toContain("https://example.com/en");
 });
 
 test("sitemap encodes non-ASCII and XML-sensitive characters in slugs", async () => {
   dataset = [{ _type: "post", slug: { current: "夏 & 秋" }, language: "ja" }];
   const entries = await createSitemap();
+
   expect(entries.map((entry) => entry.url)).toContain(
-    "https://example.com/ja/blog/%E5%A4%8F%20%26%20%E7%A7%8B"
+    "https://example.com/ja/blog/%E5%A4%8F%20%26%20%E7%A7%8B",
   );
 });

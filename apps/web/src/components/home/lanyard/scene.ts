@@ -18,28 +18,24 @@ import {
   Vector2,
   WebGLRenderer,
 } from "three";
+
+import { buildCardGeometry, buildClampGeometry } from "./geometry";
 import {
   BEVEL,
   CAMERA_DISTANCE,
   CAMERA_FOV,
-  CLAMP_BODY,
   cardLayout,
-  strapWidth,
+  CLAMP_BODY,
   EYELET_RADIUS,
   RING_ANGLE,
   RING_RADIUS,
   RING_TUBE,
+  strapWidth,
   THICKNESS,
 } from "./layout";
-import { buildCardGeometry, buildClampGeometry } from "./geometry";
 import type { Simulation } from "./simulation";
 import { buildBandGeometry, createStrapUpdater } from "./strap";
-import {
-  buildEnvironment,
-  buildGrainTexture,
-  buildWeaveTexture,
-  paintStrap,
-} from "./textures";
+import { buildEnvironment, buildGrainTexture, buildWeaveTexture, paintStrap } from "./textures";
 
 const glossyFinish = {
   roughness: 0.42,
@@ -51,6 +47,7 @@ const glossyFinish = {
 // through filtering and blending so transparent texels cannot darken the type.
 function createInk(canvas: OffscreenCanvas) {
   const texture = new CanvasTexture(canvas);
+
   texture.premultiplyAlpha = true;
   const material = new ShaderMaterial({
     transparent: true,
@@ -80,6 +77,7 @@ function createInk(canvas: OffscreenCanvas) {
       }
     `,
   });
+
   return { texture, material };
 }
 
@@ -91,29 +89,33 @@ export function createBadgeScene(canvas: OffscreenCanvas, sim: Simulation) {
     alpha: true,
     powerPreference: "high-performance",
   });
+
   renderer.setClearColor(0x00_00_00, 0);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1;
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const scene = new Scene();
+
   scene.environment = buildEnvironment(renderer).texture;
   const camera = new PerspectiveCamera(CAMERA_FOV, 1, 1, 100);
+
   camera.position.z = CAMERA_DISTANCE;
   const keyLight = new DirectionalLight(0xff_ff_ff, 1.6);
+
   keyLight.position.set(-2.5, 4, 6);
   const fillLight = new DirectionalLight(0xff_ff_ff, 0.35);
+
   fillLight.position.set(3, -1, 4);
   scene.add(keyLight, fillLight);
 
   const frontCanvas = new OffscreenCanvas(1, 1);
   const backCanvas = new OffscreenCanvas(1, 1);
   const strapCanvas = new OffscreenCanvas(1, 1);
-  const { texture: frontTexture, material: frontInkMaterial } =
-    createInk(frontCanvas);
-  const { texture: backTexture, material: backInkMaterial } =
-    createInk(backCanvas);
+  const { texture: frontTexture, material: frontInkMaterial } = createInk(frontCanvas);
+  const { texture: backTexture, material: backInkMaterial } = createInk(backCanvas);
   const strapTexture = new CanvasTexture(strapCanvas);
+
   strapTexture.colorSpace = SRGBColorSpace;
   strapTexture.anisotropy = anisotropy;
   strapTexture.wrapS = ClampToEdgeWrapping;
@@ -160,28 +162,27 @@ export function createBadgeScene(canvas: OffscreenCanvas, sim: Simulation) {
   const backMesh = new Mesh(geometry.face, backMaterial);
   const frontInk = new Mesh(geometry.face, frontInkMaterial);
   const backInk = new Mesh(geometry.face, backInkMaterial);
+
   frontInk.renderOrder = 1;
   backInk.renderOrder = 1;
-  const ring = new Mesh(
-    new TorusGeometry(RING_RADIUS, RING_TUBE, 18, 72),
-    metalMaterial
-  );
+  const ring = new Mesh(new TorusGeometry(RING_RADIUS, RING_TUBE, 18, 72), metalMaterial);
+
   ring.rotation.y = RING_ANGLE;
   cardGroup.add(bodyMesh, frontMesh, backMesh, frontInk, backInk, ring);
   scene.add(cardGroup);
 
   const bandGeometry = buildBandGeometry();
   const band = new Mesh(bandGeometry, bandMaterial);
+
   band.frustumCulled = false;
   scene.add(band);
 
   const clampGroup = new Group();
   const clampMesh = new Mesh(buildClampGeometry(strapWidth), metalMaterial);
+
   clampMesh.position.y = EYELET_RADIUS + CLAMP_BODY / 2 - 0.004;
-  const eyelet = new Mesh(
-    new TorusGeometry(EYELET_RADIUS, 0.0105, 14, 40),
-    metalMaterial
-  );
+  const eyelet = new Mesh(new TorusGeometry(EYELET_RADIUS, 0.0105, 14, 40), metalMaterial);
+
   clampGroup.add(clampMesh, eyelet);
   scene.add(clampGroup);
 
@@ -195,30 +196,21 @@ export function createBadgeScene(canvas: OffscreenCanvas, sim: Simulation) {
   ring.position.set(0, cardLayout.ringY, 0);
 
   const tileRatio = paintStrap(strapCanvas);
+
   weave.repeat.set(2, 2 * tileRatio);
   strapTexture.needsUpdate = true;
-  const updateStrap = createStrapUpdater(
-    sim,
-    camera,
-    bandGeometry,
-    clampGroup,
-    tileRatio
-  );
+  const updateStrap = createStrapUpdater(sim, camera, bandGeometry, clampGroup, tileRatio);
   const hitTargets: Mesh[] = [bodyMesh, frontMesh, backMesh];
+
   function setTheme(isDark: boolean) {
     // Shade the rim in sRGB, before Three converts colors to linear space.
-    const [red, green, blue] = isDark
-      ? [17 / 255, 19 / 255, 18 / 255]
-      : [1, 1, 1];
+    const [red, green, blue] = isDark ? [17 / 255, 19 / 255, 18 / 255] : [1, 1, 1];
+
     frontMaterial.color.setRGB(red, green, blue, SRGBColorSpace);
     backMaterial.color.set(isDark ? "#1a1c1b" : "#f9f9f9");
-    edgeMaterial.color.setRGB(
-      red * 0.92,
-      green * 0.92,
-      blue * 0.92,
-      SRGBColorSpace
-    );
+    edgeMaterial.color.setRGB(red * 0.92, green * 0.92, blue * 0.92, SRGBColorSpace);
   }
+
   const render = () => {
     cardGroup.position.copy(sim.body.position);
     cardGroup.quaternion.copy(sim.body.quaternion);

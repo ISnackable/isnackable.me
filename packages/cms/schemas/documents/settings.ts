@@ -3,6 +3,7 @@ import { LinkIcon } from "@sanity/icons/Link";
 import { SearchIcon } from "@sanity/icons/Search";
 import { UserIcon } from "@sanity/icons/User";
 import { defineField, defineType } from "sanity";
+
 import { hiddenAllFieldsGroup } from "../shared/editorial";
 
 const TWITTER_HANDLE = /^@[A-Za-z0-9_]{1,15}$/;
@@ -29,8 +30,7 @@ export const settings = defineType({
       title: "Site title",
       type: "string",
       group: "identity",
-      description:
-        "Website name in the header, footer and default page metadata.",
+      description: "Website name in the header, footer and default page metadata.",
       validation: (rule) => rule.required(),
     }),
     defineField({
@@ -62,8 +62,7 @@ export const settings = defineType({
       title: "Author name",
       type: "string",
       group: "identity",
-      description:
-        "Used in page metadata. Edit the homepage name in Hero scene.",
+      description: "Used in page metadata. Edit the homepage name in Hero scene.",
     }),
     defineField({
       name: "authorUrl",
@@ -80,17 +79,14 @@ export const settings = defineType({
       group: "social",
       description: "Include @. Used in sharing metadata.",
       validation: (rule) =>
-        rule
-          .regex(TWITTER_HANDLE)
-          .warning("Use @ followed by the account handle."),
+        rule.regex(TWITTER_HANDLE).warning("Use @ followed by the account handle."),
     }),
     defineField({
       name: "githubUrl",
       title: "GitHub profile",
       type: "url",
       group: "social",
-      description:
-        "Also used for the homepage link and contributions. Leave empty to hide both.",
+      description: "Also used for the homepage link and contributions. Leave empty to hide both.",
       validation: (rule) =>
         rule
           .uri({ scheme: ["https"] })
@@ -98,7 +94,7 @@ export const settings = defineType({
             (value) =>
               !value ||
               GITHUB_PROFILE_URL.test(value) ||
-              "Use a GitHub profile URL without extra paths or query parameters."
+              "Use a GitHub profile URL without extra paths or query parameters.",
           ),
     }),
     defineField({

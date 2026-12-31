@@ -4,6 +4,7 @@ import { requireFilesRedis } from "./redis";
 const browseFreshSeconds = 15;
 const browseStaleSeconds = 15;
 const browseLifetimeSeconds = browseFreshSeconds + browseStaleSeconds;
+
 export type WaitUntil = (work: Promise<void>) => void;
 
 interface BrowseSnapshot {
@@ -27,22 +28,24 @@ async function refreshSnapshot(
   redis: ReturnType<typeof requireFilesRedis>,
   key: string,
   freshUntil: number,
-  load: () => Promise<BrowsePage>
+  load: () => Promise<BrowsePage>,
 ) {
   // Claim one refresh per stale snapshot across server instances.
   const claim = await redis.set(`${key}:refresh:${freshUntil}`, "1", {
     ex: browseLifetimeSeconds,
     nx: true,
   });
+
   if (!claim) {
     return;
   }
 
   const refreshed = snapshot(await load());
+
   await redis.eval<[number, string, number], number>(
     replaceBrowseSnapshot,
     [key],
-    [freshUntil, JSON.stringify(refreshed), browseLifetimeSeconds]
+    [freshUntil, JSON.stringify(refreshed), browseLifetimeSeconds],
   );
 }
 
@@ -54,35 +57,34 @@ interface FirstPageRequest {
 }
 
 /** Serve a stale first page briefly while one Worker refreshes it in the background. */
-export async function readCachedFirstPage({
-  key,
-  load,
-  signal,
-  waitUntil,
-}: FirstPageRequest) {
+export async function readCachedFirstPage({ key, load, signal, waitUntil }: FirstPageRequest) {
   const redis = requireFilesRedis();
   const cached = await redis.get<BrowseSnapshot>(key).catch(() => null);
   const now = Date.now();
+
   if (cached && now < cached.freshUntil + browseStaleSeconds * 1000) {
     if (now >= cached.freshUntil) {
       waitUntil(
         refreshSnapshot(redis, key, cached.freshUntil, () =>
-          load(AbortSignal.timeout(10_000))
+          load(AbortSignal.timeout(10_000)),
         ).catch(() => {
           console.warn({
             operation: "files.browse.refresh",
             outcome: "failed",
             durationMs: Date.now() - now,
           });
-        })
+        }),
       );
     }
+
     return cached.page;
   }
 
   const page = await load(signal);
+
   await redis
     .set(key, snapshot(page), { ex: browseLifetimeSeconds, nx: true })
     .catch(() => undefined);
+
   return page;
 }

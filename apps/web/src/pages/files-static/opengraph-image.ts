@@ -10,6 +10,6 @@ export function GET() {
       label: "Files",
       title: "OneDrive Index",
     },
-    "en"
+    "en",
   );
 }

@@ -1,10 +1,12 @@
 ---
-import { readerHref } from "@/lib/routes";
 import { getLegalLinks } from "@repo/cms/data/navigation";
 import { contentPath } from "@repo/config/routes";
 
+import { readerHref } from "@/lib/routes";
+
 const { language, pages } = await getLegalLinks(Astro.locals.locale);
 const [page] = pages;
+
 if (page) {
   return Astro.redirect(
     readerHref(contentPath(language, "legal", page.slug), Astro.locals.preview),

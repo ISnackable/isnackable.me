@@ -1,11 +1,13 @@
 ---
 import ChevronDown from "@lucide/astro/icons/chevron-down";
 import Info from "@lucide/astro/icons/info";
-import TriangleAlert from "@lucide/astro/icons/triangle-exclamation-point";
 import Lightbulb from "@lucide/astro/icons/lightbulb";
+import TriangleAlert from "@lucide/astro/icons/triangle-exclamation-point";
 import { PortableText } from "@portabletext/astro";
 import { stegaClean } from "@sanity/client/stega";
+
 import type { VisualModule } from "@repo/cms/modules/types";
+
 import SanityImage from "../SanityImage.astro";
 import Link from "./Link.astro";
 import ModuleFrame from "./ModuleFrame.astro";
@@ -16,12 +18,10 @@ interface Props {
 const { node } = Astro.props;
 const components = { mark: { link: Link } };
 const hidden = Boolean(node.attributes?.hidden);
-const text =
-  "flex flex-col gap-3 [&_ol]:ml-5 [&_ol]:list-decimal [&_ul]:ml-5 [&_ul]:list-disc";
+const text = "flex flex-col gap-3 [&_ol]:ml-5 [&_ol]:list-decimal [&_ul]:ml-5 [&_ul]:list-disc";
 const tone = node._type === "calloutModule" ? (node.tone ?? "note") : "note";
 const Icon = { warning: TriangleAlert, tip: Lightbulb, note: Info }[tone];
-const source =
-  node._type === "quoteModule" ? stegaClean(node.sourceUrl ?? "") : "";
+const source = node._type === "quoteModule" ? stegaClean(node.sourceUrl ?? "") : "";
 const linked = /^https?:\/\//i.test(source);
 ---
 
@@ -55,15 +55,10 @@ const linked = /^https?:\/\//i.test(source);
           class:list={[
             text,
             "col-start-2 text-sm text-balance md:text-pretty",
-            tone === "warning"
-              ? "text-destructive/90"
-              : "text-muted-foreground",
+            tone === "warning" ? "text-destructive/90" : "text-muted-foreground",
           ]}
         >
-          <PortableText
-            components={components}
-            value={structuredClone(node.body ?? [])}
-          />
+          <PortableText components={components} value={structuredClone(node.body ?? [])} />
         </div>
       </aside>
     )}
@@ -78,33 +73,23 @@ const linked = /^https?:\/\//i.test(source);
             {node.attribution && node.sourceLabel ? " · " : null}
             {node.sourceLabel && (
               <cite class="not-italic">
-                {linked ? (
-                  <a href={source}>{node.sourceLabel}</a>
-                ) : (
-                  node.sourceLabel
-                )}
+                {linked ? <a href={source}>{node.sourceLabel}</a> : node.sourceLabel}
               </cite>
             )}
           </figcaption>
         )}
       </figure>
     )}
-    {(node._type === "galleryModule" || node._type === "accordionModule") &&
-      node.title && (
-        <h2
-          class="mb-5 font-semibold text-xl tracking-tight"
-          data-module-title="true"
-        >
-          {node.title}
-        </h2>
-      )}
+    {(node._type === "galleryModule" || node._type === "accordionModule") && node.title && (
+      <h2 class="mb-5 text-xl font-semibold tracking-tight" data-module-title="true">
+        {node.title}
+      </h2>
+    )}
     {node._type === "galleryModule" && (
       <div
         class:list={[
           "grid grid-cols-1 items-start gap-5",
-          node.columns === 3
-            ? "sm:grid-cols-3"
-            : node.columns !== 1 && "sm:grid-cols-2",
+          node.columns === 3 ? "sm:grid-cols-3" : node.columns !== 1 && "sm:grid-cols-2",
         ]}
         data-gallery
       >
@@ -122,7 +107,7 @@ const linked = /^https?:\/\//i.test(source);
                   />
                 </div>
                 {image.caption && (
-                  <figcaption class="mt-2 text-muted-foreground text-sm leading-relaxed">
+                  <figcaption class="mt-2 text-sm leading-relaxed text-muted-foreground">
                     {image.caption}
                   </figcaption>
                 )}
@@ -142,14 +127,8 @@ const linked = /^https?:\/\//i.test(source);
             {item.title}
             <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
-          <div
-            class:list={[text, "pb-4 text-sm"]}
-            data-slot="accordion-content"
-          >
-            <PortableText
-              components={components}
-              value={structuredClone(item.body ?? [])}
-            />
+          <div class:list={[text, "pb-4 text-sm"]} data-slot="accordion-content">
+            <PortableText components={components} value={structuredClone(item.body ?? [])} />
           </div>
         </details>
       ))}

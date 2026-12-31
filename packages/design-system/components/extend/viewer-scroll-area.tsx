@@ -1,7 +1,8 @@
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
+import { useMemo, type Ref } from "react";
+
 import { ScrollBar } from "@repo/design-system/components/ui/scroll-area";
 import { cn } from "@repo/design-system/lib/utils";
-import { type Ref, useMemo } from "react";
 
 type ViewerScrollAreaProps = ScrollAreaPrimitive.Root.Props & {
   readonly orientation?: "vertical" | "horizontal" | "both";
@@ -30,14 +31,11 @@ export function ViewerScrollArea({
   } = viewportProps ?? {};
   const composedViewportRef = useMemo(
     () => composeRefs(viewportPropsRef, viewportRef),
-    [viewportPropsRef, viewportRef]
+    [viewportPropsRef, viewportRef],
   );
 
   return (
-    <ScrollAreaPrimitive.Root
-      className={cn("size-full min-h-0", className)}
-      {...props}
-    >
+    <ScrollAreaPrimitive.Root className={cn("size-full min-h-0", className)} {...props}>
       <ScrollAreaPrimitive.Viewport
         {...resolvedViewportProps}
         className={cn(
@@ -47,7 +45,7 @@ export function ViewerScrollArea({
           scrollbarGutter && orientation !== "vertical" && "pb-3.5",
           scrollbarGutter && orientation !== "horizontal" && "pe-3.5",
           viewportPropsClassName,
-          viewportClassName
+          viewportClassName,
         )}
         data-slot="scroll-area-viewport"
         ref={composedViewportRef}
@@ -67,6 +65,7 @@ function composeRefs<T>(...refs: Array<Ref<T> | undefined>) {
       if (!ref) {
         continue;
       }
+
       if (typeof ref === "function") {
         ref(node);
       } else {

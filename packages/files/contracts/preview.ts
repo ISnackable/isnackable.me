@@ -66,40 +66,44 @@ const text = new Set([
 ]);
 
 export type DocumentFormat = keyof typeof documents;
+
 const textPreviewLimit = 512 * 1024;
+
 export const markdownImageOrigins = [
   "https://avatars.githubusercontent.com",
   "https://img.shields.io",
 ] as const;
+
 const documentPreviewLimit = 25 * 1024 * 1024;
 
 function isDocumentFormat(extension: string): extension is DocumentFormat {
   return Object.hasOwn(documents, extension);
 }
 
-function mimeFrom<T extends Record<string, string>>(
-  table: T,
-  extension: string
-) {
+function mimeFrom<T extends Record<string, string>>(table: T, extension: string) {
   return Object.hasOwn(table, extension) ? table[extension] : undefined;
 }
 
 export function previewType(name: string) {
-  const extension = name.includes(".")
-    ? (name.split(".").at(-1) ?? "").toLowerCase()
-    : "";
+  const extension = name.includes(".") ? (name.split(".").at(-1) ?? "").toLowerCase() : "";
   const imageType = mimeFrom(images, extension);
+
   if (imageType) {
     return { kind: "image", mime: imageType } as const;
   }
+
   const audioType = mimeFrom(audio, extension);
+
   if (audioType) {
     return { kind: "audio", mime: audioType } as const;
   }
+
   const videoType = mimeFrom(video, extension);
+
   if (videoType) {
     return { kind: "video", mime: videoType } as const;
   }
+
   if (isDocumentFormat(extension)) {
     return {
       format: extension,
@@ -107,15 +111,19 @@ export function previewType(name: string) {
       mime: documents[extension],
     } as const;
   }
+
   if (markdown.has(extension)) {
     return { kind: "markdown", mime: textMime } as const;
   }
+
   if (extension === "url") {
     return { kind: "link", mime: textMime } as const;
   }
+
   if (text.has(extension)) {
     return { kind: "text", mime: textMime } as const;
   }
+
   return { kind: "unknown", mime: "application/octet-stream" } as const;
 }
 
@@ -132,20 +140,16 @@ export function previewByteLimit(type: ReturnType<typeof previewType>) {
   }
 }
 
-export function canPreview(
-  type: ReturnType<typeof previewType>,
-  size?: number
-) {
+export function canPreview(type: ReturnType<typeof previewType>, size?: number) {
   const limit = previewByteLimit(type);
-  return (
-    type.kind !== "unknown" &&
-    (limit === undefined || (size !== undefined && size <= limit))
-  );
+
+  return type.kind !== "unknown" && (limit === undefined || (size !== undefined && size <= limit));
 }
 
 export function shortcutUrl(body: string) {
   const target = shortcutLine.exec(body)?.[1]?.trim();
   const url = target && URL.parse(target);
+
   return url &&
     (url.protocol === "https:" || url.protocol === "http:") &&
     !url.username &&

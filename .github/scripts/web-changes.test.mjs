@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { webPlan } from "./web-changes.mjs";
 
 const workspaces = ["apps/web", "packages/cms", "packages/shared"];
@@ -44,13 +45,14 @@ for (const [path, expected] of [
         unreleased: [path],
         workspaces,
       }),
-      expected
+      expected,
     );
   });
 }
 
 const docs = "docs/development.md";
 const source = "apps/web/src/pages/index.astro";
+
 for (const [name, event, changed, unreleased, expected] of [
   ["web pull request", "pull_request", [docs, source], null, checks],
   ["docs pull request", "pull_request", [docs], null, quality],
@@ -58,27 +60,12 @@ for (const [name, event, changed, unreleased, expected] of [
   ["manual verification", "workflow_dispatch", null, null, checks],
   ["first or unconfirmed deployment", "push", [docs], null, release],
   ["missed web release", "push", [docs], [source, docs], release],
-  [
-    "old test changes do not repeat",
-    "push",
-    [docs],
-    ["tests/fixture.ts", docs],
-    quality,
-  ],
+  ["old test changes do not repeat", "push", [docs], ["tests/fixture.ts", docs], quality],
   ["reverted before publishing", "push", [source], [], checks],
-  [
-    "mixed test and source changes",
-    "push",
-    ["tests/test.ts", source],
-    [source],
-    release,
-  ],
+  ["mixed test and source changes", "push", ["tests/test.ts", source], [source], release],
 ]) {
   await test(name, () => {
-    assert.deepEqual(
-      webPlan({ event, enabled: true, changed, unreleased, workspaces }),
-      expected
-    );
+    assert.deepEqual(webPlan({ event, enabled: true, changed, unreleased, workspaces }), expected);
   });
 }
 
@@ -91,6 +78,6 @@ await test("a fork without deployment configuration only runs checks", () => {
       unreleased: null,
       workspaces,
     }),
-    checks
+    checks,
   );
 });

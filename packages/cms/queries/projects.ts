@@ -1,10 +1,7 @@
 import { defineQuery } from "groq";
+
 import { contentFragment } from "./content";
-import {
-  entrySeoFragment,
-  imageFragment,
-  translationFragment,
-} from "./fragments";
+import { entrySeoFragment, imageFragment, translationFragment } from "./fragments";
 import { entryLayoutFragment } from "./navigation";
 
 const listedProjects = `*[_type == "project" && language == $locale && defined(slug.current) && seo.noIndex != true]`;

@@ -1,4 +1,5 @@
 import type { BlogFilters } from "@repo/cms/data/blog";
+
 import { parsePage } from "../../lib/pagination";
 
 export function parseBlogFilters(params: URLSearchParams): BlogFilters {

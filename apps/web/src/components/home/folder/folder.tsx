@@ -1,19 +1,24 @@
-import ReactBitsFolder from "@repo/design-system/components/Folder";
-import { useTheme } from "@repo/design-system/use-theme";
 import {
   Children,
-  type CSSProperties,
   isValidElement,
-  type ReactNode,
   useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
 } from "react";
 
+import ReactBitsFolder from "@repo/design-system/components/Folder";
+import { useTheme } from "@repo/design-system/use-theme";
+
 const desktopQuery = "(min-width: 80rem)";
+
 const subscribe = (onChange: () => void) => {
   const media = window.matchMedia(desktopQuery);
+
   media.addEventListener("change", onChange);
+
   return () => media.removeEventListener("change", onChange);
 };
+
 const getDesktop = () => window.matchMedia(desktopQuery).matches;
 const getServerDesktop = () => false;
 
@@ -31,17 +36,10 @@ const folderTheme = {
   "--folder-paper-text": "var(--card-foreground)",
   "--folder-focus": "var(--ring)",
   "--folder-ground": "color-mix(in oklch, var(--foreground) 14%, transparent)",
-  "--folder-ground-soft":
-    "color-mix(in oklch, var(--foreground) 8%, transparent)",
+  "--folder-ground-soft": "color-mix(in oklch, var(--foreground) 8%, transparent)",
 } as CSSProperties;
 
-export function Folder({
-  children,
-  label,
-}: {
-  children?: ReactNode;
-  label: string;
-}) {
+export function Folder({ children, label }: { children?: ReactNode; label: string }) {
   const desktop = useSyncExternalStore(subscribe, getDesktop, getServerDesktop);
   const { theme } = useTheme();
   const entries = Children.toArray(children).filter(isValidElement).slice(0, 3);

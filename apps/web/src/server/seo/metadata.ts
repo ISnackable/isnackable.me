@@ -23,8 +23,7 @@ const ogLocaleMap: Record<string, string> = {
   zh: "zh_CN",
 };
 
-export const openGraphLocale = (locale: string) =>
-  ogLocaleMap[locale] || "en_US";
+export const openGraphLocale = (locale: string) => ogLocaleMap[locale] || "en_US";
 
 export function createMetadata({
   title,

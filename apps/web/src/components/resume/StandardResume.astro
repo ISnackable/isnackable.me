@@ -1,8 +1,4 @@
 ---
-import SanityImage from "../SanityImage.astro";
-import ResumeSection from "./ResumeSection.astro";
-import { resumeDownload, websiteUrl } from "./links";
-import { resumeSections, type SectionKey } from "./sections";
 import Code2Icon from "@lucide/astro/icons/code-xml";
 import DownloadIcon from "@lucide/astro/icons/download";
 import GlobeIcon from "@lucide/astro/icons/globe";
@@ -10,13 +6,19 @@ import LinkIcon from "@lucide/astro/icons/link";
 import MailIcon from "@lucide/astro/icons/mail";
 import MapPinIcon from "@lucide/astro/icons/map-pin";
 import PhoneIcon from "@lucide/astro/icons/phone";
+import { stegaClean } from "@sanity/client/stega";
+
 import { contentText } from "@repo/cms/content/text";
 import type { ResumeData } from "@repo/cms/data/resume";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
 import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
-import { stegaClean } from "@sanity/client/stega";
+
+import SanityImage from "../SanityImage.astro";
+import { resumeDownload, websiteUrl } from "./links";
+import ResumeSection from "./ResumeSection.astro";
+import { resumeSections, type SectionKey } from "./sections";
 
 const mainSectionKeys = new Set<SectionKey>(["professional", "projects"]);
 
@@ -65,9 +67,7 @@ const socialLinks = [
   {
     key: "linkedin",
     icon: LinkIcon,
-    url: linkedin
-      ? `https://linkedin.com/in/${encodeURIComponent(linkedin)}`
-      : null,
+    url: linkedin ? `https://linkedin.com/in/${encodeURIComponent(linkedin)}` : null,
   },
 ].filter((link) => link.url !== null);
 
@@ -75,12 +75,8 @@ const orderedSections = resumeSections(profile.sectionOrder).filter((key) =>
   profile[key === "professional" ? "experiences" : key]?.some(Boolean),
 );
 
-const mainSections = orderedSections.filter((section) =>
-  mainSectionKeys.has(section),
-);
-const sidebarSections = orderedSections.filter(
-  (section) => !mainSectionKeys.has(section),
-);
+const mainSections = orderedSections.filter((section) => mainSectionKeys.has(section));
+const sidebarSections = orderedSections.filter((section) => !mainSectionKeys.has(section));
 ---
 
 <main class="portfolio-content site-shell content-page">
@@ -91,7 +87,7 @@ const sidebarSections = orderedSections.filter(
           <div class="relative shrink-0">
             <div
               id="resume-portrait"
-              class="relative flex size-24 shrink-0 select-none items-center justify-center overflow-hidden rounded-full border bg-primary/10 font-bold text-4xl text-primary md:size-28"
+              class="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-primary/10 text-4xl font-bold text-primary select-none md:size-28"
             >
               <span class="hidden only:block" aria-hidden="true">
                 {initials}
@@ -112,12 +108,10 @@ const sidebarSections = orderedSections.filter(
 
         <div class="flex flex-1 flex-col gap-4">
           <div>
-            <h1 class="mb-2 font-semibold text-4xl text-foreground tracking-tight md:text-5xl">
+            <h1 class="mb-2 text-4xl font-semibold tracking-tight text-foreground md:text-5xl">
               {displayName}
             </h1>
-            {tagline ? (
-              <p class="text-muted-foreground text-xl md:text-2xl">{tagline}</p>
-            ) : null}
+            {tagline ? <p class="text-xl text-muted-foreground md:text-2xl">{tagline}</p> : null}
           </div>
 
           <div class="flex flex-wrap justify-center gap-3 pt-2 md:justify-start">
@@ -201,9 +195,7 @@ const sidebarSections = orderedSections.filter(
         {mainSections.map((sectionKey) => (
           <div>
             <ResumeSection {sectionKey} {profile} {copy} />
-            {sectionKey === mainSections.at(-1) ? null : (
-              <hr class="mt-10 border-border/60" />
-            )}
+            {sectionKey === mainSections.at(-1) ? null : <hr class="mt-10 border-border/60" />}
           </div>
         ))}
       </div>
@@ -212,9 +204,7 @@ const sidebarSections = orderedSections.filter(
         {sidebarSections.map((sectionKey) => (
           <div>
             <ResumeSection {sectionKey} {profile} {copy} />
-            {sectionKey === sidebarSections.at(-1) ? null : (
-              <hr class="mt-10 border-border/60" />
-            )}
+            {sectionKey === sidebarSections.at(-1) ? null : <hr class="mt-10 border-border/60" />}
           </div>
         ))}
       </div>
@@ -223,11 +213,11 @@ const sidebarSections = orderedSections.filter(
 </main>
 
 <script>
-  const portrait = document.querySelector<HTMLImageElement>(
-    "#resume-portrait img",
-  );
+  const portrait = document.querySelector<HTMLImageElement>("#resume-portrait img");
+
   if (portrait) {
     portrait.addEventListener("error", () => portrait.remove());
+
     if (portrait.complete && !portrait.naturalWidth) {
       portrait.remove();
     }

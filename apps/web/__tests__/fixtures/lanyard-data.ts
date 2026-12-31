@@ -12,8 +12,7 @@ export const fixtureDictionary: LanyardDictionary = {
   cardBackProfile: {
     title: "Access Profile",
     subtitle: "Building thoughtful interfaces",
-    description:
-      "I build websites and tools that make everyday life a little easier.",
+    description: "I build websites and tools that make everyday life a little easier.",
     footer: "Click to flip back",
   },
 };

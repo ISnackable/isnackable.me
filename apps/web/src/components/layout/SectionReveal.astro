@@ -26,9 +26,7 @@ interface Props {
       { rootMargin: "0px 0px -32px 0px" },
     );
 
-    for (const section of document.querySelectorAll<HTMLElement>(
-      ".section-reveal",
-    )) {
+    for (const section of document.querySelectorAll<HTMLElement>(".section-reveal")) {
       if (section.getBoundingClientRect().top >= window.innerHeight) {
         section.dataset.reveal = "pending";
         observer.observe(section);

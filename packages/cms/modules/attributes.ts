@@ -31,9 +31,7 @@ export const moduleAttributes = defineType({
       validation: (rule) =>
         rule
           .regex(anchorPattern)
-          .error(
-            "Start with a letter, then use letters, numbers, underscores or hyphens."
-          ),
+          .error("Start with a letter, then use letters, numbers, underscores or hyphens."),
     }),
   ],
 });

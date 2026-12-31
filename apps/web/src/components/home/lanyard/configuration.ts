@@ -22,4 +22,5 @@ export const badgeConfiguration = z.object({
 });
 
 export type BadgeConfiguration = z.infer<typeof badgeConfiguration>;
+
 export type LanyardDictionary = BadgeConfiguration["dictionary"];

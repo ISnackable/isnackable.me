@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 } from "three";
+
 import {
   ANCHOR_OFFSET,
   BEVEL,
@@ -36,9 +37,12 @@ export interface Simulation {
 }
 
 export const JOINTS = 4;
+
 const NODE_WEIGHT = 1 / 0.05;
 const MAX_STEP = 1 / 960;
+
 export const PHYSICS_STEP = 1 / 120;
+
 const ITERATIONS = 2;
 const FLIP_SPIN = 9;
 // The badge has unit mass. Scale the band forces by the number of segments.
@@ -65,9 +69,10 @@ export const createSimulation = (): Simulation => {
   const { width, height, hangY } = cardLayout;
   const depthSquared = (THICKNESS + BEVEL * 2) ** 2;
   const anchorY = VIEW_HEIGHT / 2 + ANCHOR_OFFSET;
-  const hangTop =
-    VIEW_HEIGHT / 2 - VIEW_HEIGHT * CARD_TOP + (hangY - height / 2);
+  const hangTop = VIEW_HEIGHT / 2 - VIEW_HEIGHT * CARD_TOP + (hangY - height / 2);
+
   nodes[0].set(0, anchorY, 0);
+
   return {
     nodes,
     previous: vectors(),
@@ -85,7 +90,7 @@ export const createSimulation = (): Simulation => {
       inverseInertia: new Vector3(
         12 / (height * height + depthSquared),
         12 / (width * width + depthSquared),
-        12 / (width * width + height * height)
+        12 / (width * width + height * height),
       ),
       hang: new Vector3(0, hangY, 0),
     },
@@ -115,13 +120,15 @@ const applyInverseInertia = (body: Body, vector: Vector3, out: Vector3) => {
   out.set(
     out.x * body.inverseInertia.x,
     out.y * body.inverseInertia.y,
-    out.z * body.inverseInertia.z
+    out.z * body.inverseInertia.z,
   );
+
   return out.applyQuaternion(body.quaternion);
 };
 
 const rotateBody = (q: Quaternion, w: Vector3) => {
   const { x: qx, y: qy, z: qz, w: qw } = q;
+
   q.x += 0.5 * (w.x * qw + w.y * qz - w.z * qy);
   q.y += 0.5 * (w.y * qw + w.z * qx - w.x * qz);
   q.z += 0.5 * (w.z * qw + w.x * qy - w.y * qx);
@@ -131,6 +138,7 @@ const rotateBody = (q: Quaternion, w: Vector3) => {
 
 const bodyWeight = (body: Body, r: Vector3, normal: Vector3) => {
   const rn = scratch.c.crossVectors(r, normal);
+
   return 1 + rn.dot(applyInverseInertia(body, rn, scratch.d));
 };
 
@@ -138,7 +146,7 @@ const pushBody = (body: Body, r: Vector3, impulse: Vector3) => {
   body.position.add(impulse);
   rotateBody(
     body.quaternion,
-    applyInverseInertia(body, scratch.e.crossVectors(r, impulse), scratch.f)
+    applyInverseInertia(body, scratch.e.crossVectors(r, impulse), scratch.f),
   );
 };
 
@@ -149,16 +157,20 @@ const solveSegment = (sim: Simulation, i: number, h: number) => {
   const last = i === JOINTS - 1;
   const r = scratch.g;
   let b = nodes[i + 1];
+
   if (last) {
     r.copy(body.hang).applyQuaternion(body.quaternion);
     b = scratch.b.copy(body.position).add(r);
   }
+
   const delta = scratch.a.subVectors(b, a);
   const length = delta.length();
   const stretch = length - sim.rest;
+
   if (stretch <= 0 || length < 1e-9) {
     return;
   }
+
   const normal = delta.divideScalar(length);
   const wb = last ? bodyWeight(body, r, normal) : NODE_WEIGHT;
   const rate = (length - sim.lengths[i]) / h;
@@ -167,14 +179,19 @@ const solveSegment = (sim: Simulation, i: number, h: number) => {
     physics.spring * stretch +
     physics.bandDamping * Math.max(0, rate);
   const room = tension * h * h - sim.impulses[i];
+
   if (room <= 0) {
     return;
   }
+
   const lambda = Math.min(stretch / (wa + wb), room);
+
   sim.impulses[i] += lambda;
+
   if (wa) {
     a.addScaledVector(normal, lambda * wa);
   }
+
   if (last) {
     pushBody(body, r, normal.multiplyScalar(-lambda));
   } else {
@@ -184,11 +201,13 @@ const solveSegment = (sim: Simulation, i: number, h: number) => {
 
 export const placeHanging = (sim: Simulation) => {
   const { nodes, velocities, body } = sim;
+
   for (let i = 1; i <= JOINTS; i++) {
     nodes[i].copy(nodes[i - 1]);
     nodes[i].y -= sim.rest;
     velocities[i].set(0, 0, 0);
   }
+
   body.quaternion.identity();
   body.position.copy(nodes[JOINTS]).sub(body.hang);
   body.velocity.set(0, 0, 0);
@@ -205,6 +224,7 @@ export const stepSimulation = (sim: Simulation, dt: number, drag?: Vector3) => {
   if (dt <= 0) {
     return;
   }
+
   const steps = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6));
   const h = dt / steps;
   const { nodes, previous, velocities, body } = sim;
@@ -215,6 +235,7 @@ export const stepSimulation = (sim: Simulation, dt: number, drag?: Vector3) => {
   for (let s = 0; s < steps; s++) {
     for (let i = 1; i < JOINTS; i++) {
       const v = velocities[i];
+
       v.y -= physics.gravity * h;
       previous[i].copy(nodes[i]);
       nodes[i].addScaledVector(v, h);
@@ -225,43 +246,46 @@ export const stepSimulation = (sim: Simulation, dt: number, drag?: Vector3) => {
     const q = body.quaternion;
     const up = scratch.a.set(0, 1, 0).applyQuaternion(q);
     const front = scratch.b.set(-up.x * up.z, -up.y * up.z, 1 - up.z * up.z);
+
     if (front.lengthSq() > 1e-3) {
       const facing = scratch.d.set(0, 0, 1).applyQuaternion(q);
-      const raw = Math.atan2(
-        scratch.e.crossVectors(front, facing).dot(up),
-        front.dot(facing)
-      );
+      const raw = Math.atan2(scratch.e.crossVectors(front, facing).dot(up), front.dot(facing));
       let turned = raw - sim.twistRaw;
+
       if (turned > Math.PI) {
         turned -= Math.PI * 2;
       } else if (turned < -Math.PI) {
         turned += Math.PI * 2;
       }
+
       sim.twist += turned;
       sim.twistRaw = raw;
     }
+
     const spin = body.angular.dot(up);
+
     body.angular.addScaledVector(
       up,
-      (physics.twist * (sim.turn - sim.twist) - physics.twistDamping * spin) * h
+      (physics.twist * (sim.turn - sim.twist) - physics.twistDamping * spin) * h,
     );
+
     if (drag) {
       // A critically damped spring follows the pointer while the strap still
       // applies tension and torque. On release the current velocity carries on.
       const rate = 48;
+
       body.velocity
         .multiplyScalar(Math.max(0, 1 - 2 * rate * h))
-        .addScaledVector(
-          scratch.c.subVectors(drag, body.position),
-          rate * rate * h
-        );
+        .addScaledVector(scratch.c.subVectors(drag, body.position), rate * rate * h);
     } else {
       body.velocity.y -= physics.gravity * h;
     }
+
     body.position.addScaledVector(body.velocity, h);
     rotateBody(body.quaternion, scratch.f.copy(body.angular).multiplyScalar(h));
 
     sim.impulses.fill(0);
+
     for (let iteration = 0; iteration < ITERATIONS; iteration++) {
       for (let i = 0; i < JOINTS; i++) {
         solveSegment(sim, i, h);
@@ -273,86 +297,81 @@ export const stepSimulation = (sim: Simulation, dt: number, drag?: Vector3) => {
         .subVectors(nodes[i], previous[i])
         .divideScalar(h)
         .multiplyScalar(nodeDrag);
+
       v.multiplyScalar(1 / (1 + physics.nodeAir * v.length() * h));
     }
+
     body.velocity.subVectors(body.position, body.previous).divideScalar(h);
-    const dq = scratch.q
-      .copy(body.previousQuaternion)
-      .invert()
-      .premultiply(body.quaternion);
-    body.angular
-      .set(dq.x, dq.y, dq.z)
-      .multiplyScalar((2 / h) * (dq.w < 0 ? -1 : 1));
+    const dq = scratch.q.copy(body.previousQuaternion).invert().premultiply(body.quaternion);
+
+    body.angular.set(dq.x, dq.y, dq.z).multiplyScalar((2 / h) * (dq.w < 0 ? -1 : 1));
 
     const normal = scratch.a.set(0, 0, 1).applyQuaternion(body.quaternion);
     const across = body.velocity.dot(normal);
-    const along = scratch.b
-      .copy(body.velocity)
-      .addScaledVector(normal, -across);
+    const along = scratch.b.copy(body.velocity).addScaledVector(normal, -across);
+
     along.multiplyScalar(1 / (1 + physics.air * along.length() * h));
     body.velocity
       .copy(along)
-      .addScaledVector(
-        normal,
-        across / (1 + physics.broadside * Math.abs(across) * h)
-      )
+      .addScaledVector(normal, across / (1 + physics.broadside * Math.abs(across) * h))
       .multiplyScalar(linearDrag);
-    body.angular.multiplyScalar(
-      angularDrag / (1 + physics.spinAir * body.angular.length() * h)
-    );
+    body.angular.multiplyScalar(angularDrag / (1 + physics.spinAir * body.angular.length() * h));
+
     if (body.velocity.lengthSq() > 3600) {
       body.velocity.setLength(60);
     }
+
     if (body.angular.lengthSq() > 1600) {
       body.angular.setLength(40);
     }
 
-    nodes[JOINTS].copy(body.hang)
-      .applyQuaternion(body.quaternion)
-      .add(body.position);
+    nodes[JOINTS].copy(body.hang).applyQuaternion(body.quaternion).add(body.position);
+
     for (let i = 0; i < JOINTS; i++) {
       sim.lengths[i] = nodes[i].distanceTo(nodes[i + 1]);
     }
   }
 
   let energy = body.velocity.lengthSq() + body.angular.lengthSq() * 0.3;
+
   for (let i = 1; i < JOINTS; i++) {
     energy += velocities[i].lengthSq() * 0.05;
   }
+
   sim.calm = energy < 2e-4 ? sim.calm + dt : 0;
 };
 
-export const placeStartup = (
-  sim: Simulation,
-  reducedMotion: boolean,
-  restPosition: Vector3
-) => {
+export const placeStartup = (sim: Simulation, reducedMotion: boolean, restPosition: Vector3) => {
   placeHanging(sim);
+
   // Resolve the small strap extension before the first frame, so reduced-motion and
   // static previews use the same final framing as the settled live badge.
   for (let step = 0; step < 180; step++) {
     stepSimulation(sim, PHYSICS_STEP);
   }
+
   restPosition.copy(sim.body.position);
+
   if (!reducedMotion) {
     sim.body.position.y += cardLayout.height * LANYARD_ENTRANCE_RISE;
-    sim.body.quaternion.setFromAxisAngle(
-      scratch.c.set(0, 0, 1),
-      LANYARD_ENTRANCE_TILT
-    );
+    sim.body.quaternion.setFromAxisAngle(scratch.c.set(0, 0, 1), LANYARD_ENTRANCE_TILT);
     const hang = scratch.a
       .copy(sim.body.hang)
       .applyQuaternion(sim.body.quaternion)
       .add(sim.body.position);
+
     for (let i = 1; i <= JOINTS; i++) {
       sim.nodes[i].lerpVectors(sim.nodes[0], hang, i / JOINTS);
     }
   }
+
   sim.body.velocity.set(0, 0, 0);
   sim.body.angular.set(0, 0, 0);
+
   for (let i = 1; i < JOINTS; i++) {
     sim.velocities[i].set(0, 0, 0);
   }
+
   sim.calm = 0;
 };
 
@@ -360,6 +379,7 @@ export const placeStartup = (
 // for a drag or a flip, and keep the strap attached to the badge.
 export const placeReduced = (sim: Simulation, position: Vector3) => {
   const { body } = sim;
+
   body.position.copy(position);
   body.quaternion.setFromAxisAngle(scratch.a.set(0, 1, 0), sim.turn);
   body.velocity.set(0, 0, 0);
@@ -367,6 +387,7 @@ export const placeReduced = (sim: Simulation, position: Vector3) => {
   sim.twist = sim.turn;
   sim.twistRaw = sim.turn;
   const hang = scratch.b.copy(body.hang).add(body.position);
+
   for (let i = 1; i <= JOINTS; i++) {
     sim.nodes[i].lerpVectors(sim.nodes[0], hang, i / JOINTS);
     sim.velocities[i].set(0, 0, 0);
@@ -377,19 +398,20 @@ export const flipSimulation = (
   sim: Simulation,
   point: Vector3,
   camera: Vector3,
-  reducedMotion: boolean
+  reducedMotion: boolean,
 ) => {
   const body = sim.body;
   const up = scratch.a.set(0, 1, 0).applyQuaternion(body.quaternion);
   let direction = sim.turn > 0 ? -1 : 1;
+
   if (sim.turn === 0) {
     const away = scratch.c.subVectors(point, camera).normalize();
-    direction =
-      scratch.b.subVectors(point, body.position).cross(away).dot(up) < 0
-        ? -1
-        : 1;
+
+    direction = scratch.b.subVectors(point, body.position).cross(away).dot(up) < 0 ? -1 : 1;
   }
+
   sim.turn = sim.turn === 0 ? Math.PI * direction : 0;
+
   if (!reducedMotion) {
     body.angular.addScaledVector(up, FLIP_SPIN * direction);
   }

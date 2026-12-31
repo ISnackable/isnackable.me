@@ -1,14 +1,15 @@
-import { defaultLocale } from "@repo/internationalization/locales";
 import { defineQuery } from "groq";
-import {
-  moduleAttributesProjection,
-  visualModuleProjection,
-} from "../modules/query";
+
+import { defaultLocale } from "@repo/internationalization/locales";
+
+import { moduleAttributesProjection, visualModuleProjection } from "../modules/query";
 import { imageFragment, socialImageFragment } from "./fragments";
 
 // English pages use fixed singleton IDs. The translations plugin assigns its own IDs.
 export const pageIdentityFilter = `_type == "page" && (language != "${defaultLocale}" || _id == "page-" + route + "-" + language)`;
+
 export const pageByRoute = `*[${pageIdentityFilter} && route == $route && language == $locale][0]`;
+
 export const pageSeoText = `
   "title": coalesce(seo.title, select(route != "home" => title), ""),
   "description": coalesce(seo.description, select(route != "home" => description), "")

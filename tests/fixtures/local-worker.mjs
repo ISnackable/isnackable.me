@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+
 import { readBuildOutput } from "@cloudflare/build-output-utils";
 import { Miniflare } from "miniflare";
+
 import { hostname as host } from "./browser-servers.mjs";
 
 // Isolated instances can count outbound requests without sharing traffic with the browser server.
@@ -14,8 +16,9 @@ export async function createWorker({ outbound, bindings = {}, port = 0 }) {
     Object.entries(modules).map(async ([name, { type }]) => [
       name,
       { type, contents: await readFile(path.join(bundleDir, name)) },
-    ])
+    ]),
   );
+
   return new Miniflare({
     host,
     port,
@@ -36,10 +39,7 @@ export async function createWorker({ outbound, bindings = {}, port = 0 }) {
           env: {
             ...config.env,
             ...Object.fromEntries(
-              Object.entries(bindings).map(([key, value]) => [
-                key,
-                { type: "text", value },
-              ])
+              Object.entries(bindings).map(([key, value]) => [key, { type: "text", value }]),
             ),
           },
         },

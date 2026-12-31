@@ -1,45 +1,43 @@
 ---
-import { getPost } from "@repo/cms/data/blog";
-import { contentPath, localizedPath, routes } from "@repo/config/routes";
 import ArrowLeftIcon from "@lucide/astro/icons/arrow-left";
+
 import { getTableOfContents } from "@repo/cms/content/rich-text/headings";
 import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
+import { getPost } from "@repo/cms/data/blog";
+import { contentPath, localizedPath, routes } from "@repo/config/routes";
+
+import Sidebar from "@/components/blog/Sidebar.astro";
 import Comments from "@/components/Comments.astro";
-import { articleDiscussionTerm, getGiscusConfig } from "@/lib/giscus";
-import JsonLd from "@/components/JsonLd.astro";
-import { getContentSlug, readerHref } from "@/lib/routes";
-import { siteUrl } from "@/lib/site-url";
 import ArticleBody from "@/components/content/ArticleBody.astro";
 import ArticleMeta from "@/components/content/ArticleMeta.astro";
-import Sidebar from "@/components/blog/Sidebar.astro";
+import JsonLd from "@/components/JsonLd.astro";
 import Layout from "@/layouts/Layout.astro";
+import { articleDiscussionTerm, getGiscusConfig } from "@/lib/giscus";
+import { getContentSlug, readerHref } from "@/lib/routes";
+import { siteUrl } from "@/lib/site-url";
 import { getReaderEntry } from "@/server/reader-layout";
 
 const { locale, dictionary, preview } = Astro.locals;
 const slug = getContentSlug(Astro.request);
+
 if (!slug) {
   return Astro.rewrite("/404");
 }
+
 const result = await getReaderEntry(locale, { kind: "post", slug }, getPost);
+
 if (!result) {
   return Astro.rewrite("/404");
 }
 
 const { entry: post, layout } = result;
 const { content } = dictionary.web;
-const comments =
-  post.commentsEnabled && !preview && getGiscusConfig(process.env);
+const comments = post.commentsEnabled && !preview && getGiscusConfig(process.env);
 const title = post.title ?? content.untitled;
 const author = post.authors?.at(0)?.name;
 const body = post.content ?? [];
-const readingTime = content.readTime.replace(
-  "{minutes}",
-  String(getReadingTime(body)),
-);
-const permalink = new URL(
-  contentPath(locale, "blog", post.slug ?? slug),
-  siteUrl,
-);
+const readingTime = content.readTime.replace("{minutes}", String(getReadingTime(body)));
+const permalink = new URL(contentPath(locale, "blog", post.slug ?? slug), siteUrl);
 ---
 
 <Layout {...layout}>
@@ -62,28 +60,15 @@ const permalink = new URL(
       <div class="flex min-w-0 flex-col gap-8">
         <div class="article-measure text-lg">
           <a
-            class="inline-flex min-h-6 items-center gap-2 rounded-sm text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
-            href={readerHref(
-              localizedPath(locale, routes.blog),
-              Astro.locals.preview,
-            )}
+            class="inline-flex min-h-6 items-center gap-2 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            href={readerHref(localizedPath(locale, routes.blog), Astro.locals.preview)}
           >
             <ArrowLeftIcon aria-hidden="true" class="size-4" />
             {content.backToBlog}
           </a>
         </div>
-        <ArticleBody
-          content={body}
-          description={post.description}
-          image={post.image}
-          title={title}
-        >
-          <ArticleMeta
-            author={author}
-            date={post.date}
-            locale={locale}
-            readingTime={readingTime}
-          />
+        <ArticleBody content={body} description={post.description} image={post.image} title={title}>
+          <ArticleMeta author={author} date={post.date} locale={locale} readingTime={readingTime} />
         </ArticleBody>
         {comments && (
           <Comments
@@ -95,11 +80,7 @@ const permalink = new URL(
         )}
       </div>
       <aside class="sticky top-24 hidden max-h-[calc(100dvh-8rem)] self-start overflow-y-auto lg:block">
-        <Sidebar
-          copy={content}
-          tags={post.tags ?? []}
-          toc={getTableOfContents(body)}
-        />
+        <Sidebar copy={content} tags={post.tags ?? []} toc={getTableOfContents(body)} />
       </aside>
     </div>
   </main>

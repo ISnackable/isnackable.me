@@ -1,6 +1,8 @@
 ---
-import layout from "./hero-layout.module.css";
 import { cn } from "@repo/design-system/lib/utils";
+
+import layout from "./hero-layout.module.css";
+
 interface Props {
   interests: string;
   user: string;
@@ -11,11 +13,11 @@ const { interests, user } = Astro.props;
 <div
   data-terminal
   class={cn(
-    "border-border bg-background z-0 h-full max-h-100 w-full max-w-lg rounded-xl border backdrop-blur",
+    "z-0 h-full max-h-100 w-full max-w-lg rounded-xl border border-border bg-background backdrop-blur",
     layout.terminalPanel,
   )}
 >
-  <div class="border-border flex gap-x-2 border-b p-4">
+  <div class="flex gap-x-2 border-b border-border p-4">
     <span class="size-2 rounded-full bg-red-500"></span>
     <span class="size-2 rounded-full bg-yellow-500"></span>
     <span class="size-2 rounded-full bg-green-500"></span>
@@ -65,6 +67,7 @@ const { interests, user } = Astro.props;
       }
     }
   });
+
   for (const panel of document.querySelectorAll("[data-terminal]")) {
     observer.observe(panel);
   }

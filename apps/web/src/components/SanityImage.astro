@@ -1,8 +1,9 @@
 ---
-import { Image } from "astro:assets";
-import type { ProjectedImage } from "@repo/cms/content/images";
 import { SanityImage, type SanityImageProps } from "@sanity/astro/image";
 import { stegaClean } from "@sanity/client/stega";
+import { Image } from "astro:assets";
+
+import type { ProjectedImage } from "@repo/cms/content/images";
 
 interface Props extends Pick<
   SanityImageProps,
@@ -13,28 +14,18 @@ interface Props extends Pick<
   width?: number;
   height?: number;
 }
-const {
-  image,
-  fill,
-  class: className,
-  width,
-  height,
-  sizes = "100vw",
-  ...rest
-} = Astro.props;
+const { image, fill, class: className, width, height, sizes = "100vw", ...rest } = Astro.props;
+
 if (!image.asset) {
   return null;
 }
+
 const { asset, crop } = image;
 const svg = asset._id.endsWith("-svg") && stegaClean(asset.url);
 const intrinsic = asset.metadata?.dimensions?.width;
-const cropped =
-  intrinsic &&
-  Math.round(intrinsic * (1 - (crop?.left ?? 0) - (crop?.right ?? 0)));
+const cropped = intrinsic && Math.round(intrinsic * (1 - (crop?.left ?? 0) - (crop?.right ?? 0)));
 const maxWidth = Math.min(cropped || 2400, width ? width * 2 : 2400);
-const widths = [160, 320, 480, 640, 828, 1024, 1280, 1600, 1920].filter(
-  (size) => size < maxWidth,
-);
+const widths = [160, 320, 480, 640, 828, 1024, 1280, 1600, 1920].filter((size) => size < maxWidth);
 const attrs = { ...rest, alt: image.alt ?? "", width, height };
 ---
 

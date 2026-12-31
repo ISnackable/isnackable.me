@@ -1,7 +1,9 @@
-import { defaultLocale } from "@repo/internationalization/locales";
 import { DocumentIcon } from "@sanity/icons/Document";
 import { defineSingleton } from "sanity";
 import type { StructureBuilder } from "sanity/structure";
+
+import { defaultLocale } from "@repo/internationalization/locales";
+
 import { apiVersion } from "../api-version";
 import { getPageInitialValue, pageLabels, pageRoutes } from "../content/pages";
 import { localizedSchemaTypes } from "./localization";
@@ -14,7 +16,7 @@ export const pageSingletons = pageRoutes.map((route) =>
     schemaType: "page",
     title: pageLabels[route],
     initialValue: getPageInitialValue(route),
-  })
+  }),
 );
 
 function collection(S: StructureBuilder, type: string, title: string) {
@@ -25,7 +27,7 @@ function collection(S: StructureBuilder, type: string, title: string) {
         .title(title)
         .apiVersion(apiVersion)
         .filter("_type == $type && language == $language")
-        .params({ type, language: defaultLocale })
+        .params({ type, language: defaultLocale }),
     );
 }
 
@@ -57,16 +59,19 @@ export const structure = (S: StructureBuilder) =>
               S.divider(),
               collection(S, "resume", "Résumés"),
               collection(S, "legalPage", "Legal pages"),
-            ])
+            ]),
         ),
       S.listItem().singleton("settings"),
       S.divider(),
       ...S.documentTypeListItems().flatMap((item) => {
         const type = item.getId();
+
         if (!type || nestedTypes.has(type)) {
           return [];
         }
+
         const title = titles[type] ?? item.getTitle() ?? type;
+
         return localizedSchemaTypes.some((name) => name === type)
           ? [collection(S, type, title)]
           : [item.title(title).showCount()];

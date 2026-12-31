@@ -1,4 +1,5 @@
 import { defineQuery } from "groq";
+
 import { postBySlug } from "./blog";
 import { entrySeoFragment } from "./fragments";
 import { legalBySlug } from "./legal";

@@ -1,14 +1,14 @@
 import type { LanyardDictionary } from "./configuration";
 import {
+  details,
   FONT,
-  WIDTH,
-  HEIGHT,
   front,
   frontColors,
-  summaryText,
-  details,
-  socialMarks,
+  HEIGHT,
   portrait,
+  socialMarks,
+  summaryText,
+  WIDTH,
 } from "./face";
 
 type BadgeContext = OffscreenCanvasRenderingContext2D;
@@ -16,28 +16,37 @@ const WHITESPACE = /\s+/u;
 
 function textLines(ctx: BadgeContext, text: string, maxWidth: number) {
   const lines: string[] = [];
+
   for (const paragraph of text.split("\n")) {
     let line = "";
+
     for (const word of paragraph.split(WHITESPACE)) {
       const next = line ? `${line} ${word}` : word;
+
       if (ctx.measureText(next).width <= maxWidth) {
         line = next;
         continue;
       }
+
       if (line) {
         lines.push(line);
       }
+
       line = "";
+
       for (const character of Array.from(word)) {
         if (line && ctx.measureText(line + character).width > maxWidth) {
           lines.push(line);
           line = "";
         }
+
         line += character;
       }
     }
+
     lines.push(line);
   }
+
   return lines;
 }
 
@@ -68,35 +77,41 @@ function drawText(
     maxWidth = 550,
     maxLines = 1,
     lineHeight = size * 1.2,
-  }: TextOptions
+  }: TextOptions,
 ) {
   ctx.font = `${weight} ${size}px ${FONT}`;
   ctx.letterSpacing = `${letterSpacing}px`;
+
   if (fitWidth) {
     const width = ctx.measureText(text).width;
+
     if (width > maxWidth) {
       ctx.font = `${weight} ${(size * (maxWidth - 1)) / width}px ${FONT}`;
     }
   }
+
   ctx.fillStyle = color;
   // Center the font box inside the same line height as the HTML preview.
   ctx.textBaseline = "alphabetic";
   const metrics = ctx.measureText("Mg");
   const box = maxLines === 1 ? size : lineHeight;
-  const baseline =
-    y +
-    (box + metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
+  const baseline = y + (box + metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
   const lines = textLines(ctx, text, maxWidth);
+
   for (const [index, value] of lines.slice(0, maxLines).entries()) {
     let line = value;
+
     if (index === maxLines - 1 && lines.length > maxLines) {
       while (line && ctx.measureText(`${line}…`).width > maxWidth) {
         line = Array.from(line).slice(0, -1).join("");
       }
+
       line += "…";
     }
+
     ctx.fillText(line, x, baseline + index * lineHeight);
   }
+
   return y + Math.min(lines.length, maxLines) * lineHeight;
 }
 
@@ -104,17 +119,14 @@ function pill(
   ctx: BadgeContext,
   label: string,
   isDark: boolean,
-  {
-    x,
-    y,
-    width,
-    radius = 23,
-  }: { x: number; y: number; width: number; radius?: number }
+  { x, y, width, radius = 23 }: { x: number; y: number; width: number; radius?: number },
 ) {
   if (!label) {
     return;
   }
+
   const colors = isDark ? frontColors.dark : frontColors.light;
+
   ctx.beginPath();
   ctx.roundRect(x, y, width, 46, radius);
   ctx.fillStyle = colors.pill;
@@ -124,6 +136,7 @@ function pill(
   ctx.stroke();
   ctx.font = `400 22px ${FONT}`;
   const textWidth = Math.min(width - 24, ctx.measureText(label).width);
+
   drawText(ctx, label, {
     color: colors.label,
     size: 22,
@@ -133,12 +146,7 @@ function pill(
   });
 }
 
-function socialMark(
-  ctx: BadgeContext,
-  path: string,
-  x: number,
-  isDark: boolean
-) {
+function socialMark(ctx: BadgeContext, path: string, x: number, isDark: boolean) {
   pill(ctx, " ", isDark, { x, y: 870, width: 46, radius: 12 });
   ctx.save();
   ctx.translate(x + 8, 878);
@@ -153,11 +161,13 @@ function paintFront(
   ctx: BadgeContext,
   profile: LanyardDictionary["badgeProfile"],
   isDark: boolean,
-  avatar: ImageBitmap | null
+  avatar: ImageBitmap | null,
 ) {
   const colors = isDark ? frontColors.dark : frontColors.light;
+
   if (avatar) {
     const { x, y, radius, border, cropX, cropY, cropSize } = portrait;
+
     ctx.save();
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -172,7 +182,7 @@ function paintFront(
       x - radius,
       y - radius,
       radius * 2,
-      radius * 2
+      radius * 2,
     );
     ctx.restore();
     ctx.beginPath();
@@ -181,6 +191,7 @@ function paintFront(
     ctx.lineWidth = border;
     ctx.stroke();
   }
+
   if (profile.status) {
     ctx.beginPath();
     ctx.arc(428, 243, 11, 0, Math.PI * 2);
@@ -188,19 +199,23 @@ function paintFront(
     ctx.fill();
     drawText(ctx, profile.status, { ...front.status, color: colors.status });
   }
+
   drawText(ctx, profile.pass, { ...front.pass, color: colors.pass });
   const nameBottom = drawText(ctx, profile.name, {
     ...front.name,
     color: colors.name,
   });
+
   drawText(ctx, summaryText(profile), {
     ...front.summary,
     color: colors.summary,
     y: Math.max(front.summary.y, nameBottom + front.summaryGap),
   });
+
   for (const [index, position] of details.entries()) {
     pill(ctx, profile.details[index] ?? "", isDark, position);
   }
+
   for (const { path, x } of socialMarks) {
     socialMark(ctx, path, x, isDark);
   }
@@ -209,7 +224,7 @@ function paintFront(
 function paintBack(
   ctx: BadgeContext,
   profile: LanyardDictionary["cardBackProfile"],
-  isDark: boolean
+  isDark: boolean,
 ) {
   drawText(ctx, profile.title, {
     color: isDark ? "#f4f0ea" : "#111111",
@@ -251,19 +266,23 @@ export function paintBadgeFace(
   side: "front" | "back",
   dictionary: LanyardDictionary,
   isDark: boolean,
-  avatar: ImageBitmap | null
+  avatar: ImageBitmap | null,
 ) {
   const ctx = canvas.getContext("2d");
+
   if (!ctx) {
     return;
   }
+
   ctx.save();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.scale(canvas.width / WIDTH, canvas.height / HEIGHT);
+
   if (side === "front") {
     paintFront(ctx, dictionary.badgeProfile, isDark, avatar);
   } else {
     paintBack(ctx, dictionary.cardBackProfile, isDark);
   }
+
   ctx.restore();
 }

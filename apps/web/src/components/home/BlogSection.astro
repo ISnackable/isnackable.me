@@ -1,9 +1,10 @@
 ---
-import { localizedPath, routes } from "@repo/config/routes";
 import type { WritingSectionContent } from "@repo/cms/content/pages";
 import { contentText } from "@repo/cms/content/text";
 import type { LATEST_POSTS_QUERY_RESULT } from "@repo/cms/sanity.types";
+import { localizedPath, routes } from "@repo/config/routes";
 import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
+
 import BlogCard from "../blog/BlogCard.astro";
 import ContentEmpty from "../content/ContentEmpty.astro";
 import SectionHeading from "../content/SectionHeading.astro";
@@ -37,11 +38,6 @@ const { content } = dictionary.web;
       ))}
     </div>
   ) : (
-    posts && (
-      <ContentEmpty
-        description={content.writingEmptyBody}
-        title={content.writingEmpty}
-      />
-    )
+    posts && <ContentEmpty description={content.writingEmptyBody} title={content.writingEmpty} />
   )}
 </section>

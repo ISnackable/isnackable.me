@@ -46,8 +46,7 @@
   margin-left: calc(4 * var(--phone-unit, 1px));
   transform-origin: top center;
   scale: 1.38;
-  translate: calc(65 * var(--phone-unit, 1px) - 125px)
-    calc(-96 * var(--phone-unit, 1px));
+  translate: calc(65 * var(--phone-unit, 1px) - 125px) calc(-96 * var(--phone-unit, 1px));
 }
 
 .media {

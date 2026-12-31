@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import ReactBitsFolder from "@repo/design-system/components/Folder";
 import { act, createElement, type ReactElement } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import ReactBitsFolder from "@repo/design-system/components/Folder";
 
 let container: HTMLDivElement;
 let root: Root | undefined;
@@ -28,6 +29,7 @@ afterEach(() => {
     act(() => root?.unmount());
     root = undefined;
   }
+
   container.remove();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -35,7 +37,9 @@ afterEach(() => {
 
 function serverMarkup(element: ReactElement) {
   const browserDocument = document;
+
   vi.stubGlobal("document", undefined);
+
   try {
     return renderToString(element);
   } finally {
@@ -55,9 +59,11 @@ function folder(paperColor?: string) {
 
 function renderedFolder() {
   const element = container.querySelector<HTMLDivElement>('[data-mode="flap"]');
+
   if (!element) {
     throw new Error("Expected the rendered folder");
   }
+
   return element;
 }
 
@@ -68,18 +74,14 @@ test.each([undefined, "#fff", "#ffffff", "#FFFFFF"])(
     const errors = vi.spyOn(console, "error");
     const recoverableError = vi.fn();
     const element = folder(paperColor);
+
     container.innerHTML = serverMarkup(element);
     const server = renderedFolder();
     const serverStyle = server.getAttribute("style");
-    expect(server.style.getPropertyValue("--folder-paper")).toBe(
-      "rgb(255, 255, 255)"
-    );
-    expect(server.style.getPropertyValue("--folder-paper-ink")).toBe(
-      "rgb(227, 227, 227)"
-    );
-    expect(server.style.getPropertyValue("--folder-paper-ink-strong")).toBe(
-      "rgb(184, 184, 184)"
-    );
+
+    expect(server.style.getPropertyValue("--folder-paper")).toBe("rgb(255, 255, 255)");
+    expect(server.style.getPropertyValue("--folder-paper-ink")).toBe("rgb(227, 227, 227)");
+    expect(server.style.getPropertyValue("--folder-paper-ink-strong")).toBe("rgb(184, 184, 184)");
     await act(async () => {
       root = hydrateRoot(container, element, {
         onRecoverableError: recoverableError,
@@ -91,7 +93,7 @@ test.each([undefined, "#fff", "#ffffff", "#FFFFFF"])(
     expect(canvas).not.toHaveBeenCalled();
     expect(errors).not.toHaveBeenCalled();
     expect(recoverableError).not.toHaveBeenCalled();
-  }
+  },
 );
 
 test("browser-only CSS colors hydrate consistently even after their resolved values are cached", async () => {
@@ -101,13 +103,15 @@ test("browser-only CSS colors hydrate consistently even after their resolved val
     fillStyle: "",
     getImageData: () => ({ data: new Uint8ClampedArray([255, 255, 255, 255]) }),
   };
+
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-    context as unknown as CanvasRenderingContext2D
+    context as unknown as CanvasRenderingContext2D,
   );
   const errors = vi.spyOn(console, "error");
   const recoverableError = vi.fn();
   const element = folder("white");
   const markup = serverMarkup(element);
+
   container.innerHTML = markup;
   await act(async () => {
     root = hydrateRoot(container, element, {
@@ -115,9 +119,7 @@ test("browser-only CSS colors hydrate consistently even after their resolved val
     });
     await Promise.resolve();
   });
-  expect(renderedFolder().style.getPropertyValue("--folder-paper")).toBe(
-    "rgb(255, 255, 255)"
-  );
+  expect(renderedFolder().style.getPropertyValue("--folder-paper")).toBe("rgb(255, 255, 255)");
   expect(serverMarkup(element)).toBe(markup);
   expect(errors).not.toHaveBeenCalled();
   expect(recoverableError).not.toHaveBeenCalled();

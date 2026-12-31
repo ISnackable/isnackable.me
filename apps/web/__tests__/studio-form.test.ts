@@ -1,10 +1,11 @@
+import { expect, test, vi } from "vitest";
+
 import {
   SafeStudioField,
   SafeStudioInput,
   SafeStudioItem,
 } from "@repo/cms/studio/components/safe-form-components";
 import { studioInputId } from "@repo/cms/studio/input-id";
-import { expect, test, vi } from "vitest";
 
 test("Studio input wrappers keep IDs, labels, descriptions and primitive array items in sync", () => {
   const id = 'sections[_key=="hero"].nameGraphic.paths[0]';
@@ -15,6 +16,7 @@ test("Studio input wrappers keep IDs, labels, descriptions and primitive array i
   const renderInput = vi.fn();
   const renderField = vi.fn();
   const renderItem = vi.fn();
+
   SafeStudioInput({
     id,
     path,
@@ -34,6 +36,7 @@ test("Studio input wrappers keep IDs, labels, descriptions and primitive array i
     renderDefault: renderItem,
   } as unknown as Parameters<typeof SafeStudioItem>[0]);
   const input = renderInput.mock.calls[0]?.[0];
+
   expect(input).toMatchObject({
     id: studioInputId(id),
     path,
@@ -47,9 +50,9 @@ test("Studio input wrappers keep IDs, labels, descriptions and primitive array i
     },
   });
   expect(renderField).toHaveBeenCalledWith(
-    expect.objectContaining({ inputId: studioInputId(id), path })
+    expect.objectContaining({ inputId: studioInputId(id), path }),
   );
   expect(renderItem).toHaveBeenCalledWith(
-    expect.objectContaining({ inputId: studioInputId(id), path })
+    expect.objectContaining({ inputId: studioInputId(id), path }),
   );
 });

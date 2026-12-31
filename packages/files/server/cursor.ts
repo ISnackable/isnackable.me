@@ -1,5 +1,7 @@
 import { createHmac } from "node:crypto";
+
 import { z } from "zod";
+
 import { FilesError } from "../contracts/errors";
 import { openJson, sealJson } from "./crypto";
 import { getSettings } from "./settings";
@@ -14,16 +16,10 @@ const cursor = z.object({
 });
 
 function cursorKey() {
-  return createHmac("sha256", getSettings().secret)
-    .update("file-list-cursor:v2")
-    .digest();
+  return createHmac("sha256", getSettings().secret).update("file-list-cursor:v2").digest();
 }
 
-export function sealCursor(
-  connectionId: string,
-  folderId: string,
-  nextLink: string
-) {
+export function sealCursor(connectionId: string, folderId: string, nextLink: string) {
   return sealJson(
     {
       connectionId,
@@ -31,20 +27,18 @@ export function sealCursor(
       folderId,
       nextLink,
     },
-    cursorKey()
+    cursorKey(),
   );
 }
 
-export function readCursor(
-  connectionId: string,
-  folderId: string,
-  value: string
-) {
+export function readCursor(connectionId: string, folderId: string, value: string) {
   if (!cursorPattern.test(value)) {
     throw new FilesError("invalid-cursor");
   }
+
   try {
     const result = cursor.parse(openJson(value, cursorKey()));
+
     if (
       result.connectionId === connectionId &&
       result.folderId === folderId &&
@@ -56,5 +50,6 @@ export function readCursor(
     // Keep malformed cursor payloads out of error details.
     throw new FilesError("invalid-cursor");
   }
+
   throw new FilesError("invalid-cursor");
 }

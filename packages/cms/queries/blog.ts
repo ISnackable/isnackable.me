@@ -1,11 +1,8 @@
 import { defineQuery } from "groq";
+
 import { articleTextProjection } from "../modules/query";
 import { contentFragment } from "./content";
-import {
-  entrySeoFragment,
-  imageFragment,
-  translationFragment,
-} from "./fragments";
+import { entrySeoFragment, imageFragment, translationFragment } from "./fragments";
 import { entryLayoutFragment } from "./navigation";
 
 const publicPostFilter = `_type == "post" && language == $locale && defined(slug.current) && seo.noIndex != true`;

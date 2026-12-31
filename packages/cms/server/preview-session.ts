@@ -2,7 +2,9 @@ import { jwtVerify, SignJWT } from "jose";
 import { z } from "zod";
 
 export const previewCookie = "sanity-preview-session";
+
 export const previewLifetimeSeconds = 4 * 60 * 60;
+
 const audience = "studio-preview";
 
 const releaseId = z
@@ -20,6 +22,7 @@ export const previewPerspective = z.union([
     .transform((value) => value.split(","))
     .pipe(releaseStack),
 ]);
+
 export type PreviewPerspective = z.infer<typeof previewPerspective>;
 
 // Rotating the server's Viewer token also invalidates every preview session.
@@ -30,7 +33,7 @@ function signingKey(token: string) {
 export function createPreviewSession(
   token: string,
   perspective: PreviewPerspective,
-  expiresAt = Math.floor(Date.now() / 1000) + previewLifetimeSeconds
+  expiresAt = Math.floor(Date.now() / 1000) + previewLifetimeSeconds,
 ) {
   return new SignJWT({ perspective })
     .setProtectedHeader({ alg: "HS256" })
@@ -46,9 +49,8 @@ export async function verifyPreviewSession(session: string, token: string) {
       audience,
       requiredClaims: ["exp"],
     });
-    const { data: perspective } = previewPerspective.safeParse(
-      payload.perspective
-    );
+    const { data: perspective } = previewPerspective.safeParse(payload.perspective);
+
     if (perspective && payload.exp) {
       return { perspective, expiresAt: payload.exp };
     }

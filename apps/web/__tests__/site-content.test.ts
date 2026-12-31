@@ -1,16 +1,14 @@
-import {
-  githubUsername,
-  httpsUrl,
-  resolveSiteSettings,
-} from "@repo/cms/content/site";
-import { SETTINGS_QUERY } from "@repo/cms/queries/settings";
-import type { SETTINGS_QUERY_RESULT } from "@repo/cms/sanity.types";
 import { evaluate, parse } from "groq-js";
 import { expect, test } from "vitest";
+
+import { githubUsername, httpsUrl, resolveSiteSettings } from "@repo/cms/content/site";
+import { SETTINGS_QUERY } from "@repo/cms/queries/settings";
+import type { SETTINGS_QUERY_RESULT } from "@repo/cms/sanity.types";
+
 import { createMetadata } from "@/server/seo/metadata";
 
 const settings = (
-  overrides: Partial<NonNullable<SETTINGS_QUERY_RESULT>> = {}
+  overrides: Partial<NonNullable<SETTINGS_QUERY_RESULT>> = {},
 ): NonNullable<SETTINGS_QUERY_RESULT> => ({
   title: null,
   description: null,
@@ -25,10 +23,12 @@ const settings = (
 
 test("an empty CMS has neutral branding and no fabricated identity or social accounts", () => {
   const site = resolveSiteSettings(null);
+
   expect(site.name).toBe("Portfolio");
   expect(site.author).toEqual({ name: "", url: "" });
   expect(site.social).toEqual({ github: "", linkedin: "" });
   const metadata = createMetadata({ title: "Home", site });
+
   expect(metadata.author).toBeUndefined();
   expect(metadata.twitterHandle).toBeUndefined();
   expect(metadata.title).toBe("Home | Portfolio");
@@ -48,9 +48,10 @@ test("site identity, authorship, descriptions, and social images come from the C
         crop: null,
         hotspot: null,
       },
-    })
+    }),
   );
   const metadata = createMetadata({ title: "Projects", site });
+
   expect(metadata.title).toBe("Projects | A studio");
   expect(new URL(site.image).searchParams.get("fm")).toBe("jpg");
   expect(metadata.description).toBe("Independent work.");
@@ -74,6 +75,7 @@ test("CMS links cannot use script URLs, credentials, or a different host for con
   ]) {
     expect(httpsUrl(value)).toBe("");
   }
+
   for (const value of [
     "https://github.com.evil.example/user",
     "https://example.com/user",
@@ -82,9 +84,8 @@ test("CMS links cannot use script URLs, credentials, or a different host for con
   ]) {
     expect(githubUsername(value)).toBe("");
   }
-  expect(githubUsername("https://github.com/example-user/")).toBe(
-    "example-user"
-  );
+
+  expect(githubUsername("https://github.com/example-user/")).toBe("example-user");
 });
 
 test("settings queries select only the singleton and expose only public fields", async () => {
@@ -97,9 +98,8 @@ test("settings queries select only the singleton and expose only public fields",
       privateNote: "Internal",
     },
   ];
-  const result = await (
-    await evaluate(parse(SETTINGS_QUERY), { dataset })
-  ).get();
+  const result = await (await evaluate(parse(SETTINGS_QUERY), { dataset })).get();
+
   expect(result.title).toBe("The site");
   expect(result).not.toHaveProperty("privateNote");
 });

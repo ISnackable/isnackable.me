@@ -4,18 +4,10 @@ import { ControlsIcon } from "@sanity/icons/Controls";
 import { DocumentPdfIcon } from "@sanity/icons/DocumentPdf";
 import { TagIcon } from "@sanity/icons/Tag";
 import { UserIcon } from "@sanity/icons/User";
-import {
-  defineArrayMember,
-  defineField,
-  defineType,
-  type PreviewValue,
-} from "sanity";
+import { defineArrayMember, defineField, defineType, type PreviewValue } from "sanity";
+
 import { resumeEntryFields } from "../objects/resume-entries";
-import {
-  collectionEditorOptions,
-  hiddenAllFieldsGroup,
-  languageField,
-} from "../shared/editorial";
+import { collectionEditorOptions, hiddenAllFieldsGroup, languageField } from "../shared/editorial";
 import { validateLocalizedIdentity } from "../utils/identity";
 
 const sectionOptions = [
@@ -32,8 +24,7 @@ export const resume = defineType({
   title: "Resume",
   type: "document",
   icon: DocumentPdfIcon,
-  validation: (rule) =>
-    rule.custom((_value, context) => validateLocalizedIdentity(context)),
+  validation: (rule) => rule.custom((_value, context) => validateLocalizedIdentity(context)),
   groups: [
     { name: "profile", title: "Profile", icon: UserIcon, default: true },
     { name: "content", title: "Experience & projects", icon: CodeIcon },
@@ -63,8 +54,7 @@ export const resume = defineType({
       name: "displayName",
       title: "Display name",
       type: "string",
-      description:
-        "Shown on the page. Leave empty to show a localized placeholder.",
+      description: "Shown on the page. Leave empty to show a localized placeholder.",
       group: "profile",
     }),
     defineField({
@@ -80,27 +70,21 @@ export const resume = defineType({
       type: "image",
       group: "profile",
       options: { hotspot: true },
-      fields: [
-        defineField({ name: "alt", title: "Alternative text", type: "string" }),
-      ],
+      fields: [defineField({ name: "alt", title: "Alternative text", type: "string" })],
     }),
     defineField({
       name: "pdf",
       title: "Downloadable PDF",
       type: "file",
       group: "profile",
-      description:
-        "Upload a public PDF for this language. Leave empty to hide the download link.",
+      description: "Upload a public PDF for this language. Leave empty to hide the download link.",
       options: {
         accept: "application/pdf",
         documentInternationalization: { exclude: true },
       },
       validation: (rule) =>
         rule.custom(
-          (file) =>
-            !file?.asset?._ref ||
-            file.asset._ref.endsWith("-pdf") ||
-            "Choose a PDF file."
+          (file) => !file?.asset?._ref || file.asset._ref.endsWith("-pdf") || "Choose a PDF file.",
         ),
     }),
     defineField({
@@ -117,8 +101,7 @@ export const resume = defineType({
           name: "phone",
           title: "Phone",
           type: "string",
-          description:
-            "Keep the country prefix and formatting you want readers to see.",
+          description: "Keep the country prefix and formatting you want readers to see.",
         }),
         defineField({ name: "location", title: "Location", type: "string" }),
         defineField({
@@ -129,9 +112,7 @@ export const resume = defineType({
           validation: (rule) =>
             rule
               .uri({ scheme: ["https", "http"] })
-              .warning(
-                "Use a full website URL beginning with https:// or http://."
-              ),
+              .warning("Use a full website URL beginning with https:// or http://."),
         }),
         defineField({
           name: "github",
@@ -143,8 +124,7 @@ export const resume = defineType({
           name: "linkedin",
           title: "LinkedIn username",
           type: "string",
-          description:
-            "The identifier after /in/ in your LinkedIn profile URL.",
+          description: "The identifier after /in/ in your LinkedIn profile URL.",
         }),
       ],
     }),
@@ -154,13 +134,7 @@ export const resume = defineType({
       type: "array",
       group: "layout",
       description: "Empty sections are hidden.",
-      initialValue: [
-        "education",
-        "professional",
-        "projects",
-        "certificates",
-        "skills",
-      ],
+      initialValue: ["education", "professional", "projects", "certificates", "skills"],
       of: [
         defineArrayMember({
           type: "string",

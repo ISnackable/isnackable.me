@@ -1,5 +1,6 @@
 import { BlockquoteIcon } from "@sanity/icons/Blockquote";
 import { defineField } from "sanity";
+
 import { defineModule } from "../define-module";
 
 export const quoteModule = defineModule({

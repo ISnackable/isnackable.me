@@ -1,13 +1,14 @@
 ---
-import { getLatestPosts } from "@repo/cms/data/blog";
-import { getFeaturedProjects } from "@repo/cms/data/projects";
-import { getPage } from "@repo/cms/data/pages";
 import {
   getDefaultHomeSections,
   type HeroSectionContent,
   type PageSection,
 } from "@repo/cms/content/pages";
 import { contentText } from "@repo/cms/content/text";
+import { getLatestPosts } from "@repo/cms/data/blog";
+import { getPage } from "@repo/cms/data/pages";
+import { getFeaturedProjects } from "@repo/cms/data/projects";
+
 import ModuleFrame from "@/components/content/ModuleFrame.astro";
 import Hero from "@/components/home/Hero.astro";
 import HomeSection from "@/components/home/HomeSection.astro";
@@ -21,9 +22,9 @@ const [page, layout] = await Promise.all([
   getReaderPage(locale, { kind: "home" }),
 ]);
 const { site } = layout;
-const sections = (
-  page ? (page.sections ?? []) : getDefaultHomeSections()
-).filter((section) => !section.attributes?.hidden);
+const sections = (page ? (page.sections ?? []) : getDefaultHomeSections()).filter(
+  (section) => !section.attributes?.hidden,
+);
 const hero = sections.find((section) => section._type === "heroSection");
 
 // Resolve section reads before Astro starts streaming and commits cache headers.
@@ -32,14 +33,13 @@ const previews = new Map(
     sections.map(async (section) => {
       const items =
         section._type === "projectsSection"
-          ? await getFeaturedProjects(locale, section.limit ?? 3).catch(
-              () => null,
-            )
+          ? await getFeaturedProjects(locale, section.limit ?? 3).catch(() => null)
           : undefined;
       const posts =
         section._type === "writingSection"
           ? await getLatestPosts(locale, section.limit ?? 3).catch(() => null)
           : undefined;
+
       return [section, { items, posts }] as const;
     }),
   ),
@@ -48,8 +48,10 @@ const previews = new Map(
 // Hero scenes span the viewport. Group adjacent content in the narrower shell.
 type ContentSection = Exclude<PageSection, HeroSectionContent>;
 const groups: (HeroSectionContent | ContentSection[])[] = [];
+
 for (const section of sections) {
   const last = groups.at(-1);
+
   if (section._type === "heroSection") {
     groups.push(section);
   } else if (Array.isArray(last)) {
@@ -63,8 +65,7 @@ for (const section of sections) {
 <Layout {...layout}>
   <main>
     <h1 class="sr-only">
-      {contentText(hero?.displayName) ||
-        dictionary.web.home.hero.placeholderName}
+      {contentText(hero?.displayName) || dictionary.web.home.hero.placeholderName}
     </h1>
     {groups.map((group) =>
       Array.isArray(group) ? (
@@ -80,11 +81,7 @@ for (const section of sections) {
           ))}
         </div>
       ) : (
-        <ModuleFrame
-          attributes={group.attributes}
-          moduleKey={group._key}
-          type={group._type}
-        >
+        <ModuleFrame attributes={group.attributes} moduleKey={group._key} type={group._type}>
           <Hero content={group} site={site} />
         </ModuleFrame>
       ),

@@ -1,12 +1,15 @@
 ---
 import { previewPrefix } from "@repo/config/routes";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
+
 import { PreviewEditor } from "./editor";
 
 const { preview } = Astro.locals;
+
 if (!preview) {
   return null;
 }
+
 const exit = `${previewPrefix}/disable?redirect=${encodeURIComponent(preview.path)}`;
 ---
 

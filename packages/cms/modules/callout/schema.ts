@@ -1,5 +1,6 @@
 import { InfoOutlineIcon } from "@sanity/icons/InfoOutline";
 import { defineField } from "sanity";
+
 import { defineModule } from "../define-module";
 
 export const calloutModule = defineModule({

@@ -1,5 +1,7 @@
-import type { FilesMessages } from "@repo/internationalization/dictionaries";
 import { useEffect, useRef, useState } from "react";
+
+import type { FilesMessages } from "@repo/internationalization/dictionaries";
+
 import { filesErrorCode } from "../contracts/errors";
 import type { ArchiveItem } from "./archive";
 
@@ -11,6 +13,7 @@ export interface ArchiveAction {
 function saveArchive(blob: Blob, filename: string) {
   const link = document.createElement("a");
   const url = URL.createObjectURL(blob);
+
   link.href = url;
   link.download = filename;
   link.click();
@@ -29,18 +32,23 @@ export function useArchive(messages: FilesMessages, limits: string) {
     if (active.current) {
       return;
     }
+
     const controller = new AbortController();
+
     active.current = controller;
     setBusy(true);
     setError("");
+
     try {
       const { createArchive } = await import("./archive");
       const { blob, filename } = await createArchive(items, controller.signal);
+
       controller.signal.throwIfAborted();
       saveArchive(blob, filename);
     } catch (error_) {
       if (!controller.signal.aborted) {
         const code = filesErrorCode(error_);
+
         if (code === "archive-limit") {
           setError(limits);
         } else if (code === "rate-limited") {

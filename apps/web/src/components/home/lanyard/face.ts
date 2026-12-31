@@ -2,11 +2,14 @@ import type { LanyardDictionary } from "./configuration";
 import { cardLayout, strapWidth } from "./layout";
 
 export const FONT = 'Arial, "Helvetica Neue", sans-serif';
+
 export const WIDTH = 716;
+
 export const HEIGHT = 1000;
 
 // One row of the strap, in the same coordinates as the printed face.
 const band = (strapWidth * HEIGHT) / cardLayout.height;
+
 export const weavePattern = {
   width: band,
   height: 6,
@@ -77,9 +80,8 @@ export const frontColors = {
 
 export function summaryText(profile: LanyardDictionary["badgeProfile"]) {
   const [lead, ...rest] = profile.summary.split("\n");
-  return [[profile.handle, lead].filter(Boolean).join(" · "), ...rest].join(
-    "\n"
-  );
+
+  return [[profile.handle, lead].filter(Boolean).join(" · "), ...rest].join("\n");
 }
 
 // These are the same decorative social marks used on the original badge.

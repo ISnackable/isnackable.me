@@ -1,11 +1,13 @@
 ---
-import { localizedPath, routes } from "@repo/config/routes";
-import { readerHref } from "@/lib/routes";
 import ChevronDown from "@lucide/astro/icons/chevron-down";
+
 import type { BlogFilters } from "@repo/cms/data/blog";
+import { localizedPath, routes } from "@repo/config/routes";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
 import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
+
+import { readerHref } from "@/lib/routes";
 
 interface Props {
   copy: PortfolioDictionary["web"]["blog"]["discovery"];
@@ -16,10 +18,7 @@ interface Props {
 const { copy, filters, locale, tags } = Astro.props;
 
 const id = "blog";
-const action = readerHref(
-  localizedPath(locale, routes.blog),
-  Astro.locals.preview,
-);
+const action = readerHref(localizedPath(locale, routes.blog), Astro.locals.preview);
 
 const field =
   "block h-11 w-full min-w-0 appearance-none rounded-md border border-input bg-transparent py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:scheme-dark md:text-sm";
@@ -47,7 +46,7 @@ const field =
         </label>
         <div class="relative">
           <select
-            class:list={[field, "pl-3 pr-9 forced-colors:appearance-auto"]}
+            class:list={[field, "pr-9 pl-3 forced-colors:appearance-auto"]}
             id={`${id}-topic`}
             name="tag"
           >
@@ -74,10 +73,7 @@ const field =
           {copy.apply}
         </button>
         {filters.q || filters.tag ? (
-          <a
-            class={cn(buttonVariants({ variant: "ghost" }), "h-11")}
-            href={action}
-          >
+          <a class={cn(buttonVariants({ variant: "ghost" }), "h-11")} href={action}>
             {copy.clear}
           </a>
         ) : null}

@@ -1,35 +1,33 @@
 import { defaultLocale } from "@repo/internationalization/locales";
-import type { PAGE_QUERY_RESULT, Page } from "../sanity.types";
+
+import type { Page, PAGE_QUERY_RESULT } from "../sanity.types";
 
 export const pageRoutes = ["home", "blog", "projects"] as const;
+
 export type PageRoute = (typeof pageRoutes)[number];
-export type PageSection = NonNullable<
-  NonNullable<PAGE_QUERY_RESULT>["sections"]
->[number];
+
+export type PageSection = NonNullable<NonNullable<PAGE_QUERY_RESULT>["sections"]>[number];
+
 export type HeroSectionContent = Extract<PageSection, { _type: "heroSection" }>;
-export type AboutSectionContent = Extract<
-  PageSection,
-  { _type: "aboutSection" }
->;
-export type ProjectsSectionContent = Extract<
-  PageSection,
-  { _type: "projectsSection" }
->;
-export type WritingSectionContent = Extract<
-  PageSection,
-  { _type: "writingSection" }
->;
+
+export type AboutSectionContent = Extract<PageSection, { _type: "aboutSection" }>;
+
+export type ProjectsSectionContent = Extract<PageSection, { _type: "projectsSection" }>;
+
+export type WritingSectionContent = Extract<PageSection, { _type: "writingSection" }>;
 
 export const pageLabels: Record<PageRoute, string> = {
   home: "Home",
   blog: "Blog",
   projects: "Projects",
 };
+
 /** This blueprint contains section identities and no owner-specific content. */
 export function getPageInitialValue(
-  route: PageRoute
+  route: PageRoute,
 ): Pick<Page, "route" | "language" | "title" | "sections"> {
   const identity = { route, language: defaultLocale } as const;
+
   if (route === "home") {
     return {
       ...identity,
@@ -41,6 +39,7 @@ export function getPageInitialValue(
       ],
     };
   }
+
   return { ...identity, title: pageLabels[route] };
 }
 

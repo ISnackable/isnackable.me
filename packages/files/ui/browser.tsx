@@ -1,9 +1,11 @@
+import { SWRConfig } from "swr";
+import { Router, type AroundNavHandler } from "wouter";
+import { usePathname } from "wouter/use-browser-location";
+
 import { DesignSystemProvider } from "@repo/design-system/provider";
 import type { FilesDictionary } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
-import { SWRConfig } from "swr";
-import { type AroundNavHandler, Router } from "wouter";
-import { usePathname } from "wouter/use-browser-location";
+
 import { browseHref, filesPathname } from "../contracts/paths";
 import { BrowseView } from "./browse-view";
 import { FilesStatus } from "./status";
@@ -31,12 +33,7 @@ export default function FilesBrowser({ dictionary, locale, pathname }: Props) {
         <main className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-7 pb-16 sm:px-6 sm:pt-10">
           <SWRConfig value={{ shouldRetryOnError: false }}>
             {path ? (
-              <BrowseView
-                key={location}
-                locale={locale}
-                messages={files}
-                path={path}
-              />
+              <BrowseView key={location} locale={locale} messages={files} path={path} />
             ) : (
               <FilesStatus
                 description={files.missingDescription}

@@ -1,4 +1,5 @@
 import { defineQuery } from "groq";
+
 import { socialImageFragment } from "./fragments";
 
 export const SETTINGS_QUERY = defineQuery(`

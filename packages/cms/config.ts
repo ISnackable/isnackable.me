@@ -5,6 +5,7 @@ type PublicMeta = ImportMeta & {
 // Astro inlines public settings in islands. The Sanity CLI reads process.env.
 export function getSanityConfig() {
   const fallback = typeof process === "undefined" ? undefined : process.env;
+
   return {
     PUBLIC_SANITY_PROJECT_ID:
       (import.meta as PublicMeta).env?.PUBLIC_SANITY_PROJECT_ID ??

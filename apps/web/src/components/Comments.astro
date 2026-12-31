@@ -1,6 +1,7 @@
 ---
-import { type GiscusConfig, giscusLanguage } from "@/lib/giscus";
 import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
+
+import { giscusLanguage, type GiscusConfig } from "@/lib/giscus";
 
 interface Props {
   config: GiscusConfig;
@@ -13,11 +14,11 @@ const { config, copy, term, locale } = Astro.props;
 
 <section aria-labelledby="comments-heading" class="article-measure">
   <div class="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-    <h2 class="font-semibold text-2xl" id="comments-heading">
+    <h2 class="text-2xl font-semibold" id="comments-heading">
       {copy.comments}
     </h2>
     <a
-      class="inline-flex min-h-6 items-center rounded-sm text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
+      class="inline-flex min-h-6 items-center rounded-sm text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       href={`https://github.com/${config.repo}/discussions`}
       rel="noreferrer"
     >
@@ -41,14 +42,15 @@ const { config, copy, term, locale } = Astro.props;
 </section>
 <script>
   const widget = document.querySelector("giscus-widget");
+
   if (widget) {
     const root = document.documentElement;
+
     const update = () =>
-      widget.setAttribute(
-        "theme",
-        root.classList.contains("dark") ? "dark" : "light",
-      );
+      widget.setAttribute("theme", root.classList.contains("dark") ? "dark" : "light");
+
     update();
+
     try {
       // Giscus reads the sign-in session from storage when it upgrades the widget.
       localStorage.getItem("giscus-session");

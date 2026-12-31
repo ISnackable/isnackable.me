@@ -1,9 +1,11 @@
-import { routes } from "@repo/config/routes";
 import { BlockContentIcon } from "@sanity/icons/BlockContent";
 import { CogIcon } from "@sanity/icons/Cog";
 import { DocumentIcon } from "@sanity/icons/Document";
 import { SearchIcon } from "@sanity/icons/Search";
 import { defineArrayMember, defineField, defineType } from "sanity";
+
+import { routes } from "@repo/config/routes";
+
 import { pageLabels, pageRoutes } from "../../content/pages";
 import { validateModuleAnchors } from "../../modules/anchors";
 import { articleModuleMembers } from "../../modules/schema";
@@ -11,24 +13,23 @@ import type { Page } from "../../sanity.types";
 import { hiddenAllFieldsGroup, languageField } from "../shared/editorial";
 import { validateLocalizedIdentity } from "../utils/identity";
 
-const singletonSections = [
-  "heroSection",
-  "aboutSection",
-  "projectsSection",
-  "writingSection",
-];
+const singletonSections = ["heroSection", "aboutSection", "projectsSection", "writingSection"];
 
 function validateSections(sections: Page["sections"] = []) {
   const seen = new Set<string>();
+
   for (const { _type } of sections) {
     if (!singletonSections.includes(_type)) {
       continue;
     }
+
     if (seen.has(_type)) {
       return "Hero, About, Projects and Writing can appear only once each.";
     }
+
     seen.add(_type);
   }
+
   return validateModuleAnchors(sections);
 }
 
@@ -55,8 +56,7 @@ export const page = defineType({
       title: "Page address",
       type: "string",
       group: "settings",
-      description:
-        "Set when the page is created and shared by its translations.",
+      description: "Set when the page is created and shared by its translations.",
       readOnly: true,
       options: {
         list: pageRoutes.map((route) => ({
@@ -78,9 +78,7 @@ export const page = defineType({
       validation: (rule) =>
         rule.custom(
           (value, context) =>
-            context.document?.route === "home" ||
-            Boolean(value?.trim()) ||
-            "Add a page title."
+            context.document?.route === "home" || Boolean(value?.trim()) || "Add a page title.",
         ),
     }),
     defineField({
@@ -89,8 +87,7 @@ export const page = defineType({
       type: "text",
       group: "content",
       rows: 3,
-      description:
-        "Also used as the search description unless SEO overrides it.",
+      description: "Also used as the search description unless SEO overrides it.",
       hidden: ({ document }) => document?.route === "home",
       readOnly: ({ document }) => document?.route === "home",
     }),
@@ -135,15 +132,10 @@ export const page = defineType({
       validation: (rule) => rule.max(30).custom(validateSections),
     }),
   ],
-  validation: (rule) =>
-    rule.custom((_value, context) => validateLocalizedIdentity(context)),
+  validation: (rule) => rule.custom((_value, context) => validateLocalizedIdentity(context)),
   preview: {
     select: { title: "title", language: "language", route: "route" },
-    prepare({
-      title,
-      language,
-      route,
-    }: Pick<Page, "title" | "language" | "route">) {
+    prepare({ title, language, route }: Pick<Page, "title" | "language" | "route">) {
       return {
         title: route === "home" ? pageLabels.home : title || route,
         subtitle: `${language?.toUpperCase()} · /${route === "home" ? "" : route}`,

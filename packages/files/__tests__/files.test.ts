@@ -1,30 +1,20 @@
 // @vitest-environment node
 
-import { formatFileSize } from "@repo/design-system/components/extend/file-format";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import {
-  archiveByteLimit,
-  archiveEntryLimit,
-  archiveSelectionLimit,
-} from "../contracts/limits";
-import {
-  browseHref,
-  filesApiHref,
-  filesPathname,
-  readFilePath,
-} from "../contracts/paths";
+
+import { formatFileSize } from "@repo/design-system/components/extend/file-format";
+
+import { archiveByteLimit, archiveEntryLimit, archiveSelectionLimit } from "../contracts/limits";
+import { browseHref, filesApiHref, filesPathname, readFilePath } from "../contracts/paths";
 import { previewType, shortcutUrl } from "../contracts/preview";
 import type { BrowsePage } from "../contracts/responses";
 import { serveBrowseRequest } from "../server/browse";
 import { serveFileRequest } from "../server/content";
 import { readCursor, sealCursor } from "../server/cursor";
-import {
-  openPublishedDrive,
-  saveDriveConnection,
-} from "../server/drive/connection";
+import { openPublishedDrive, saveDriveConnection } from "../server/drive/connection";
 import { resolveEntry } from "../server/drive/entries";
 import type { GraphItem } from "../server/drive/graph";
-import { type ArchiveItem, createArchive } from "../ui/archive";
+import { createArchive, type ArchiveItem } from "../ui/archive";
 import { filesNetwork } from "./fixtures/files-network";
 import { filesTokenCache } from "./fixtures/files-token-cache.mjs";
 
@@ -40,6 +30,7 @@ let network: ReturnType<typeof filesNetwork>;
 const waitUntil = vi.fn<(work: Promise<void>) => void>();
 const GET = (request: Request) => serveBrowseRequest(request, waitUntil);
 const documentFolder = { kind: "folder", path: ["Documents"] } as const;
+
 function downloadArchive(roots: readonly ArchiveItem[] = [documentFolder]) {
   return createArchive(roots, new AbortController().signal);
 }
@@ -50,12 +41,7 @@ vi.mock("../contracts/limits", async (load) => ({
   archiveByteLimit: 32,
 }));
 
-function folder(
-  id: string,
-  parent: string,
-  parentPath: string,
-  name = id
-): GraphItem {
+function folder(id: string, parent: string, parentPath: string, name = id): GraphItem {
   return {
     folder: {},
     id,
@@ -69,9 +55,7 @@ function folder(
 }
 
 function browse(...path: string[]) {
-  return new Request(
-    new URL(filesApiHref("browse", path), "https://files.example.test")
-  );
+  return new Request(new URL(filesApiHref("browse", path), "https://files.example.test"));
 }
 
 beforeEach(async () => {
@@ -80,14 +64,11 @@ beforeEach(async () => {
   // Exercise the browser ZIP against the same access checks as individual downloads.
   vi.stubGlobal("fetch", (url: RequestInfo | URL, init?: RequestInit) => {
     if (typeof url === "string" && url.startsWith("/api/files/")) {
-      const request = new Request(
-        new URL(url, "https://files.example.test"),
-        init
-      );
-      return url.startsWith("/api/files/browse?")
-        ? GET(request)
-        : serveFileRequest(request);
+      const request = new Request(new URL(url, "https://files.example.test"), init);
+
+      return url.startsWith("/api/files/browse?") ? GET(request) : serveFileRequest(request);
     }
+
     return network.fetch(url, init);
   });
   await saveDriveConnection({
@@ -113,37 +94,27 @@ test.each([
   ["ja", "1.5"],
   ["zh", "1.5"],
   ["de", "1,5"],
-])(
-  "uses consistent byte units with a localized number in %s",
-  (locale, decimal) => {
-    const sizes = [0, 1500, 1_500_000, 1_500_000_000, 1_500_000_000_000];
+])("uses consistent byte units with a localized number in %s", (locale, decimal) => {
+  const sizes = [0, 1500, 1_500_000, 1_500_000_000, 1_500_000_000_000];
 
-    expect(sizes.map((size) => formatFileSize(size, locale))).toEqual([
-      "0\u00a0B",
-      `${decimal}\u00a0kB`,
-      `${decimal}\u00a0MB`,
-      `${decimal}\u00a0GB`,
-      `${decimal}\u00a0TB`,
-    ]);
-  }
-);
+  expect(sizes.map((size) => formatFileSize(size, locale))).toEqual([
+    "0\u00a0B",
+    `${decimal}\u00a0kB`,
+    `${decimal}\u00a0MB`,
+    `${decimal}\u00a0GB`,
+    `${decimal}\u00a0TB`,
+  ]);
+});
 
 test("filename links encode spaces, Unicode, and literal percent and hash characters exactly once", () => {
   const path = ["資料", "50% #1 + text.txt"];
   const href = browseHref("ja", path);
-  const api = new URL(
-    filesApiHref("content", path),
-    "https://files.example.test"
-  );
-  expect(href).toBe(
-    "/ja/files/%E8%B3%87%E6%96%99/50%25%20%231%20%2B%20text.txt"
-  );
+  const api = new URL(filesApiHref("content", path), "https://files.example.test");
+
+  expect(href).toBe("/ja/files/%E8%B3%87%E6%96%99/50%25%20%231%20%2B%20text.txt");
   expect(readFilePath(api.searchParams.get("path"))).toEqual(path);
   expect(filesPathname(href)).toEqual(path);
-  expect(filesPathname("/en/files/100%25/literal%252F.txt")).toEqual([
-    "100%",
-    "literal%2F.txt",
-  ]);
+  expect(filesPathname("/en/files/100%25/literal%252F.txt")).toEqual(["100%", "literal%2F.txt"]);
   expect(filesPathname("/en/files/encoded%2Fslash.txt")).toBeNull();
   expect(readFilePath("literal%2F.txt")).toEqual(["literal%2F.txt"]);
 });
@@ -152,14 +123,12 @@ test.each(["..", "a//b", "a/../b", "/absolute", ".PASSWORD", String.raw`a\b`])(
   "rejects unsafe path %s",
   (path) => {
     expect(readFilePath(path)).toBeNull();
-  }
+  },
 );
 
 test("browser ZIPs reject selections beyond the displayed limit before fetching", async () => {
   await expect(
-    downloadArchive(
-      Array.from({ length: archiveSelectionLimit + 1 }, () => documentFolder)
-    )
+    downloadArchive(Array.from({ length: archiveSelectionLimit + 1 }, () => documentFolder)),
   ).rejects.toThrow("archive-limit");
   expect(network.requests).toHaveLength(0);
 });
@@ -167,11 +136,11 @@ test("browser ZIPs reject selections beyond the displayed limit before fetching"
 test.each([[".."], ["a/b"], [String.raw`a\b`], [".password"]])(
   "rejects unsafe ZIP name %s before fetching",
   async (name) => {
-    await expect(
-      downloadArchive([{ kind: "file", path: ["Documents", name] }])
-    ).rejects.toThrow("invalid");
+    await expect(downloadArchive([{ kind: "file", path: ["Documents", name] }])).rejects.toThrow(
+      "invalid",
+    );
     expect(network.requests).toHaveLength(0);
-  }
+  },
 );
 
 test("browser ZIPs cannot include files from a different parent", async () => {
@@ -179,24 +148,19 @@ test("browser ZIPs cannot include files from a different parent", async () => {
     downloadArchive([
       { kind: "file", path: ["A", "1.txt"] },
       { kind: "file", path: ["B", "2.txt"] },
-    ])
+    ]),
   ).rejects.toThrow("invalid");
   expect(network.requests).toHaveLength(0);
 });
 
 test("cancelling a ZIP stops it before fetching", async () => {
-  await expect(
-    createArchive([documentFolder], AbortSignal.abort())
-  ).rejects.toMatchObject({ name: "AbortError" });
+  await expect(createArchive([documentFolder], AbortSignal.abort())).rejects.toMatchObject({
+    name: "AbortError",
+  });
   expect(network.requests).toHaveLength(0);
 });
 
-const documents = folder(
-  "documents",
-  drive.rootId,
-  "Public/Shared",
-  "Documents"
-);
+const documents = folder("documents", drive.rootId, "Public/Shared", "Documents");
 const childrenUrl =
   "https://graph.microsoft.com/v1.0/drives/fixture-drive/items/documents/children";
 
@@ -215,12 +179,8 @@ function archiveFileItem(index: number): GraphItem {
 
 test("browser ZIPs follow folder cursors and suppress duplicate entries", async () => {
   const file = archiveFileItem(1);
-  const nested = folder(
-    "empty",
-    "documents",
-    "Public/Shared/Documents",
-    "Empty"
-  );
+  const nested = folder("empty", "documents", "Public/Shared/Documents", "Empty");
+
   network.enqueue(
     Response.json(documents),
     Response.json({
@@ -235,10 +195,11 @@ test("browser ZIPs follow folder cursors and suppress duplicate entries", async 
       ...file,
       "@microsoft.graph.downloadUrl": "https://content.fixture.test/one",
     }),
-    new Response("body")
+    new Response("body"),
   );
   const { blob, filename } = await downloadArchive();
   const zip = Buffer.from(await blob.arrayBuffer());
+
   expect(filename).toBe("Documents.zip");
   expect(zip.indexOf("Documents/Empty/")).toBeGreaterThan(0);
   expect(zip.indexOf("Documents/file-1.txt")).toBeGreaterThan(0);
@@ -248,16 +209,17 @@ test("browser ZIPs follow folder cursors and suppress duplicate entries", async 
 
 test("the browser refuses a partial response instead of saving an incomplete file", async () => {
   const file = archiveFileItem(1);
+
   network.enqueue(
     Response.json({
       ...file,
       "@microsoft.graph.downloadUrl": "https://content.fixture.test/one",
     }),
-    new Response("truncated", { status: 206 })
+    new Response("truncated", { status: 206 }),
   );
-  await expect(
-    downloadArchive([{ kind: "file", path: ["Documents", file.name] }])
-  ).rejects.toThrow("unavailable");
+  await expect(downloadArchive([{ kind: "file", path: ["Documents", file.name] }])).rejects.toThrow(
+    "unavailable",
+  );
 });
 
 test("a OneDrive connection bounds repeated credential renewals", async () => {
@@ -268,7 +230,9 @@ test("a OneDrive connection bounds repeated credential renewals", async () => {
       scope: "https://graph.microsoft.com/Files.Read",
       token_type: "Bearer",
     });
+
   const connection = await openPublishedDrive();
+
   network.enqueue(renewed("one"), renewed("two"));
   await expect(connection.refresh?.(drive.accessToken())).resolves.toBe("one");
   await expect(connection.refresh?.("one")).resolves.toBe("two");
@@ -279,6 +243,7 @@ test("a OneDrive connection bounds repeated credential renewals", async () => {
 test("an archive rechecks the file and follows approved redirects if the download URL is absent", async () => {
   const file = archiveFileItem(1);
   const host = "https://content.fixture.test";
+
   network.enqueue(
     Response.json(documents),
     Response.json({ value: [file] }),
@@ -287,15 +252,14 @@ test("an archive rechecks the file and follows approved redirects if the downloa
     Response.redirect(`${host}/first`),
     Response.redirect(`${host}/second`),
     Response.redirect(`${host}/bytes`),
-    new Response("verified")
+    new Response("verified"),
   );
   const { blob } = await downloadArchive();
   const archive = Buffer.from(await blob.arrayBuffer());
+
   expect(archive.indexOf("Documents/file-1.txt")).toBeGreaterThan(0);
   expect(archive.indexOf("verified")).toBeGreaterThan(0);
-  expect(
-    network.requests.map((request) => new URL(request.url).pathname)
-  ).toEqual([
+  expect(network.requests.map((request) => new URL(request.url).pathname)).toEqual([
     "/v1.0/drives/fixture-drive/items/public-root:/Documents",
     "/v1.0/drives/fixture-drive/items/documents/children",
     "/v1.0/drives/fixture-drive/items/public-root:/Documents/file-1.txt",
@@ -305,24 +269,18 @@ test("an archive rechecks the file and follows approved redirects if the downloa
     "/second",
     "/bytes",
   ]);
-  expect(
-    network.requests
-      .slice(4)
-      .some((request) => request.headers.has("Authorization"))
-  ).toBe(false);
+  expect(network.requests.slice(4).some((request) => request.headers.has("Authorization"))).toBe(
+    false,
+  );
 });
 
 test("an oversized nested folder fails before the browser fetches any files", async () => {
   network.enqueue(
     Response.json(documents),
     Response.json({
-      value: [
-        folder("nested", "documents", "Public/Shared/Documents", "Nested"),
-      ],
+      value: [folder("nested", "documents", "Public/Shared/Documents", "Nested")],
     }),
-    Response.json(
-      folder("nested", "documents", "Public/Shared/Documents", "Nested")
-    ),
+    Response.json(folder("nested", "documents", "Public/Shared/Documents", "Nested")),
     Response.json({
       value: Array.from({ length: archiveEntryLimit }, (_, index) => ({
         file: {},
@@ -334,7 +292,7 @@ test("an oversized nested folder fails before the browser fetches any files", as
           path: "/drive/root:/Public/Shared/Documents/Nested",
         },
       })),
-    })
+    }),
   );
 
   await expect(downloadArchive()).rejects.toThrow("archive-limit");
@@ -353,6 +311,7 @@ test("known sizes above the combined byte limit stop the ZIP before fetching con
     },
     size: archiveByteLimit / 2 + 1,
   }));
+
   network.enqueue(Response.json(documents), Response.json({ value: files }));
 
   await expect(downloadArchive()).rejects.toThrow("archive-limit");
@@ -373,14 +332,16 @@ function sizeBoundedArchive(lastBody: ReadableStream<Uint8Array>) {
     },
     size: fileSize,
   }));
+
   network.enqueue(
     Response.json(documents),
     Response.json({ value: files }),
     Response.json(files[0]),
     new Response(new Uint8Array(fileSize)),
     Response.json(files[1]),
-    new Response(lastBody)
+    new Response(lastBody),
   );
+
   return downloadArchive();
 }
 
@@ -391,9 +352,10 @@ test("an archive can stream exactly its combined byte limit", async () => {
         controller.enqueue(new Uint8Array(archiveByteLimit / 2));
         controller.close();
       },
-    })
+    }),
   );
   const zip = Buffer.from(await blob.arrayBuffer());
+
   expect(zip.toString("ascii", 0, 2)).toBe("PK");
   expect(zip.indexOf("Second.txt")).toBeGreaterThan(0);
 });
@@ -406,8 +368,9 @@ test("an archive cancels the stream if a verified file grows by one byte", async
         controller.enqueue(new Uint8Array(archiveByteLimit / 2 + 1));
       },
       cancel,
-    })
+    }),
   );
+
   await expect(archive).rejects.toThrow("archive-limit");
   expect(cancel).toHaveBeenCalledOnce();
 });
@@ -419,6 +382,7 @@ test.each([
   "the root starts listing during verification and responds correctly under %s",
   async (parent, status, body) => {
     let reply: (response: Response) => void;
+
     network.enqueue(
       () =>
         new Promise<Response>((resolve) => {
@@ -426,23 +390,26 @@ test.each([
         }),
       () => {
         reply(Response.json(folder(drive.rootId, "parent", parent, "Shared")));
+
         return Response.json({
           value: [folder("docs", drive.rootId, "Public/Shared", "Docs")],
         });
-      }
+      },
     );
     const response = await GET(browse());
+
     expect(new URL(network.requests[1].url).pathname).toBe(
-      "/v1.0/drives/fixture-drive/items/public-root/children"
+      "/v1.0/drives/fixture-drive/items/public-root/children",
     );
     expect(response.status).toBe(status);
     expect(await response.json()).toMatchObject(body);
-  }
+  },
 );
 
 test("a cold deep folder uses one lookup and one listing and returns only verified children", async () => {
   const nextLink =
     "https://graph.microsoft.com/v1.0/drives/fixture-drive/items/deep/children?$skiptoken=fixture";
+
   network.enqueue(
     Response.json(folder("deep", "docs", "Public/Shared/Docs", "Deep")),
     Response.json({
@@ -457,16 +424,16 @@ test("a cold deep folder uses one lookup and one listing and returns only verifi
           remoteItem: {},
         },
       ],
-    })
+    }),
   );
 
   const response = await GET(browse("Docs", "Deep"));
+
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toContain("no-store");
   const { entries, nextCursor } = await response.json();
-  expect(entries).toEqual([
-    { kind: "folder", name: "allowed", path: ["Docs", "Deep", "allowed"] },
-  ]);
+
+  expect(entries).toEqual([{ kind: "folder", name: "allowed", path: ["Docs", "Deep", "allowed"] }]);
   expect(nextCursor).not.toContain("graph.microsoft.com");
   expect(readCursor(drive.connectionId, "deep", nextCursor)).toBe(nextLink);
   expect(network.requests.map(({ url }) => url.split("?")[0])).toEqual([
@@ -480,11 +447,13 @@ test("a cold file lookup returns canonical metadata without asking for download 
     "file",
     "docs",
     "Public/Shared/Docs",
-    "50% Ready.txt"
+    "50% Ready.txt",
   );
+
   network.enqueue(Response.json({ ...item, file: {}, size: 123 }));
 
   const response = await GET(browse("docs", "50% ready.txt"));
+
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({
     entry: {
@@ -501,7 +470,7 @@ test("a cold file lookup returns canonical metadata without asking for download 
 
 function listingCommands(command: string) {
   return network.commands.filter(
-    ([name, key]) => name === command && String(key).startsWith("files:browse:")
+    ([name, key]) => name === command && String(key).startsWith("files:browse:"),
   );
 }
 
@@ -510,12 +479,14 @@ test("repeat visits reuse only the verified first page for this connection", asy
     Response.json(folder(drive.rootId, "parent", "Public", "Shared")),
     Response.json({
       value: [folder("docs", drive.rootId, "Public/Shared", "Docs")],
-    })
+    }),
   );
   const first = await GET(browse());
+
   expect(first.status).toBe(200);
   const page: BrowsePage = await first.json();
   const [, key, snapshot, ...options] = listingCommands("set")[0];
+
   expect(key).toContain(drive.connectionId);
   expect(JSON.parse(String(snapshot))).toEqual({
     freshUntil: Date.now() + 15_000,
@@ -532,14 +503,17 @@ test("repeat visits reuse only the verified first page for this connection", asy
 test("case variants share a Redis snapshot", async () => {
   network.enqueue(
     Response.json(folder("docs", drive.rootId, "Public/Shared", "Docs")),
-    Response.json({ value: [] })
+    Response.json({ value: [] }),
   );
   const first = await GET(browse("Docs"));
+
   expect(first.status).toBe(200);
   const page = await first.json();
+
   expect(page.entry.path).toEqual(["Docs"]);
   expect(network.requests).toHaveLength(2);
   const [, key] = listingCommands("set")[0];
+
   expect(await (await GET(browse("DOCS"))).json()).toEqual(page);
   expect(listingCommands("get").at(-1)?.[1]).toBe(key);
   expect(network.requests).toHaveLength(2);
@@ -551,20 +525,18 @@ test("cancelling one browse request leaves another request unaffected", async ()
     network.enqueue(
       (request) =>
         new Promise((_, reject) => {
-          request.signal.addEventListener("abort", () =>
-            reject(request.signal.reason)
-          );
+          request.signal.addEventListener("abort", () => reject(request.signal.reason));
           resolve();
         }),
       Response.json(folder("docs", drive.rootId, "Public/Shared", "Docs")),
-      Response.json({ value: [] })
+      Response.json({ value: [] }),
     );
   });
-  const cancelled = GET(
-    new Request(browse("Docs").url, { signal: controller.signal })
-  );
+  const cancelled = GET(new Request(browse("Docs").url, { signal: controller.signal }));
+
   await started;
   const remaining = GET(browse("docs"));
+
   controller.abort();
   expect((await cancelled).status).toBe(503);
   expect((await remaining).status).toBe(200);
@@ -574,34 +546,41 @@ test("cancelling one browse request leaves another request unaffected", async ()
 async function staleRoot() {
   network.enqueue(
     Response.json(folder(drive.rootId, "parent", "Public", "Shared")),
-    Response.json({ value: [] })
+    Response.json({ value: [] }),
   );
   const page: BrowsePage = await (await GET(browse())).json();
+
   vi.setSystemTime(Date.now() + 20_000);
+
   return page;
 }
 
 test("stale requests return the cached listing and share one background refresh", async () => {
   const cachedRoot = await staleRoot();
   const freshUntil = Date.now() - 5000;
+
   network.enqueue(
     Response.json(folder(drive.rootId, "parent", "Public", "Shared")),
     Response.json({
       value: [folder("docs", drive.rootId, "Public/Shared", "Docs")],
-    })
+    }),
   );
   const responses = await Promise.all([GET(browse()), GET(browse())]);
-  await expect(
-    Promise.all(responses.map((response) => response.json()))
-  ).resolves.toEqual([cachedRoot, cachedRoot]);
+
+  await expect(Promise.all(responses.map((response) => response.json()))).resolves.toEqual([
+    cachedRoot,
+    cachedRoot,
+  ]);
   expect(waitUntil).toHaveBeenCalledTimes(2);
   await Promise.all(waitUntil.mock.calls.map(([work]) => work));
   const [initial, ...claims] = listingCommands("set");
+
   expect(claims).toHaveLength(2);
   expect(claims[0]).toEqual(claims[1]);
   expect(claims[0]).toEqual(expect.arrayContaining(["ex", 30, "nx"]));
   expect(network.requests).toHaveLength(4);
   const updates = network.commands.filter(([name]) => name === "eval");
+
   expect(updates).toHaveLength(1);
   expect(updates[0].slice(2, 5)).toEqual([1, initial[1], freshUntil]);
   expect(updates[0].at(-1)).toBe(30);
@@ -614,9 +593,11 @@ test("stale requests return the cached listing and share one background refresh"
 test("a refresh failure logs no private details and leaves the original expiration intact", async () => {
   const cachedRoot = await staleRoot();
   const warning = vi.spyOn(console, "warn");
+
   const unavailable = () => {
     throw new Error("Graph is offline: private location");
   };
+
   network.enqueue(unavailable, unavailable);
   expect(await (await GET(browse())).json()).toEqual(cachedRoot);
   await Promise.all(waitUntil.mock.calls.map(([work]) => work));
@@ -630,14 +611,15 @@ test("a refresh failure logs no private details and leaves the original expirati
   vi.setSystemTime(Date.now() + 10_000);
   network.enqueue(unavailable, unavailable);
   const expired = await GET(browse());
+
   expect(expired.status).toBe(503);
   expect(waitUntil).not.toHaveBeenCalled();
 });
 
 test("Internet shortcuts preserve query parameters and reject active URLs", () => {
-  expect(
-    shortcutUrl("[InternetShortcut]\r\nURL=https://example.test/?a=b&c=d\r\n")
-  ).toBe("https://example.test/?a=b&c=d");
+  expect(shortcutUrl("[InternetShortcut]\r\nURL=https://example.test/?a=b&c=d\r\n")).toBe(
+    "https://example.test/?a=b&c=d",
+  );
   expect(shortcutUrl("URL=javascript:alert(1)")).toBeNull();
   expect(shortcutUrl("URL=https://user:pass@example.test")).toBeNull();
   expect(previewType("Page.URL").kind).toBe("link");
@@ -649,8 +631,9 @@ test("a file preview uses the signed URL from the metadata response", async () =
     "sample",
     drive.rootId,
     "Public/Shared",
-    "Sample.txt"
+    "Sample.txt",
   );
+
   network.enqueue(
     Response.json({
       ...item,
@@ -658,20 +641,22 @@ test("a file preview uses the signed URL from the metadata response", async () =
       file: {},
       size: 5,
     }),
-    new Response("hello")
+    new Response("hello"),
   );
 
   const url = new URL(
     filesApiHref("content", ["Sample.txt"], { preview: "1" }),
-    "https://files.example.test"
+    "https://files.example.test",
   );
   const response = await serveFileRequest(new Request(url));
+
   expect(response.status).toBe(200);
   expect(await response.text()).toBe("hello");
   expect(network.requests).toHaveLength(2);
   const [metadata, content] = network.requests;
+
   expect(new URL(metadata.url).searchParams.get("select")).toContain(
-    "@microsoft.graph.downloadUrl"
+    "@microsoft.graph.downloadUrl",
   );
   expect(content.url).toBe(location);
   expect(response.headers.has("location")).toBe(false);
@@ -679,12 +664,8 @@ test("a file preview uses the signed URL from the metadata response", async () =
 
 function documentRequest(response: Response, preview: boolean) {
   const name = "Sample.pdf";
-  const { folder: _folder, ...item } = folder(
-    "sample",
-    drive.rootId,
-    "Public/Shared",
-    name
-  );
+  const { folder: _folder, ...item } = folder("sample", drive.rootId, "Public/Shared", name);
+
   network.enqueue(
     Response.json({
       ...item,
@@ -692,23 +673,23 @@ function documentRequest(response: Response, preview: boolean) {
       file: {},
       size: 10,
     }),
-    response
+    response,
   );
   const url = new URL(
     filesApiHref("content", [name], preview ? { preview: "1" } : undefined),
-    "https://files.example.test"
+    "https://files.example.test",
   );
+
   return serveFileRequest(new Request(url));
 }
 
 test("an oversized document can still be downloaded when its preview is refused", async () => {
   const headers = { "Content-Length": String(25 * 1024 * 1024 + 1) };
   const preview = await documentRequest(new Response(null, { headers }), true);
+
   expect(preview.status).toBe(404);
-  const download = await documentRequest(
-    new Response(null, { headers }),
-    false
-  );
+  const download = await documentRequest(new Response(null, { headers }), false);
+
   expect(download.status).toBe(200);
   expect(download.headers.get("Content-Disposition")).toContain("attachment");
 });
@@ -720,15 +701,15 @@ test("a streamed document preview is bounded when OneDrive omits the content len
       for (let index = 0; index < 25; index += 1) {
         controller.enqueue(chunk);
       }
+
       controller.enqueue(new Uint8Array(1));
       controller.close();
     },
   });
   const preview = await documentRequest(new Response(body), true);
+
   expect(preview.status).toBe(200);
-  await expect(preview.body?.pipeTo(new WritableStream())).rejects.toThrow(
-    "unavailable"
-  );
+  await expect(preview.body?.pipeTo(new WritableStream())).rejects.toThrow("unavailable");
 });
 
 test.each([undefined, null])(
@@ -738,9 +719,10 @@ test.each([undefined, null])(
       "file-id",
       "docs",
       "Public/Shared/Docs",
-      "Sample.txt"
+      "Sample.txt",
     );
     const location = "https://content.fixture.test/file/sample";
+
     network.enqueue(
       Response.json({
         ...item,
@@ -752,16 +734,14 @@ test.each([undefined, null])(
       new Response("hello", {
         headers: { "Content-Range": "bytes 0-4/10" },
         status: 206,
-      })
+      }),
     );
 
     const url = new URL(
       filesApiHref("content", ["Docs", "Sample.txt"]),
-      "https://files.example.test"
+      "https://files.example.test",
     );
-    const response = await serveFileRequest(
-      new Request(url, { headers: { Range: "bytes=0-4" } })
-    );
+    const response = await serveFileRequest(new Request(url, { headers: { Range: "bytes=0-4" } }));
 
     expect(response.status).toBe(206);
     expect(response.headers.get("location")).toBeNull();
@@ -769,21 +749,19 @@ test.each([undefined, null])(
     expect(await response.text()).toBe("hello");
     expect(network.requests).toHaveLength(3);
     const [metadata, download, content] = network.requests;
+
     expect(new URL(metadata.url).pathname).toBe(
-      "/v1.0/drives/fixture-drive/items/public-root:/Docs/Sample.txt"
+      "/v1.0/drives/fixture-drive/items/public-root:/Docs/Sample.txt",
     );
-    expect(new URL(download.url).pathname).toBe(
-      "/v1.0/drives/fixture-drive/items/file-id/content"
-    );
-    expect(download.headers.get("authorization")).toBe(
-      "Bearer fixture-access-token"
-    );
+    expect(new URL(download.url).pathname).toBe("/v1.0/drives/fixture-drive/items/file-id/content");
+    expect(download.headers.get("authorization")).toBe("Bearer fixture-access-token");
     expect(download.redirect).toBe("manual");
     expect(content.url).toBe(location);
     const contentHeaders = content.headers;
+
     expect(contentHeaders.get("authorization")).toBeNull();
     expect(contentHeaders.get("range")).toBe("bytes=0-4");
-  }
+  },
 );
 
 test.each([
@@ -815,32 +793,28 @@ test.each([
 
 test("invalidates tampered, cross-folder, cross-connection, and expired cursors", () => {
   const now = 1_800_000_000_000;
+
   vi.setSystemTime(now);
   const id = drive.connectionId;
   const cursor = sealCursor(id, "folder", "https://graph.microsoft.com/next");
+
   expect(() => readCursor(id, "other", cursor)).toThrow("invalid-cursor");
   expect(() => readCursor("other", "folder", cursor)).toThrow("invalid-cursor");
-  expect(() => readCursor(id, "folder", `z${cursor}`)).toThrow(
-    "invalid-cursor"
-  );
+  expect(() => readCursor(id, "folder", `z${cursor}`)).toThrow("invalid-cursor");
   vi.setSystemTime(now + 3_600_001);
   expect(() => readCursor(id, "folder", cursor)).toThrow("invalid-cursor");
 });
 
 test("the browse API rejects a cursor from another folder without reading its page", async () => {
-  network.enqueue(
-    Response.json(folder("docs", "root", "Public/Shared", "Docs"))
-  );
+  network.enqueue(Response.json(folder("docs", "root", "Public/Shared", "Docs")));
   const url = new URL(browse("Docs").url);
+
   url.searchParams.set(
     "cursor",
-    sealCursor(
-      drive.connectionId,
-      "elsewhere",
-      "https://graph.microsoft.com/next"
-    )
+    sealCursor(drive.connectionId, "elsewhere", "https://graph.microsoft.com/next"),
   );
   const response = await GET(new Request(url));
+
   expect(response.status).toBe(400);
   expect(await response.json()).toEqual({ error: "invalid-cursor" });
   expect(network.requests).toHaveLength(1);

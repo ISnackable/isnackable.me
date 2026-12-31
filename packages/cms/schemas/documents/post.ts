@@ -3,6 +3,7 @@ import { CalendarIcon } from "@sanity/icons/Calendar";
 import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { SearchIcon } from "@sanity/icons/Search";
 import { defineArrayMember, defineField, defineType } from "sanity";
+
 import { blockContentField } from "../objects/block-content";
 import {
   hiddenAllFieldsGroup,
@@ -51,8 +52,7 @@ export const post = defineType({
       title: "Description",
       type: "text",
       group: "publishing",
-      description:
-        "Short introduction in article cards and the default search description.",
+      description: "Short introduction in article cards and the default search description.",
       rows: 2,
       validation: (rule) => rule.max(200).warning("Keep it short for SEO"),
     }),
@@ -66,9 +66,7 @@ export const post = defineType({
         {
           ...imageAltField,
           validation: (rule) =>
-            rule
-              .required()
-              .warning("Describe the cover for readers who cannot see it."),
+            rule.required().warning("Describe the cover for readers who cannot see it."),
         },
       ],
     }),
@@ -77,8 +75,7 @@ export const post = defineType({
       title: "Published at",
       type: "datetime",
       group: "publishing",
-      description:
-        "Sets display date and sort order. Does not schedule publishing.",
+      description: "Sets display date and sort order. Does not schedule publishing.",
       initialValue: () => new Date().toISOString(),
       validation: (rule) => rule.required(),
     }),
@@ -95,10 +92,7 @@ export const post = defineType({
         }),
       ],
       validation: (rule) =>
-        rule
-          .min(1)
-          .unique()
-          .error("Add at least one author, without duplicates."),
+        rule.min(1).unique().error("Add at least one author, without duplicates."),
     }),
     defineField({
       name: "tags",
@@ -115,8 +109,7 @@ export const post = defineType({
       type: "boolean",
       group: "publishing",
       initialValue: true,
-      description:
-        "Requires Giscus. Turning off keeps existing GitHub discussions.",
+      description: "Requires Giscus. Turning off keeps existing GitHub discussions.",
     }),
     // Inline the body field so the schema surface stays flat and
     // discoverable for content editors.

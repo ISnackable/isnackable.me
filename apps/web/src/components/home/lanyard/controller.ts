@@ -1,34 +1,41 @@
 import { badgeConfiguration } from "./configuration";
 import styles from "./lanyard.module.css";
 import {
+  pointerEvents,
   type LanyardCommand,
   type LanyardConfiguration,
   type LanyardEvent,
   type LanyardPointer,
   type LanyardSize,
-  pointerEvents,
 } from "./protocol";
 
 function mountBadge(container: HTMLElement) {
   const overlay = container.querySelector<HTMLElement>("[data-preview]");
+
   if (!container.dataset.config || !overlay) {
     return;
   }
+
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
   const readConfiguration = (): LanyardConfiguration => ({
     ...badgeConfiguration.parse(JSON.parse(container.dataset.config ?? "{}")),
     reducedMotion: motion.matches,
     isDark: document.documentElement.classList.contains("dark"),
   });
+
   let configuration = readConfiguration();
   const control = document.createElement("button");
+
   control.className = styles.control;
   control.type = "button";
   control.disabled = true;
+
   const describe = (showBack: boolean) => {
     const profile = configuration.dictionary;
     const face = profile.badgeProfile;
     const reverse = profile.cardBackProfile;
+
     control.ariaLabel = face.name;
     control.ariaPressed = String(showBack);
     control.ariaDescription = (
@@ -39,8 +46,10 @@ function mountBadge(container: HTMLElement) {
       .filter(Boolean)
       .join(" · ");
   };
+
   describe(false);
   const canvas = document.createElement("canvas");
+
   canvas.className = styles.canvas;
   canvas.setAttribute("aria-hidden", "true");
   control.append(canvas);
@@ -65,49 +74,54 @@ function mountBadge(container: HTMLElement) {
     // The mobile hero scales its 250x360 wrapper by 1.38. Keep these
     // transformed bounds for the camera and for crisp physical pixels.
     const bounds = container.getBoundingClientRect();
+
     return {
       width: Math.max(1, bounds.width),
       height: Math.max(1, bounds.height),
       pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
     };
   };
+
   const cancelHandoff = () => {
     cancelAnimationFrame(frame);
     animation?.cancel();
     animation = null;
     handoffRevision = -1;
+
     if (control.disabled) {
       canvas.style.removeProperty("opacity");
     }
   };
+
   const releasePointer = () => {
     if (captured !== undefined && control.hasPointerCapture(captured)) {
       control.releasePointerCapture(captured);
     }
+
     captured = undefined;
   };
+
   const keepStatic = () => {
     if (signal.aborted) {
       return;
     }
+
     stop();
     control.disabled = true;
     describe(false);
     canvas.remove();
     container.dataset.state = "static";
   };
+
   const armDeadline = (pendingRevision: number) => {
     clearTimeout(deadline);
     deadline = setTimeout(() => {
-      if (
-        control.disabled &&
-        revision === pendingRevision &&
-        readyRevision !== pendingRevision
-      ) {
+      if (control.disabled && revision === pendingRevision && readyRevision !== pendingRevision) {
         keepStatic();
       }
     }, 10_000);
   };
+
   const send = (command: LanyardCommand) => {
     try {
       worker?.postMessage(command);
@@ -115,44 +129,54 @@ function mountBadge(container: HTMLElement) {
       keepStatic();
     }
   };
+
   // Decode once in the page. Workers cannot decode SVG blobs reliably.
   // A fixed-size raster also handles SVGs with a viewBox but no intrinsic size.
   const portrait = overlay.querySelector("img") ?? new Image();
   let requestedPortrait: string | undefined;
   let portraitRevision = 0;
+
   const updatePortrait = () => {
     const url = configuration.avatarUrl;
+
     if (url === requestedPortrait) {
       return;
     }
+
     requestedPortrait = url;
     const current = ++portraitRevision;
+
     if (!url) {
       portrait.removeAttribute("src");
+
       return;
     }
+
     if (portrait.src !== url) {
       portrait.crossOrigin = "anonymous";
       portrait.src = url;
     }
+
     portrait
       .decode()
       .then(() => {
         if (!worker || current !== portraitRevision) {
           return;
         }
+
         const surface = new OffscreenCanvas(512, 512);
         const context = surface.getContext("2d");
+
         if (!context) {
           keepStatic();
+
           return;
         }
+
         context.drawImage(portrait, 0, 0, surface.width, surface.height);
         const image = surface.transferToImageBitmap();
-        worker.postMessage(
-          { type: "portrait", image } satisfies LanyardCommand,
-          [image]
-        );
+
+        worker.postMessage({ type: "portrait", image } satisfies LanyardCommand, [image]);
       })
       .catch(() => {
         if (current === portraitRevision) {
@@ -160,6 +184,7 @@ function mountBadge(container: HTMLElement) {
         }
       });
   };
+
   const handoff = () => {
     if (
       signal.aborted ||
@@ -171,26 +196,27 @@ function mountBadge(container: HTMLElement) {
     ) {
       return;
     }
+
     handoffRevision = revision;
     const current = revision;
+
     const finish = () => {
-      if (
-        signal.aborted ||
-        current !== revision ||
-        !visible ||
-        document.hidden
-      ) {
+      if (signal.aborted || current !== revision || !visible || document.hidden) {
         return;
       }
+
       animation?.cancel();
       animation = null;
       send({ type: "reveal", revision });
+
       if (signal.aborted) {
         return;
       }
+
       control.disabled = false;
       container.dataset.state = "live";
     };
+
     // A worker message can precede OffscreenCanvas compositing. Leave the
     // preview in place for two browser frames before exposing the canvas.
     frame = requestAnimationFrame(() => {
@@ -198,6 +224,7 @@ function mountBadge(container: HTMLElement) {
         if (signal.aborted || current !== revision) {
           return;
         }
+
         canvas.style.opacity = "1";
         animation = overlay.animate(
           { opacity: [1, 0] },
@@ -205,27 +232,33 @@ function mountBadge(container: HTMLElement) {
             duration: motion.matches ? 0 : 150,
             easing: "cubic-bezier(0.23, 1, 0.32, 1)",
             fill: "forwards",
-          }
+          },
         );
         animation.onfinish = finish;
       });
     });
   };
+
   const configure = () => {
     if (signal.aborted || !worker || !visible) {
       return;
     }
+
     const measured = size();
     const key = JSON.stringify([configuration, measured]);
+
     if (key === lastConfiguration) {
       return;
     }
+
     lastConfiguration = key;
     revision++;
+
     if (control.disabled) {
       cancelHandoff();
       armDeadline(revision);
     }
+
     send({
       type: "configure",
       configuration,
@@ -234,8 +267,10 @@ function mountBadge(container: HTMLElement) {
     });
     updatePortrait();
   };
+
   const visibility = () => {
     send({ type: "visibility", visible: visible && !document.hidden });
+
     if (!visible || document.hidden) {
       releasePointer();
       cancelHandoff();
@@ -245,17 +280,21 @@ function mountBadge(container: HTMLElement) {
       handoff();
     }
   };
+
   const pointer = (type: LanyardPointer["type"], event: PointerEvent) => {
     if (control.disabled) {
       return;
     }
+
     if (type === "pointerdown" && event.isPrimary && event.button === 0) {
       control.setPointerCapture(event.pointerId);
       captured = event.pointerId;
     }
+
     if (type === "pointerup" || type === "pointercancel") {
       releasePointer();
     }
+
     const bounds = canvas.getBoundingClientRect();
     const data: LanyardPointer = {
       type,
@@ -269,6 +308,7 @@ function mountBadge(container: HTMLElement) {
       pointerType: event.pointerType,
       time: performance.now(),
     };
+
     send({ type: "pointer", pointer: data });
   };
 
@@ -276,6 +316,7 @@ function mountBadge(container: HTMLElement) {
     if (signal.aborted) {
       return;
     }
+
     if (data.type === "error") {
       keepStatic();
     } else if (data.type === "ready" && data.revision === revision) {
@@ -292,9 +333,11 @@ function mountBadge(container: HTMLElement) {
   const startWorker = () => {
     startupIdle = undefined;
     startupFrame = 0;
+
     if (signal.aborted || worker || !visible || document.hidden) {
       return;
     }
+
     try {
       worker = new Worker(new URL("./lanyard.worker.ts", import.meta.url), {
         type: "module",
@@ -306,6 +349,7 @@ function mountBadge(container: HTMLElement) {
       };
       const offscreen = canvas.transferControlToOffscreen();
       const measured = size();
+
       lastConfiguration = JSON.stringify([configuration, measured]);
       worker.postMessage(
         {
@@ -315,7 +359,7 @@ function mountBadge(container: HTMLElement) {
           size: measured,
           revision,
         } satisfies LanyardCommand,
-        [offscreen]
+        [offscreen],
       );
       armDeadline(revision);
       updatePortrait();
@@ -323,14 +367,17 @@ function mountBadge(container: HTMLElement) {
       keepStatic();
     }
   };
+
   const resizeObserver = new ResizeObserver(configure);
   const intersection = new IntersectionObserver(([entry]) => {
     if (signal.aborted) {
       return;
     }
+
     visible = entry.isIntersecting;
     visibility();
   });
+
   const updateConfiguration = () => {
     configuration = readConfiguration();
     describe(control.ariaPressed === "true");
@@ -351,6 +398,7 @@ function mountBadge(container: HTMLElement) {
     }
   };
   const changes = new MutationObserver(updateConfiguration);
+
   changes.observe(document.documentElement, {
     attributes: true,
     attributeFilter: ["class"],
@@ -364,6 +412,7 @@ function mountBadge(container: HTMLElement) {
   window.addEventListener("resize", configure, { signal });
   document.addEventListener("visibilitychange", visibility, { signal });
   motion.addEventListener("change", updateConfiguration, { signal });
+
   for (const type of pointerEvents) {
     container.addEventListener(type, (event) => pointer(type, event), {
       signal,
@@ -375,6 +424,7 @@ function mountBadge(container: HTMLElement) {
     if (signal.aborted || worker || startupIdle !== undefined || startupFrame) {
       return;
     }
+
     if (typeof window.requestIdleCallback === "function") {
       startupIdle = window.requestIdleCallback(startWorker, { timeout: 200 });
     } else {
@@ -387,9 +437,11 @@ function mountBadge(container: HTMLElement) {
   function stop() {
     listeners.abort();
     changes.disconnect();
+
     if (startupIdle !== undefined) {
       window.cancelIdleCallback(startupIdle);
     }
+
     cancelAnimationFrame(startupFrame);
     cancelHandoff();
     clearTimeout(deadline);

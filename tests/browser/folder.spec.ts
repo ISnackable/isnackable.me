@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import react from "@vitejs/plugin-react";
+
 import { bundleBrowser } from "../../apps/web/__tests__/bundle-browser";
 import { portfolioStyles } from "../fixtures/portfolio-styles";
 
@@ -9,10 +10,8 @@ const projectUrl = /\/en\/projects\/one$/;
 
 test.beforeAll(async () => {
   stylesheet = await portfolioStyles();
-  const { script } = await bundleBrowser(
-    "__tests__/fixtures/folder-browser-client.tsx",
-    react()
-  );
+  const { script } = await bundleBrowser("__tests__/fixtures/folder-browser-client.tsx", react());
+
   clientBundle = script;
 });
 
@@ -21,86 +20,80 @@ test("the registry folder opens, follows both themes, and preserves keyboard nav
   isMobile,
 }, testInfo) => {
   const errors: string[] = [];
+
   page.on("pageerror", (error) => errors.push(error.message));
   await page.setContent(
-    `<!doctype html><html class="light"><head><base href="https://portfolio.test"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${stylesheet}</style></head><body class="portfolio-theme"><main id="folder-fixture"></main><button id="outside" style="position:absolute;top:16px;left:16px">Outside</button></body></html>`
+    `<!doctype html><html class="light"><head><base href="https://portfolio.test"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${stylesheet}</style></head><body class="portfolio-theme"><main id="folder-fixture"></main><button id="outside" style="position:absolute;top:16px;left:16px">Outside</button></body></html>`,
   );
   await page.addScriptTag({ content: clientBundle });
   const trigger = page.getByRole("button", { name: "Selected work" });
   const folder = page.locator(".hero-folder-visual");
+
   expect(
     await folder.evaluate((element) => {
       const styles = getComputedStyle(element);
+
       return (
         styles.getPropertyValue("--folder-front-top").trim() ===
         styles.getPropertyValue("--color-amber-300").trim()
       );
-    })
+    }),
   ).toBe(true);
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await expect(folder.locator("[inert]")).toHaveCount(1);
   await trigger.click();
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   const cards = folder.locator(".hero-folder-card");
+
   await expect(cards).toHaveCount(3);
   await expect(cards.first()).toBeVisible();
   await expect(folder.locator("[inert]")).toHaveCount(0);
   const folderBounds = await folder.boundingBox();
+
   await expect
-    .poll(
-      async () =>
-        (await cards.first().boundingBox())?.y ?? Number.POSITIVE_INFINITY
-    )
+    .poll(async () => (await cards.first().boundingBox())?.y ?? Number.POSITIVE_INFINITY)
     .toBeLessThan((folderBounds?.y ?? 0) - (folderBounds?.height ?? 0) * 0.15);
-  await expect(folder.locator(".react-bits-folder-items")).toHaveCSS(
-    "display",
-    "contents"
-  );
-  await expect(folder.locator("[data-folder-item]").first()).toHaveCSS(
-    "position",
-    "absolute"
-  );
+  await expect(folder.locator(".react-bits-folder-items")).toHaveCSS("display", "contents");
+  await expect(folder.locator("[data-folder-item]").first()).toHaveCSS("position", "absolute");
+
   if (isMobile) {
     const cardBounds = await cards.evaluateAll((elements) =>
       elements.map((element) => {
         const { x, width } = element.getBoundingClientRect();
+
         return { x, width };
-      })
+      }),
     );
+
     for (const bounds of cardBounds) {
       expect(bounds.width).toBeGreaterThan(0);
       expect(bounds.x).toBeGreaterThanOrEqual(0);
-      expect(bounds.x + bounds.width).toBeLessThanOrEqual(
-        page.viewportSize()?.width ?? 0
-      );
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
     }
   }
+
   await page.screenshot({
     path: testInfo.outputPath("folder-light.png"),
     fullPage: true,
   });
   const background = await cards
     .first()
-    .evaluate(
-      (element) =>
-        getComputedStyle(element.parentElement as HTMLElement).backgroundColor
-    );
+    .evaluate((element) => getComputedStyle(element.parentElement as HTMLElement).backgroundColor);
+
   await page.evaluate(() => {
     document.documentElement.className = "dark";
   });
   expect(
     await folder.evaluate((element) => {
       const styles = getComputedStyle(element);
+
       return (
         styles.getPropertyValue("--folder-front-top").trim() ===
         styles.getPropertyValue("--color-amber-400").trim()
       );
-    })
+    }),
   ).toBe(true);
-  await expect(cards.first().locator("..")).not.toHaveCSS(
-    "background-color",
-    background
-  );
+  await expect(cards.first().locator("..")).not.toHaveCSS("background-color", background);
   await page.screenshot({
     path: testInfo.outputPath("folder-dark.png"),
     fullPage: true,
@@ -115,7 +108,7 @@ test("the registry folder opens, follows both themes, and preserves keyboard nav
   await page.keyboard.press("Tab");
   await expect(cards.first()).toBeFocused();
   await page.route("**/en/projects/one", (route) =>
-    route.fulfill({ contentType: "text/html", body: "Project reached" })
+    route.fulfill({ contentType: "text/html", body: "Project reached" }),
   );
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(projectUrl);

@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { expect, test } from "vitest";
+
 import { fetchBrowsePage } from "../ui/client";
 
 function jsonUrl(value: unknown) {
@@ -20,6 +21,7 @@ test("the browser accepts file properties and strips private fields", async () =
     entry: { ...entry, downloadUrl: "private" },
     driveId: "private",
   });
+
   await expect(fetchBrowsePage(url)).resolves.toEqual({ kind: "file", entry });
 });
 

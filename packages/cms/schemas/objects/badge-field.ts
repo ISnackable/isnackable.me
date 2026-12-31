@@ -2,6 +2,7 @@ import { CreditCardIcon } from "@sanity/icons/CreditCard";
 import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { UserIcon } from "@sanity/icons/User";
 import { defineArrayMember, defineField } from "sanity";
+
 import { hiddenAllFieldsGroup, imageAltField } from "../shared/editorial";
 
 export const badgeField = defineField({
@@ -11,8 +12,7 @@ export const badgeField = defineField({
   group: "badge",
   icon: CreditCardIcon,
   options: { collapsible: false },
-  description:
-    "Separate from the main heading. Remove this object to hide the lanyard.",
+  description: "Separate from the main heading. Remove this object to hide the lanyard.",
   groups: [
     {
       name: "identity",

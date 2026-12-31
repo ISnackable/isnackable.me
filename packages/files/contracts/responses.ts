@@ -22,7 +22,7 @@ const properties = z.object({
     z.object({
       quickXorHash: z.nullish(z.string()),
       sha1Hash: z.nullish(z.string()),
-    })
+    }),
   ),
   mimeType: z.nullish(z.string()),
 });
@@ -38,6 +38,7 @@ export const browsePageSchema = z.discriminatedUnion("kind", [
     nextCursor: z.nullable(z.string()),
   }),
 ]);
+
 export const errorResponseSchema = z.object({
   error: z.enum([
     "archive-limit",
@@ -51,9 +52,15 @@ export const errorResponseSchema = z.object({
 });
 
 export type FileMetadata = Readonly<z.infer<typeof file>>;
+
 export type FolderMetadata = Readonly<z.infer<typeof folder>>;
+
 export type FileEntry = FileMetadata | FolderMetadata;
+
 export type FileProperties = Readonly<z.infer<typeof properties>>;
+
 export type FileDetails = Readonly<z.infer<typeof details>>;
+
 export type BrowsePage = Readonly<z.infer<typeof browsePageSchema>>;
+
 export type FilesErrorCode = z.infer<typeof errorResponseSchema>["error"];

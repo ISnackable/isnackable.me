@@ -10,24 +10,22 @@ export function sealJson(value: object, key: Buffer) {
     cipher.update(Buffer.from(JSON.stringify(value))),
     cipher.final(),
   ]);
-  return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString(
-    "base64url"
-  );
+
+  return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString("base64url");
 }
 
 export function openJson(sealed: string, key: Buffer): unknown {
   const bytes = Buffer.from(sealed, "base64url");
   const ciphertextOffset = ivLength + tagLength;
-  const decipher = createDecipheriv(
-    "aes-256-gcm",
-    key,
-    bytes.subarray(0, ivLength),
-    { authTagLength: tagLength }
-  );
+  const decipher = createDecipheriv("aes-256-gcm", key, bytes.subarray(0, ivLength), {
+    authTagLength: tagLength,
+  });
+
   decipher.setAuthTag(bytes.subarray(ivLength, ciphertextOffset));
   const plaintext = Buffer.concat([
     decipher.update(bytes.subarray(ciphertextOffset)),
     decipher.final(),
   ]);
+
   return JSON.parse(plaintext.toString());
 }

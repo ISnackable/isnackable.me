@@ -1,4 +1,5 @@
 import type { FieldProps, InputProps, ItemProps } from "sanity";
+
 import { studioIdReferences, studioInputId } from "../input-id";
 
 /** Keep native IDs and their labels consistent when field paths contain quotes. */
@@ -9,9 +10,7 @@ function withSafeInputIds<T extends InputProps>(props: T): T {
     elementProps: {
       ...props.elementProps,
       id: studioInputId(props.elementProps.id),
-      "aria-describedby": studioIdReferences(
-        props.elementProps["aria-describedby"]
-      ),
+      "aria-describedby": studioIdReferences(props.elementProps["aria-describedby"]),
     },
   };
 }

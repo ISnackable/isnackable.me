@@ -1,8 +1,10 @@
 // @vitest-environment node
 
-import { getFilesDictionary } from "@repo/internationalization/dictionaries";
 import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
+
+import { getFilesDictionary } from "@repo/internationalization/dictionaries";
+
 import FilesBrowser from "../ui/browser";
 
 test("the server shell renders decoded file names with links that preserve encoding", async () => {
@@ -12,8 +14,9 @@ test("the server shell renders decoded file names with links that preserve encod
       dictionary={dictionary}
       locale="en"
       pathname="/en/files/First%20folder/50%25%20ready%20%231.txt"
-    />
+    />,
   );
+
   expect(html).toContain("50% ready #1.txt");
   expect(html).toContain('href="/en/files/First%20folder"');
   expect(html).toContain('data-slot="files-loading-panel"');

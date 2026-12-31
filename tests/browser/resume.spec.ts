@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+
 import { openContentPage } from "./content-page";
 
 const NON_EMPTY_NAME = /\S/;
@@ -12,10 +13,13 @@ test("resume remains readable when application JavaScript is unavailable", async
     javaScriptEnabled: false,
     viewport: page.viewportSize(),
   });
+
   try {
     const response = await staticPage.goto(new URL("/en/resume", baseURL).href);
+
     expect(response?.status()).toBe(200);
     await expect(staticPage.locator("main h1")).toBeVisible();
+
     for (const heading of await staticPage.locator("main h2").all()) {
       await expect(heading).toBeVisible();
     }
@@ -24,14 +28,14 @@ test("resume remains readable when application JavaScript is unavailable", async
   }
 });
 
-test("resume external entry links have names and usable pointer targets", async ({
-  page,
-}) => {
+test("resume external entry links have names and usable pointer targets", async ({ page }) => {
   await openContentPage(page, "/en/resume");
   const links = page.locator("main section a[target='_blank']");
+
   for (const link of await links.all()) {
     await expect(link).toHaveAccessibleName(NON_EMPTY_NAME);
     const bounds = await link.boundingBox();
+
     expect(bounds?.width).toBeGreaterThanOrEqual(24);
     expect(bounds?.height).toBeGreaterThanOrEqual(24);
   }

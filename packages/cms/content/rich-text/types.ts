@@ -1,4 +1,5 @@
 import type { TypedObject } from "@portabletext/types";
+
 import type { ModuleAttributes } from "../../modules/types";
 
 /** Minimum shape needed by text analysis; visual modules have no span children. */

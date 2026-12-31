@@ -1,13 +1,12 @@
-import { POST_QUERY } from "@repo/cms/queries/blog";
-import zh from "@repo/internationalization/messages/zh.json";
 import { evaluate, parse } from "groq-js";
 import { expect, test } from "vitest";
+
+import { POST_QUERY } from "@repo/cms/queries/blog";
+import zh from "@repo/internationalization/messages/zh.json";
+
 import Comments from "@/components/Comments.astro";
-import {
-  articleDiscussionTerm,
-  getGiscusConfig,
-  giscusLanguage,
-} from "@/lib/giscus";
+import { articleDiscussionTerm, getGiscusConfig, giscusLanguage } from "@/lib/giscus";
+
 import { render } from "./render";
 
 test("comments require a complete repository/category configuration", () => {
@@ -18,6 +17,7 @@ test("comments require a complete repository/category configuration", () => {
     GISCUS_CATEGORY: "Comments",
     GISCUS_CATEGORY_ID: "category-id",
   };
+
   expect(getGiscusConfig(env)).toEqual({
     repo: "owner/repo",
     repoId: "repo-id",
@@ -25,9 +25,7 @@ test("comments require a complete repository/category configuration", () => {
     categoryId: "category-id",
   });
   expect(getGiscusConfig({ ...env, GISCUS_CATEGORY_ID: "" })).toBeNull();
-  expect(
-    getGiscusConfig({ ...env, GISCUS_REPO: "https://github.com/owner/repo" })
-  ).toBeNull();
+  expect(getGiscusConfig({ ...env, GISCUS_REPO: "https://github.com/owner/repo" })).toBeNull();
   expect(getGiscusConfig({ ...env, GISCUS_REPO: "owner/.." })).toBeNull();
   expect(getGiscusConfig({ ...env, GISCUS_REPO_ID: "ghp_secret" })).toBeNull();
   expect(getGiscusConfig({ ...env, GISCUS_CATEGORY_ID: "bad id" })).toBeNull();
@@ -41,6 +39,7 @@ test("configured discussions render the widget with a stable, localized identity
     GISCUS_CATEGORY: "💬 Comments",
     GISCUS_CATEGORY_ID: "DIC_kwDOabc-123",
   });
+
   expect(config).not.toBeNull();
   const html = await render(Comments, {
     config,
@@ -48,9 +47,8 @@ test("configured discussions render the widget with a stable, localized identity
     locale: "zh",
     term: articleDiscussionTerm("fixture"),
   });
-  expect(html).toContain(
-    'href="https://github.com/owner/public.site/discussions"'
-  );
+
+  expect(html).toContain('href="https://github.com/owner/public.site/discussions"');
   expect(html).toContain(zh.web.blog.discovery.githubDiscussions);
   expect(html).toContain('<giscus-widget repo="owner/public.site"');
   expect(html).toContain('repoid="MDEwOlJlcG9zaXRvcnkxMjM="');
@@ -79,9 +77,8 @@ test.each([undefined, true, false])(
         commentsEnabled,
       },
     ];
-    const post = await (
-      await evaluate(parse(POST_QUERY), { dataset, params })
-    ).get();
+    const post = await (await evaluate(parse(POST_QUERY), { dataset, params })).get();
+
     expect(post.commentsEnabled).toBe(commentsEnabled !== false);
-  }
+  },
 );

@@ -3,10 +3,7 @@ import type { ResumeData } from "@repo/cms/data/resume";
 import { badgeVariants } from "@repo/design-system/components/ui/badge";
 
 interface Props {
-  entry: Pick<
-    NonNullable<ResumeData["experiences"]>[number],
-    "tags" | "description"
-  >;
+  entry: Pick<NonNullable<ResumeData["experiences"]>[number], "tags" | "description">;
   nested?: boolean;
 }
 
@@ -18,7 +15,7 @@ const lines = entry.description?.filter(Boolean) ?? [];
 {lines.length > 0 && (
   <ul
     class:list={[
-      "ml-4 list-outside list-disc text-muted-foreground text-sm leading-relaxed",
+      "ml-4 list-outside list-disc text-sm leading-relaxed text-muted-foreground",
       nested ? "space-y-1.5" : "space-y-2",
     ]}
   >
@@ -30,9 +27,7 @@ const lines = entry.description?.filter(Boolean) ?? [];
 {tags.length > 0 && (
   <div class:list={["flex flex-wrap gap-1.5", !nested && "mt-3"]}>
     {tags.map((tag) => (
-      <span class={badgeVariants({ variant: "outline", class: "text-[10px]" })}>
-        {tag}
-      </span>
+      <span class={badgeVariants({ variant: "outline", class: "text-[10px]" })}>{tag}</span>
     ))}
   </div>
 )}

@@ -13,22 +13,16 @@ const purple = "#5a36ac";
 const border = "1px solid #dcd2e9";
 
 // Keep all editorial content in text nodes. No HTML parsing or remote images.
-export function socialCard({
-  brand,
-  description,
-  host,
-  label,
-  title,
-}: SocialCard): Node {
+export function socialCard({ brand, description, host, label, title }: SocialCard): Node {
   const longTitle = Array.from(title).length > 48;
+
   return {
     type: "container",
     style: {
       width: "100%",
       height: "100%",
       backgroundColor: "#faf8f3",
-      backgroundImage:
-        "radial-gradient(circle at 1px 1px, #e7dfec 1px, transparent 0)",
+      backgroundImage: "radial-gradient(circle at 1px 1px, #e7dfec 1px, transparent 0)",
       backgroundSize: "24px 24px",
       color: ink,
       fontFamily: "Arimo, Noto, sans-serif",

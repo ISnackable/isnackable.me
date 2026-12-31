@@ -6,14 +6,12 @@ export type CopyLinkMessages = Pick<
   "copied" | "copyError" | "linksCopied" | "openOneLink"
 >;
 
-export async function copyFileLinks(
-  href: string | readonly string[],
-  messages: CopyLinkMessages
-) {
+export async function copyFileLinks(href: string | readonly string[], messages: CopyLinkMessages) {
   const links = typeof href === "string" ? [href] : href;
+
   try {
     await navigator.clipboard.writeText(
-      links.map((link) => new URL(link, window.location.origin).href).join("\n")
+      links.map((link) => new URL(link, window.location.origin).href).join("\n"),
     );
     toast.add({
       description: links.length > 1 ? messages.openOneLink : undefined,

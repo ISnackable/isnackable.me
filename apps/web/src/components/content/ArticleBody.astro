@@ -1,7 +1,10 @@
 ---
 import type { TypedObject as PortableTextNode } from "@portabletext/types";
-import SanityImage from "@/components/SanityImage.astro";
+
 import type { ProjectedImage } from "@repo/cms/content/images";
+
+import SanityImage from "@/components/SanityImage.astro";
+
 import RichText from "./RichText.astro";
 
 interface Props {
@@ -25,7 +28,7 @@ const isProject = variant === "project";
   >
     <h1
       class:list={[
-        "scroll-mt-24 text-balance font-semibold leading-tight tracking-tight",
+        "scroll-mt-24 leading-tight font-semibold tracking-tight text-balance",
         isProject
           ? "max-w-4xl text-4xl sm:text-5xl lg:text-6xl"
           : "text-3xl sm:text-4xl lg:text-5xl",
@@ -36,7 +39,7 @@ const isProject = variant === "project";
     {description && (
       <p
         class:list={[
-          "text-pretty text-muted-foreground text-lg leading-relaxed sm:text-xl",
+          "text-lg leading-relaxed text-pretty text-muted-foreground sm:text-xl",
           isProject && "max-w-2xl",
         ]}
       >
@@ -47,10 +50,7 @@ const isProject = variant === "project";
   </header>
   {image?.asset && (
     <div
-      class:list={[
-        "relative aspect-[16/9] overflow-hidden bg-muted/40",
-        isProject && "rounded-xl",
-      ]}
+      class:list={["relative aspect-[16/9] overflow-hidden bg-muted/40", isProject && "rounded-xl"]}
     >
       <SanityImage
         class="object-contain"

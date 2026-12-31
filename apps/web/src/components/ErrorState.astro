@@ -78,7 +78,7 @@ const folder =
       ></path>
     </svg>
     <div
-      class="flex w-max font-mono font-semibold text-[clamp(4rem,17vw,8rem)] text-primary leading-none tracking-[-0.08em]"
+      class="flex w-max font-mono text-[clamp(4rem,17vw,8rem)] leading-none font-semibold tracking-[-0.08em] text-primary"
       data-digits
     >
       {Array.from(errorCode, (glyph) => (
@@ -90,24 +90,19 @@ const folder =
   </div>
   <p class="sr-only">{errorCode}</p>
   <h1
-    class="font-semibold text-3xl tracking-tight outline-none sm:text-4xl"
+    class="text-3xl font-semibold tracking-tight outline-none sm:text-4xl"
     id="error-title"
     tabindex="-1"
   >
     {title}
   </h1>
-  <p class="max-w-sm text-pretty text-muted-foreground leading-relaxed">
-    {description}
-  </p>
+  <p class="max-w-sm leading-relaxed text-pretty text-muted-foreground">{description}</p>
   <div class="mt-2 flex flex-wrap justify-center gap-3">
     <a class={buttonVariants({ size: "lg" })} href={homeHref}>
       {actionLabel}
     </a>
     {secondaryActionLabel && secondaryHref && (
-      <a
-        class={buttonVariants({ size: "lg", variant: "outline" })}
-        href={secondaryHref}
-      >
+      <a class={buttonVariants({ size: "lg", variant: "outline" })} href={secondaryHref}>
         {secondaryActionLabel}
       </a>
     )}
@@ -115,27 +110,26 @@ const folder =
 </main>
 <script>
   import { requireElement } from "@/lib/dom";
+
   document.getElementById("error-title")?.focus({ preventScroll: true });
-  const illustration = requireElement(
-    document,
-    '[data-slot="error-illustration"]',
-  );
+  const illustration = requireElement(document, '[data-slot="error-illustration"]');
   const digits = requireElement(illustration, "[data-digits]");
   const glyphs = digits.querySelectorAll("span");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
   illustration.onpointermove = (event) => {
     if (reduced.matches || event.pointerType !== "mouse") {
       return;
     }
+
     const box = digits.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width;
     const y = (event.clientY - box.top) / box.height;
+
     glyphs.forEach((glyph, i) => {
       const distance = i + 0.5 - x * glyphs.length;
-      const lift = Math.max(
-        0,
-        1 - Math.hypot(distance, (y - 0.5) * 1.5) / 1.25,
-      );
+      const lift = Math.max(0, 1 - Math.hypot(distance, (y - 0.5) * 1.5) / 1.25);
+
       glyph.style.translate = `${distance * lift * 16}px ${-lift * 14}px`;
     });
   };

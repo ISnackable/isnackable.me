@@ -1,28 +1,29 @@
 ---
+import ArrowLeftIcon from "@lucide/astro/icons/arrow-left";
+
+import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
 import { getProject } from "@repo/cms/data/projects";
 import { contentPath, localizedPath, routes } from "@repo/config/routes";
-import ArrowLeftIcon from "@lucide/astro/icons/arrow-left";
-import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
-import JsonLd from "@/components/JsonLd.astro";
-import { getContentSlug, readerHref } from "@/lib/routes";
-import { siteUrl } from "@/lib/site-url";
+
 import ArticleBody from "@/components/content/ArticleBody.astro";
 import ArticleMeta from "@/components/content/ArticleMeta.astro";
+import JsonLd from "@/components/JsonLd.astro";
 import ProjectCard from "@/components/projects/ProjectCard.astro";
 import ProjectFacts from "@/components/projects/ProjectFacts.astro";
 import Layout from "@/layouts/Layout.astro";
+import { getContentSlug, readerHref } from "@/lib/routes";
+import { siteUrl } from "@/lib/site-url";
 import { getReaderEntry } from "@/server/reader-layout";
 
 const { locale, dictionary } = Astro.locals;
 const slug = getContentSlug(Astro.request);
+
 if (!slug) {
   return Astro.rewrite("/404");
 }
-const result = await getReaderEntry(
-  locale,
-  { kind: "project", slug },
-  getProject,
-);
+
+const result = await getReaderEntry(locale, { kind: "project", slug }, getProject);
+
 if (!result) {
   return Astro.rewrite("/404");
 }
@@ -33,10 +34,7 @@ const { author } = layout.site;
 const title = project.title ?? content.untitled;
 const body = project.content ?? [];
 const { related } = project;
-const permalink = new URL(
-  contentPath(locale, "projects", project.slug ?? slug),
-  siteUrl,
-);
+const permalink = new URL(contentPath(locale, "projects", project.slug ?? slug), siteUrl);
 ---
 
 <Layout {...layout}>
@@ -58,11 +56,8 @@ const permalink = new URL(
   <main class="portfolio-content site-shell content-page">
     <div class="flex flex-wrap items-center justify-between gap-4 text-lg">
       <a
-        class="inline-flex min-h-6 items-center gap-2 rounded-sm text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
-        href={readerHref(
-          localizedPath(locale, routes.projects),
-          Astro.locals.preview,
-        )}
+        class="inline-flex min-h-6 items-center gap-2 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        href={readerHref(localizedPath(locale, routes.projects), Astro.locals.preview)}
       >
         <ArrowLeftIcon aria-hidden="true" class="size-4" />
         {dictionary.web.projects.detail.backLabel}
@@ -79,19 +74,14 @@ const permalink = new URL(
         <ArticleMeta
           date={project.date}
           locale={locale}
-          readingTime={content.readTime.replace(
-            "{minutes}",
-            String(getReadingTime(body)),
-          )}
+          readingTime={content.readTime.replace("{minutes}", String(getReadingTime(body)))}
         />
         <ProjectFacts copy={content} locale={locale} project={project} />
       </div>
     </ArticleBody>
     {related.length > 0 && (
       <section class="mt-10 flex flex-col gap-8 border-t pt-12">
-        <h2 class="font-semibold text-2xl tracking-tight">
-          {content.moreProjects}
-        </h2>
+        <h2 class="text-2xl font-semibold tracking-tight">{content.moreProjects}</h2>
         <div class="grid gap-6 md:grid-cols-2">
           {related.map((item) => (
             <ProjectCard copy={content} locale={locale} project={item} />

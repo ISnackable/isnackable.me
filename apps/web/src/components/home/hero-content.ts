@@ -1,32 +1,28 @@
+import { stegaClean } from "@sanity/client/stega";
+
 import { portraitUrl, urlFor } from "@repo/cms/content/images";
 import type { HeroSectionContent } from "@repo/cms/content/pages";
 import { githubUsername, httpsUrl } from "@repo/cms/content/site";
 import { contentText } from "@repo/cms/content/text";
 import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
-import { stegaClean } from "@sanity/client/stega";
+
 import type { BadgeConfiguration } from "./lanyard/configuration";
 import type { Track } from "./music/player";
 
 type HomeCopy = PortfolioDictionary["web"]["home"];
 
-export function getHeroContent(
-  hero: HeroSectionContent,
-  copy: HomeCopy,
-  github: string
-) {
+export function getHeroContent(hero: HeroSectionContent, copy: HomeCopy, github: string) {
   const name = contentText(hero.displayName) || copy.hero.placeholderName;
   const badge = hero.badge && getBadge(hero.badge, copy.lanyard);
   const username = githubUsername(github);
-  const collagePhotos = (hero.gallery ?? []).filter(
-    (photo) => photo.asset?.url
-  );
+  const collagePhotos = (hero.gallery ?? []).filter((photo) => photo.asset?.url);
   const folderItems = (hero.folderItems ?? [])
     .filter(
       (item) =>
         item.document &&
         contentText(item.document.title) &&
         contentText(item.document.slug) &&
-        ["project", "post"].includes(item.document._type)
+        ["project", "post"].includes(item.document._type),
     )
     .slice(0, 3);
   const tracks = getTracks(hero);
@@ -55,7 +51,7 @@ export function getHeroContent(
 
 function getBadge(
   badge: NonNullable<HeroSectionContent["badge"]>,
-  copy: HomeCopy["lanyard"]
+  copy: HomeCopy["lanyard"],
 ): BadgeConfiguration {
   return {
     avatarUrl: portraitUrl(badge.portrait),
@@ -83,14 +79,19 @@ function getTracks(hero: HeroSectionContent): Track[] {
     const src = httpsUrl(track.url);
     const title = stegaClean(contentText(track.title));
     const artist = stegaClean(contentText(track.artist));
+
     if (!src || !title || !artist || !track.cover?.asset) {
       return [];
     }
+
     const asset = track.cover.asset;
+
     if (asset._id.endsWith("-svg")) {
       return [{ title, artist, src, cover: urlFor(asset._id).url() }];
     }
+
     const artwork = urlFor(track.cover).fit("crop").auto("format").quality(75);
+
     return [
       {
         title,

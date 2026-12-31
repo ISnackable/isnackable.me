@@ -13,19 +13,19 @@ function createDraft() {
 test("publishing while a project detail edit is in flight does not crash Studio", async () => {
   const draft = createDraft();
   const document = new BufferedDocument(draft);
+
   let acknowledgeCommit: () => void = () => {
     throw new Error("Expected an in-flight commit");
   };
+
   document.commitHandler = ({ success }) => {
     acknowledgeCommit = success;
   };
 
   document.add(
     new Mutation({
-      mutations: [
-        { patch: { id: draft._id, set: { role: "Security researcher" } } },
-      ],
-    })
+      mutations: [{ patch: { id: draft._id, set: { role: "Security researcher" } } }],
+    }),
   );
   const commit = document.commit();
 
@@ -37,8 +37,8 @@ test("publishing while a project detail edit is in flight does not crash Studio"
         previousRev: draft._rev,
         resultRev: "after-publish",
         mutations: [{ delete: { id: draft._id } }],
-      })
-    )
+      }),
+    ),
   ).not.toThrow();
   expect(document.LOCAL).toBeNull();
   acknowledgeCommit();
@@ -51,7 +51,7 @@ test("publishing while a project detail edit is in flight does not crash Studio"
         { createIfNotExists: draft },
         { patch: { id: draft._id, set: { role: "Security researcher" } } },
       ],
-    })
+    }),
   );
   expect(document.LOCAL).toMatchObject({ role: "Security researcher" });
 });

@@ -4,6 +4,7 @@ export const localizedTitles = {
   ja: "東京のブログと開発記録",
   zh: "我的项目和开发记录",
 };
+
 export const localizedSlug = "東京-C++&100%";
 
 export const codeFixture = {
@@ -25,6 +26,7 @@ export const textBlocks = (text: string) => [
     children: [{ _key: "span", _type: "span" as const, text, marks: [] }],
   },
 ];
+
 const attributes = { uid: null, hidden: false };
 
 export const moduleFixtures: [

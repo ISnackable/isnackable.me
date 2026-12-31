@@ -1,10 +1,10 @@
 ---
 import type { BlockProps } from "@portabletext/astro/types";
+
 type Props = BlockProps;
 const { node } = Astro.props;
-const { id, title } = (
-  node as BlockProps["node"] & { anchor: { id: string; title: string } }
-).anchor;
+const { id, title } = (node as BlockProps["node"] & { anchor: { id: string; title: string } })
+  .anchor;
 const Tag = node.style as "h2" | "h3" | "h4";
 ---
 

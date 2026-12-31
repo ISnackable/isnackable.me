@@ -1,4 +1,5 @@
 import { defineQuery } from "groq";
+
 import { contentFragment } from "./content";
 import { seoFragment, translationFragment } from "./fragments";
 import { entryLayoutFragment } from "./navigation";

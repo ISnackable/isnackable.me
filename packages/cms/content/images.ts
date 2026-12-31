@@ -1,14 +1,11 @@
 import { stegaClean } from "@sanity/client/stega";
-import {
-  createImageUrlBuilder,
-  type SanityImageSource,
-} from "@sanity/image-url";
+import { createImageUrlBuilder, type SanityImageSource } from "@sanity/image-url";
+
 import { getSanityConfig } from "../config";
 import type { PAGE_QUERY_RESULT, POST_QUERY_RESULT } from "../sanity.types";
 
-export type ProjectedImage = NonNullable<
-  NonNullable<POST_QUERY_RESULT>["image"]
->;
+export type ProjectedImage = NonNullable<NonNullable<POST_QUERY_RESULT>["image"]>;
+
 type SocialImage = NonNullable<PAGE_QUERY_RESULT>["seo"]["image"];
 
 const { PUBLIC_SANITY_PROJECT_ID, PUBLIC_SANITY_DATASET } = getSanityConfig();
@@ -25,9 +22,11 @@ export function portraitUrl(image: ProjectedImage | null) {
   if (!image?.asset) {
     return "";
   }
+
   if (image.asset._id.endsWith("-svg")) {
     return urlFor(image.asset._id).url();
   }
+
   return urlFor(image).size(512, 512).fit("crop").format("webp").url();
 }
 
@@ -36,6 +35,8 @@ export function socialImageUrl(image: SocialImage | undefined) {
   if (!image?.asset || image.asset._id.endsWith("-svg")) {
     return "";
   }
+
   const sized = urlFor(image).size(1200, 630).fit("crop").format("jpg");
+
   return image.asset._id.endsWith("-gif") ? sized.frame(1).url() : sized.url();
 }

@@ -5,7 +5,9 @@ type Theme = "light" | "dark";
 // The document is shared by independently hydrated islands.
 function subscribe(update: () => void) {
   const observer = new MutationObserver(update);
+
   observer.observe(document.documentElement, { attributeFilter: ["class"] });
+
   return () => observer.disconnect();
 }
 
@@ -15,6 +17,7 @@ function currentTheme(): Theme {
 
 function setTheme(theme: Theme) {
   document.documentElement.classList.replace(currentTheme(), theme);
+
   try {
     localStorage.setItem("theme", theme);
   } catch {
@@ -24,5 +27,6 @@ function setTheme(theme: Theme) {
 
 export function useTheme() {
   const theme = useSyncExternalStore(subscribe, currentTheme, () => undefined);
+
   return { theme, setTheme };
 }

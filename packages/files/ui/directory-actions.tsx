@@ -1,8 +1,8 @@
+import { DownloadIcon, EllipsisIcon, LinkIcon, XIcon } from "lucide-react";
+import { useId, useMemo } from "react";
+
 import type { FileSystemItem } from "@repo/design-system/components/extend/file-system";
-import {
-  Button,
-  buttonVariants,
-} from "@repo/design-system/components/ui/button";
+import { Button, buttonVariants } from "@repo/design-system/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,12 +12,10 @@ import {
 } from "@repo/design-system/components/ui/dropdown-menu";
 import type { FilesMessages } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
-import { DownloadIcon, EllipsisIcon, LinkIcon, XIcon } from "lucide-react";
-import { useId, useMemo } from "react";
+
 import { archiveSelectionLimit } from "../contracts/limits";
 import { browseHref, filesApiHref } from "../contracts/paths";
 import { copyFileLinks } from "./copy-links";
-
 import type { ArchiveAction } from "./use-archive";
 
 interface DirectoryActionsProps {
@@ -36,11 +34,9 @@ function FolderActions({
   limits,
   locale,
   messages,
-}: Pick<
-  DirectoryActionsProps,
-  "archive" | "folder" | "limits" | "locale" | "messages"
->) {
+}: Pick<DirectoryActionsProps, "archive" | "folder" | "limits" | "locale" | "messages">) {
   const archiveLimitDescription = useId();
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -75,10 +71,7 @@ function FolderActions({
             <DownloadIcon aria-hidden className="mt-0.5" />
             <span className="flex max-w-52 flex-col gap-0.5">
               {messages.downloadFolder}
-              <span
-                className="text-muted-foreground text-xs"
-                id={archiveLimitDescription}
-              >
+              <span className="text-xs text-muted-foreground" id={archiveLimitDescription}>
                 {limits}
               </span>
             </span>
@@ -97,16 +90,11 @@ function SelectionActions({
   selectedItems,
 }: Omit<DirectoryActionsProps, "folder" | "limits">) {
   const singleFile =
-    selectedItems.length === 1 && selectedItems[0].kind === "file"
-      ? selectedItems[0]
-      : null;
+    selectedItems.length === 1 && selectedItems[0].kind === "file" ? selectedItems[0] : null;
   const selectedLinks = selectedItems.map((item) =>
-    item.kind === "folder"
-      ? browseHref(locale, item.path)
-      : filesApiHref("content", item.path)
+    item.kind === "folder" ? browseHref(locale, item.path) : filesApiHref("content", item.path),
   );
-  const copyLabel =
-    selectedItems.length === 1 ? messages.copy : messages.copySelected;
+  const copyLabel = selectedItems.length === 1 ? messages.copy : messages.copySelected;
 
   return (
     <div className="flex shrink-0 items-center gap-0.5">
@@ -134,9 +122,7 @@ function SelectionActions({
       ) : (
         <Button
           aria-label={messages.downloadSelected}
-          disabled={
-            archive.busy || selectedItems.length > archiveSelectionLimit
-          }
+          disabled={archive.busy || selectedItems.length > archiveSelectionLimit}
           onClick={() => archive.start(selectedItems)}
           size="icon-sm"
           title={messages.downloadSelected}
@@ -175,14 +161,11 @@ export function DirectoryActions({
   return (
     <div className="flex min-w-0 items-center gap-2">
       <span
-        className="truncate text-muted-foreground text-xs tabular-nums empty:sr-only sm:text-sm"
+        className="truncate text-xs text-muted-foreground tabular-nums empty:sr-only sm:text-sm"
         role="status"
       >
         {selectedCount > 0 &&
-          messages.selectedCount.replace(
-            "{count}",
-            numberFormat.format(selectedCount)
-          )}
+          messages.selectedCount.replace("{count}", numberFormat.format(selectedCount))}
       </span>
       {selectedCount > 0 ? (
         <SelectionActions

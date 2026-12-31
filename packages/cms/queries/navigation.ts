@@ -1,4 +1,5 @@
 import { defineQuery } from "groq";
+
 import { SETTINGS_QUERY } from "./settings";
 
 // Fetch both languages together. If a translation exists, show only that locale.

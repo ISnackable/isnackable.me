@@ -8,8 +8,11 @@ export const routes = {
 } as const;
 
 export const filesCardPrefix = "/files-static";
+
 export const openGraphImageSuffix = "/opengraph-image";
+
 export const previewPrefix = "/preview";
+
 export const studioPrefix = "/studio";
 
 export function localizedPath(locale: string, path: string) {
@@ -17,6 +20,7 @@ export function localizedPath(locale: string, path: string) {
 }
 
 const contentCollections = ["blog", "projects", "legal"] as const;
+
 export type ContentCollection = (typeof contentCollections)[number];
 
 export function collectionForSegment(segment: string) {
@@ -24,10 +28,7 @@ export function collectionForSegment(segment: string) {
 }
 
 /** Reject segments that the URL parser or a static Astro route would intercept. */
-export function isContentSlug(
-  collection: ContentCollection,
-  slug: unknown
-): slug is string {
+export function isContentSlug(collection: ContentCollection, slug: unknown): slug is string {
   return (
     typeof slug === "string" &&
     slug.length > 0 &&
@@ -38,10 +39,6 @@ export function isContentSlug(
 }
 
 /** A CMS slug is one raw segment, including any literal %, / or Unicode. */
-export function contentPath(
-  locale: string,
-  collection: ContentCollection,
-  slug: string
-) {
+export function contentPath(locale: string, collection: ContentCollection, slug: string) {
   return `${localizedPath(locale, routes[collection])}/${encodeURIComponent(slug)}`;
 }
