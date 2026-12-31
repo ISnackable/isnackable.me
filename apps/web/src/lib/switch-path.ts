@@ -1,7 +1,13 @@
+import { collectionForSegment, routes } from "@repo/config/routes";
 import type { Locale } from "@repo/internationalization/locales";
 import { getPathnameWithoutLocale } from "@repo/internationalization/localized-pathname";
 
-const DETAIL_PATH = /^\/(blog|projects|legal)\/[^/]+\/?$/;
+const detailPath = /^\/([^/]+)\/[^/]+\/?$/;
+
+function detailCollection(path: string) {
+  const match = detailPath.exec(path);
+  return match && collectionForSegment(match[1]);
+}
 
 /** Keep translated deep links when available; otherwise show that locale's index. */
 export function getPortfolioLanguageSwitchPath(
@@ -9,11 +15,10 @@ export function getPortfolioLanguageSwitchPath(
   targetLocale: Locale,
   alternate?: string
 ) {
-  const detail = DETAIL_PATH.exec(pathname);
-  if (!detail) {
+  const collection = detailCollection(pathname);
+  if (!collection) {
     return pathname;
   }
-  const collection = detail[1];
   if (alternate) {
     try {
       const url = new URL(alternate, "https://local.invalid");
@@ -21,15 +26,12 @@ export function getPortfolioLanguageSwitchPath(
         url.pathname,
         targetLocale
       );
-      if (
-        translatedPath?.startsWith(`/${collection}/`) &&
-        DETAIL_PATH.test(translatedPath)
-      ) {
+      if (translatedPath && detailCollection(translatedPath) === collection) {
         return translatedPath;
       }
     } catch {
       // A malformed alternate must not produce a broken language switch.
     }
   }
-  return collection === "legal" ? "/" : `/${collection}`;
+  return collection === "legal" ? "/" : routes[collection];
 }

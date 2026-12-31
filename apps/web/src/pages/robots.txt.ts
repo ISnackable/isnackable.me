@@ -1,15 +1,19 @@
-import { filesHref, previewPrefix } from "@repo/config/routes";
-import { siteConfig } from "@repo/config/site";
+import {
+  localizedPath,
+  previewPrefix,
+  routes,
+  studioPrefix,
+} from "@repo/config/routes";
 import { locales } from "@repo/internationalization/locales";
 import { siteUrl } from "@/lib/site-url";
 
 export function GET() {
   const privatePaths = [
     "/api/",
-    "/studio",
+    studioPrefix,
     previewPrefix,
-    siteConfig.files.path,
-    ...locales.map(filesHref),
+    routes.files,
+    ...locales.map((locale) => localizedPath(locale, routes.files)),
   ];
   return new Response(
     [

@@ -4,6 +4,7 @@ import partytown from "@astrojs/partytown";
 import react from "@astrojs/react";
 import { apiVersion } from "@repo/cms/api-version.ts";
 import { getBaseUrl } from "@repo/config/base-url.ts";
+import { studioPrefix } from "@repo/config/routes.ts";
 import { defaultLocale } from "@repo/internationalization/locales.ts";
 import sanity, { sanityImageService } from "@sanity/astro";
 import tailwindcss from "@tailwindcss/vite";
@@ -69,8 +70,8 @@ export default defineConfig({
       dataset: env.PUBLIC_SANITY_DATASET,
       apiVersion,
       useCdn: true,
-      stega: { studioUrl: "/studio" },
-      studioBasePath: "/studio",
+      stega: { studioUrl: studioPrefix },
+      studioBasePath: studioPrefix,
       injectTypes: true,
     }),
     react(),

@@ -51,7 +51,7 @@ const dsn = telemetry && getSentryDsn(import.meta.env.PUBLIC_SENTRY_DSN);
     </script>
   </head>
   <body class="portfolio-theme">
-    <PortfolioHeader siteName={site.name} />
+    <PortfolioHeader prefetchNavigation={!preview} siteName={site.name} />
     <slot />
     <Footer locale={locale} dictionary={dictionary} site={site} legal={legal} />
     {preview && <DraftTools />}

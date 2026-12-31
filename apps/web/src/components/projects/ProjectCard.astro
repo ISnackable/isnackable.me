@@ -31,7 +31,7 @@ const Heading = headingLevel === 2 ? "h2" : "h3";
 
 <a
   class="content-link project-link group"
-  data-astro-prefetch="hover"
+  data-astro-prefetch={Astro.locals.preview ? "false" : "hover"}
   href={readerHref(
     contentPath(locale, "projects", project.slug),
     Astro.locals.preview,

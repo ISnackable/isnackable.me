@@ -61,7 +61,10 @@ preview requests.
 - Render images with [SanityImage](../apps/web/src/components/SanityImage.astro).
   Pass the projected image with crop, hotspot and asset metadata so Sanity
   can generate responsive sizes. Share cards use separate, fixed-size images.
-  Fonts are self-hosted and link prefetching is opt-in.
+  Fonts are self-hosted and link prefetching is opt-in. On published reader
+  pages, Astro prefetches visible Home, Blog and Projects links in the header.
+  Article and project cards prefetch on hover or focus. Files and preview
+  pages stay out of prefetching.
 - Render Portable Text through [RichText](../apps/web/src/components/content/RichText.astro)
   so articles and modules share heading anchors and link handling. When adding
   a Studio code language, check the [server highlighter](../apps/web/src/components/content/highlight.ts).

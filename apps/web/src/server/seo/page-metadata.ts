@@ -12,7 +12,12 @@ import type {
   RESUME_CARD_QUERY_RESULT,
   SETTINGS_QUERY_RESULT,
 } from "@repo/cms/sanity.types";
-import { contentPath, localizedPath, routes } from "@repo/config/routes";
+import {
+  contentPath,
+  localizedPath,
+  openGraphImageSuffix,
+  routes,
+} from "@repo/config/routes";
 import {
   getPortfolioDictionary,
   type PortfolioDictionary,
@@ -197,7 +202,7 @@ function buildMetadata(
       image:
         image ||
         homepageArtwork ||
-        `${url.origin}${url.pathname}/opengraph-image`,
+        `${url.origin}${url.pathname}${openGraphImageSuffix}`,
       imageAlt: image
         ? contentText(content.imageAlt)
         : (homepageArtwork && site.imageAlt) || undefined,

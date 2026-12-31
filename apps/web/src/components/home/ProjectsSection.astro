@@ -1,6 +1,6 @@
 ---
 import { readerHref } from "@/lib/routes";
-import { contentPath } from "@repo/config/routes";
+import { contentPath, localizedPath, routes } from "@repo/config/routes";
 import SanityImage from "@/components/SanityImage.astro";
 import type { ProjectsSectionContent } from "@repo/cms/content/pages";
 import { contentText } from "@repo/cms/content/text";
@@ -29,6 +29,7 @@ interface Props {
 const { content, copy, projectsLabel, items, locale, section } = Astro.props;
 
 const previewId = `preview-${section._key}`;
+const prefetch = Astro.locals.preview ? "false" : "hover";
 const projects = items?.map((project) => ({
   ...project,
   title: project.title ?? content.untitled,
@@ -41,7 +42,10 @@ const projects = items?.map((project) => ({
 
 <section class="flex flex-col gap-9">
   <SectionHeading
-    action={{ href: `/${locale}/projects`, label: content.allProjects }}
+    action={{
+      href: localizedPath(locale, routes.projects),
+      label: content.allProjects,
+    }}
     description={contentText(section.description)}
     label={projectsLabel}
     title={contentText(section.title) || projectsLabel}
@@ -92,7 +96,7 @@ const projects = items?.map((project) => ({
         <a
           aria-label={`${content.exploreProject}: ${projects[0].title}`}
           class="project-preview-artifact content-link"
-          data-astro-prefetch
+          data-astro-prefetch={prefetch}
           href={projects[0].href}
         >
           <div class="artifact-toolbar">
@@ -142,7 +146,7 @@ const projects = items?.map((project) => ({
           </div>
           <a
             class="preview-open-link"
-            data-astro-prefetch
+            data-astro-prefetch={prefetch}
             href={projects[0].href}
           >
             {content.exploreProject}

@@ -1,6 +1,11 @@
 import { defineMiddleware } from "astro:middleware";
 import { withSanity } from "@repo/cms/server/fetch";
-import { previewPrefix } from "@repo/config/routes";
+import {
+  localizedPath,
+  previewPrefix,
+  routes,
+  studioPrefix,
+} from "@repo/config/routes";
 import { getPortfolioDictionary } from "@repo/internationalization/dictionaries";
 import {
   defaultLocale,
@@ -14,8 +19,7 @@ import { cacheReaderResponse } from "@/server/reader-cache";
 import { type RequestPolicy, requestPolicy } from "@/server/request-policy";
 
 const trailingSlash = /\/+$/;
-const unlocalizedRoute =
-  /^\/(?:$|(?:blog|projects|legal|resume|files)(?:\/|$))/;
+const localizedRoutes = new Set<string>(Object.values(routes));
 const standaloneRoutes = new Set([
   "/robots.txt",
   "/sitemap.xml",
@@ -33,7 +37,7 @@ function redirectToLocale(context: APIContext, path: string) {
     ? stored
     : resolveLocale(context.preferredLocale ?? defaultLocale);
   const redirect = context.redirect(
-    `/${locale}${path === "/" ? "" : path}${context.url.search}`,
+    localizedPath(locale, path) + context.url.search,
     307
   );
   redirect.headers.set("Vary", "Accept-Language, Cookie");
@@ -57,7 +61,10 @@ function renderLocalizedPage(
   if (policy.kind === "preview") {
     return renderPreview(context, next, path);
   }
-  if (unlocalizedRoute.test(url.pathname)) {
+  if (
+    url.pathname === "/" ||
+    localizedRoutes.has(`/${url.pathname.split("/", 2)[1]}`)
+  ) {
     return redirectToLocale(context, path);
   }
   if (context.params.locale && !isLocale(context.params.locale)) {
@@ -118,8 +125,8 @@ function applyResponsePolicy(
 export const onRequest = defineMiddleware(async (context, next) => {
   const { routePattern } = context;
   if (
-    context.url.pathname === "/studio" ||
-    context.url.pathname.startsWith("/studio/")
+    context.url.pathname === studioPrefix ||
+    context.url.pathname.startsWith(`${studioPrefix}/`)
   ) {
     const response = await next();
     response.headers.set("X-Robots-Tag", "noindex, nofollow");

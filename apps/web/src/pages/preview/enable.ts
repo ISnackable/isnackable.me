@@ -1,6 +1,6 @@
 import { sanityClient } from "@repo/cms/server/client";
 import { previewPerspective } from "@repo/cms/server/preview-session";
-import { previewPrefix } from "@repo/config/routes";
+import { localizedPath, previewPrefix, routes } from "@repo/config/routes";
 import { defaultLocale } from "@repo/internationalization/locales";
 import {
   type PreviewUrlValidateUrlResult,
@@ -22,7 +22,7 @@ export const GET: APIRoute = async (context) => {
   }
   const path =
     url.searchParams.get(urlSearchParamPreviewPathname) ??
-    `${previewPrefix}/${defaultLocale}`;
+    previewPrefix + localizedPath(defaultLocale, routes.home);
   const target = previewTarget(path, url);
   if (!target) {
     return new Response("Invalid preview path", { status: 400 });

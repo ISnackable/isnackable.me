@@ -1,13 +1,21 @@
+import {
+  localizedPath,
+  openGraphImageSuffix,
+  routes,
+} from "@repo/config/routes";
 import type { APIContext } from "astro";
 
+const blog = localizedPath("[locale]", routes.blog);
+const projects = localizedPath("[locale]", routes.projects);
+const detailPages = new Set([`${blog}/[slug]`, `${projects}/[slug]`]);
+
 export const readerPages = new Set([
-  "/[locale]",
-  "/[locale]/blog",
-  "/[locale]/blog/[slug]",
-  "/[locale]/projects",
-  "/[locale]/projects/[slug]",
-  "/[locale]/legal/[slug]",
-  "/[locale]/resume",
+  localizedPath("[locale]", routes.home),
+  blog,
+  projects,
+  ...detailPages,
+  `${localizedPath("[locale]", routes.legal)}/[slug]`,
+  localizedPath("[locale]", routes.resume),
 ]);
 
 function edgeLifetime(path: string, card: boolean) {
@@ -17,9 +25,7 @@ function edgeLifetime(path: string, card: boolean) {
   ) {
     return card ? 3600 : 60;
   }
-  const detail =
-    path === "/[locale]/blog/[slug]" || path === "/[locale]/projects/[slug]";
-  return card || detail ? 86_400 : 3600;
+  return card || detailPages.has(path) ? 86_400 : 3600;
 }
 
 /** Cloudflare serves hits before the Worker runs. Never share a preview variant. */
@@ -28,9 +34,9 @@ export function cacheReaderResponse(
   response: Response,
   tags: string[]
 ) {
-  const card = routePattern.endsWith("/opengraph-image");
+  const card = routePattern.endsWith(openGraphImageSuffix);
   const path = card
-    ? routePattern.slice(0, -"/opengraph-image".length)
+    ? routePattern.slice(0, -openGraphImageSuffix.length)
     : routePattern;
   // Workers Cache drops excess tags. Reserve Astro's path and version tags.
   if (tags.length === 0 || tags.length > 998) {

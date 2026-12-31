@@ -55,7 +55,7 @@ function detailLocations(collection: ContentCollection) {
 
 // Studio is embedded on the same origin as the preview iframe.
 export const previewUrl = {
-  initial: `${previewPrefix}/${defaultLocale}`,
+  initial: previewPrefix + localizedPath(defaultLocale, routes.home),
   previewMode: { enable: `${previewPrefix}/enable` },
 };
 
@@ -65,7 +65,7 @@ export const resolve: PresentationPluginOptions["resolve"] = {
       message: "Used across the site",
       locations: locales.map((locale) => ({
         title: `Home (${locale})`,
-        href: `${previewPrefix}/${locale}`,
+        href: previewPrefix + localizedPath(locale, routes.home),
       })),
     }),
     page: defineLocations({
@@ -115,16 +115,16 @@ export const resolve: PresentationPluginOptions["resolve"] = {
       filter: '_type == "resume" && language == $locale',
     },
     {
-      route: `${previewPrefix}/:locale/blog/:slug`,
+      route: `${previewPrefix}/:locale${routes.blog}/:slug`,
       filter: '_type == "post" && language == $locale && slug.current == $slug',
     },
     {
-      route: `${previewPrefix}/:locale/projects/:slug`,
+      route: `${previewPrefix}/:locale${routes.projects}/:slug`,
       filter:
         '_type == "project" && language == $locale && slug.current == $slug',
     },
     {
-      route: `${previewPrefix}/:locale/legal/:slug`,
+      route: `${previewPrefix}/:locale${routes.legal}/:slug`,
       filter:
         '_type == "legalPage" && language == $locale && slug.current == $slug',
     },

@@ -3,6 +3,44 @@ import { openContentPage } from "./content-page";
 
 test.use({ colorScheme: "dark", reducedMotion: "reduce" });
 
+test("the desktop header prefetches reader pages without a hover", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "The mobile menu starts closed.");
+  const [home, blog, projects] = await Promise.all([
+    page.waitForRequest("/en"),
+    page.waitForRequest("/en/blog"),
+    page.waitForRequest("/en/projects"),
+    openContentPage(page, "/en/blog/test-module-fixture"),
+  ]);
+  for (const request of [home, blog, projects]) {
+    expect(request.isNavigationRequest()).toBe(false);
+  }
+  await expect(
+    page.getByRole("banner").getByRole("link", { name: "Files", exact: true })
+  ).toHaveAttribute("data-astro-prefetch", "false");
+});
+
+test("the mobile header prefetches the brand first and menu destinations on open", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Only mobile has a collapsible menu.");
+  await Promise.all([
+    page.waitForRequest("/en"),
+    openContentPage(page, "/en/blog/test-module-fixture"),
+  ]);
+  await Promise.all([
+    page.waitForRequest("/en/blog"),
+    page.waitForRequest("/en/projects"),
+    page.getByRole("button", { name: "Toggle menu" }).tap(),
+  ]);
+  await expect(
+    page.getByRole("dialog").getByRole("link", { name: "Files", exact: true })
+  ).toHaveAttribute("data-astro-prefetch", "false");
+});
+
 test.describe("published badge previews", () => {
   test.use({ javaScriptEnabled: false });
 

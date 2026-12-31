@@ -1,4 +1,4 @@
-import { previewPrefix } from "@repo/config/routes";
+import { localizedPath, previewPrefix, routes } from "@repo/config/routes";
 import { isLocale } from "@repo/internationalization/locales";
 import { getPathnameWithoutLocale } from "@repo/internationalization/localized-pathname";
 import { requireElement } from "@/lib/dom";
@@ -37,17 +37,17 @@ function switchLanguage(target: string) {
   if (!path) {
     return;
   }
-  if (path === "/files" || path.startsWith("/files/")) {
-    location.assign(`/${target}${path}${location.search}${location.hash}`);
+  if (path === routes.files || path.startsWith(`${routes.files}/`)) {
+    location.assign(
+      `${localizedPath(target, path)}${location.search}${location.hash}`
+    );
     return;
   }
   const alternate = document.querySelector<HTMLLinkElement>(
     `link[rel="alternate"][hreflang="${target}"]`
   )?.href;
   const translated = getPortfolioLanguageSwitchPath(path, target, alternate);
-  location.replace(
-    `${prefix}/${target}${translated === "/" ? "" : translated}`
-  );
+  location.replace(prefix + localizedPath(target, translated));
 }
 
 function setupLanguageMenu() {

@@ -1,21 +1,27 @@
-import { siteConfig } from "./site";
-
 export const routes = {
   home: "",
   blog: "/blog",
   projects: "/projects",
+  legal: "/legal",
   resume: "/resume",
+  files: "/files",
 } as const;
 
+export const filesCardPrefix = "/files-static";
+export const openGraphImageSuffix = "/opengraph-image";
+export const previewPrefix = "/preview";
+export const studioPrefix = "/studio";
+
 export function localizedPath(locale: string, path: string) {
-  return `/${locale}${path}`;
+  return `/${locale}${path === "/" ? routes.home : path}`;
 }
 
-export function filesHref(locale: string) {
-  return localizedPath(locale, siteConfig.files.path);
-}
+const contentCollections = ["blog", "projects", "legal"] as const;
+export type ContentCollection = (typeof contentCollections)[number];
 
-export type ContentCollection = "blog" | "projects" | "legal";
+export function collectionForSegment(segment: string) {
+  return contentCollections.find((name) => routes[name] === `/${segment}`);
+}
 
 /** Reject segments that the URL parser or a static Astro route would intercept. */
 export function isContentSlug(
@@ -27,7 +33,7 @@ export function isContentSlug(
     slug.length > 0 &&
     slug !== "." &&
     slug !== ".." &&
-    (collection === "legal" || slug !== "opengraph-image")
+    (collection === "legal" || `/${slug}` !== openGraphImageSuffix)
   );
 }
 
@@ -37,7 +43,5 @@ export function contentPath(
   collection: ContentCollection,
   slug: string
 ) {
-  return `/${locale}/${collection}/${encodeURIComponent(slug)}`;
+  return `${localizedPath(locale, routes[collection])}/${encodeURIComponent(slug)}`;
 }
-
-export const previewPrefix = "/preview";
