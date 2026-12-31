@@ -14,38 +14,35 @@ import {
 type BadgeContext = OffscreenCanvasRenderingContext2D;
 const WHITESPACE = /\s+/u;
 
-function textLines(ctx: BadgeContext, text: string, maxWidth: number) {
+function wrapParagraph(ctx: BadgeContext, paragraph: string, maxWidth: number) {
   const lines: string[] = [];
+  let line = "";
 
-  for (const paragraph of text.split("\n")) {
-    let line = "";
+  for (const word of paragraph.split(WHITESPACE)) {
+    const next = line ? `${line} ${word}` : word;
 
-    for (const word of paragraph.split(WHITESPACE)) {
-      const next = line ? `${line} ${word}` : word;
-
-      if (ctx.measureText(next).width <= maxWidth) {
-        line = next;
-        continue;
-      }
-
-      if (line) {
-        lines.push(line);
-      }
-
-      line = "";
-
-      for (const character of Array.from(word)) {
-        if (line && ctx.measureText(line + character).width > maxWidth) {
-          lines.push(line);
-          line = "";
-        }
-
-        line += character;
-      }
+    if (ctx.measureText(next).width <= maxWidth) {
+      line = next;
+      continue;
     }
 
-    lines.push(line);
+    if (line) {
+      lines.push(line);
+    }
+
+    line = "";
+
+    for (const character of Array.from(word)) {
+      if (line && ctx.measureText(line + character).width > maxWidth) {
+        lines.push(line);
+        line = "";
+      }
+
+      line += character;
+    }
   }
+
+  lines.push(line);
 
   return lines;
 }
@@ -96,7 +93,7 @@ function drawText(
   const metrics = ctx.measureText("Mg");
   const box = maxLines === 1 ? size : lineHeight;
   const baseline = y + (box + metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
-  const lines = textLines(ctx, text, maxWidth);
+  const lines = text.split("\n").flatMap((paragraph) => wrapParagraph(ctx, paragraph, maxWidth));
 
   for (const [index, value] of lines.slice(0, maxLines).entries()) {
     let line = value;

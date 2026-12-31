@@ -84,7 +84,7 @@ export default defineConfig({
     "react/no-danger": "error",
     complexity: ["error", { max: 20 }],
     curly: ["error", "all"],
-    "max-depth": ["error", { max: 4 }],
+    "max-depth": ["error", { max: 3 }],
     "max-params": ["error", { max: 5 }],
     "no-else-return": ["error", { allowElseIf: true }],
     "no-lonely-if": "error",
