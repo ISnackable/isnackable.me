@@ -4,7 +4,7 @@ import "@repo/files/styles.css";
 import FilesBrowser from "@repo/files/ui/browser";
 import { filesApiHref, filesPathname } from "@repo/files/contracts/paths";
 import { resolveSiteSettings } from "@repo/cms/content/site";
-import { siteConfig } from "@repo/config/site";
+import { filesCardPrefix, openGraphImageSuffix } from "@repo/config/routes";
 import { fonts } from "@repo/design-system/lib/fonts";
 import { getFilesDictionary } from "@repo/internationalization/dictionaries";
 import PortfolioHeader from "@/components/layout/PortfolioHeader.astro";
@@ -19,10 +19,7 @@ const siteName = resolveSiteSettings(document).name;
 // Astro.url normalizes percent escapes before Files decodes each segment.
 const { pathname } = new URL(Astro.request.url);
 const path = filesPathname(pathname);
-const image = new URL(
-  `${siteConfig.files.assetPrefix}/opengraph-image`,
-  Astro.url,
-);
+const image = new URL(filesCardPrefix + openGraphImageSuffix, Astro.url);
 ---
 
 <!doctype html>

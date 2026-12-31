@@ -1,5 +1,5 @@
 import { getBaseUrl } from "@repo/config/base-url";
-import { contentPath, filesHref } from "@repo/config/routes";
+import { contentPath } from "@repo/config/routes";
 import { locales } from "@repo/internationalization/locales";
 import { expect, test } from "vitest";
 import { getContentSlug } from "../src/lib/routes";
@@ -34,7 +34,7 @@ test("robots excludes private routes and points to the public sitemap", async ()
     expect(directives).toContain(`Disallow: ${path}`);
   }
   for (const locale of locales) {
-    expect(directives).toContain(`Disallow: ${filesHref(locale)}`);
+    expect(directives).toContain(`Disallow: /${locale}/files`);
   }
 });
 

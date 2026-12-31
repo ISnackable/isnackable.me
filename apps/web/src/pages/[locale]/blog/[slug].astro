@@ -1,6 +1,6 @@
 ---
 import { getPost } from "@repo/cms/data/blog";
-import { contentPath } from "@repo/config/routes";
+import { contentPath, localizedPath, routes } from "@repo/config/routes";
 import ArrowLeftIcon from "@lucide/astro/icons/arrow-left";
 import { getTableOfContents } from "@repo/cms/content/rich-text/headings";
 import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
@@ -63,7 +63,10 @@ const permalink = new URL(
         <div class="article-measure text-lg">
           <a
             class="inline-flex min-h-6 items-center gap-2 rounded-sm text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
-            href={readerHref(`/${locale}/blog`, Astro.locals.preview)}
+            href={readerHref(
+              localizedPath(locale, routes.blog),
+              Astro.locals.preview,
+            )}
           >
             <ArrowLeftIcon aria-hidden="true" class="size-4" />
             {content.backToBlog}

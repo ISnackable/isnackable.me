@@ -1,9 +1,10 @@
+import { routes } from "@repo/config/routes";
 import { BlockContentIcon } from "@sanity/icons/BlockContent";
 import { CogIcon } from "@sanity/icons/Cog";
 import { DocumentIcon } from "@sanity/icons/Document";
 import { SearchIcon } from "@sanity/icons/Search";
 import { defineArrayMember, defineField, defineType } from "sanity";
-import { pageLabels } from "../../content/pages";
+import { pageLabels, pageRoutes } from "../../content/pages";
 import { validateModuleAnchors } from "../../modules/anchors";
 import { articleModuleMembers } from "../../modules/schema";
 import type { Page } from "../../sanity.types";
@@ -58,11 +59,10 @@ export const page = defineType({
         "Set when the page is created and shared by its translations.",
       readOnly: true,
       options: {
-        list: [
-          { title: "Home ( / )", value: "home" },
-          { title: "Blog ( /blog )", value: "blog" },
-          { title: "Projects ( /projects )", value: "projects" },
-        ],
+        list: pageRoutes.map((route) => ({
+          title: `${pageLabels[route]} ( ${routes[route] || "/"} )`,
+          value: route,
+        })),
       },
       validation: (rule) => rule.required(),
     }),

@@ -1,6 +1,6 @@
 ---
 import { readerHref } from "@/lib/routes";
-import { contentPath } from "@repo/config/routes";
+import { contentPath, localizedPath, routes } from "@repo/config/routes";
 import GitHubLogoIcon from "../github-logo.svg";
 import LinkedInLogoIcon from "../linkedin-logo.svg";
 import type { getReaderPage } from "@/server/reader-layout";
@@ -33,9 +33,9 @@ const { navigation } = dictionary.common;
 const { footer } = dictionary.web;
 const [firstLegalPage] = legalPages;
 const navLinks = [
-  { href: `/${locale}`, label: navigation.home },
-  { href: `/${locale}/blog`, label: navigation.blog },
-  { href: `/${locale}/projects`, label: navigation.projects },
+  { href: localizedPath(locale, routes.home), label: navigation.home },
+  { href: localizedPath(locale, routes.blog), label: navigation.blog },
+  { href: localizedPath(locale, routes.projects), label: navigation.projects },
 ];
 ---
 

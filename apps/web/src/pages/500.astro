@@ -1,4 +1,5 @@
 ---
+import { localizedPath, routes } from "@repo/config/routes";
 import { readerHref } from "@/lib/routes";
 import { fonts } from "@repo/design-system/lib/fonts";
 import ErrorState from "../components/ErrorState.astro";
@@ -26,7 +27,10 @@ const { errors } = (await getPortfolioDictionary(locale)).web;
       actionLabel={errors.retry}
       homeHref={Astro.originPathname}
       secondaryActionLabel={errors.home}
-      secondaryHref={readerHref(`/${locale}`, Astro.locals.preview)}
+      secondaryHref={readerHref(
+        localizedPath(locale, routes.home),
+        Astro.locals.preview,
+      )}
     />
   </body>
 </html>

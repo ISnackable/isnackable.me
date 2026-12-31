@@ -1,3 +1,4 @@
+import { routes } from "@repo/config/routes";
 import { BlockContentIcon } from "@sanity/icons/BlockContent";
 import { DocumentIcon } from "@sanity/icons/Document";
 import { SearchIcon } from "@sanity/icons/Search";
@@ -35,7 +36,7 @@ export const legalPage = defineType({
       title: "Slug",
       type: "slug",
       group: "content",
-      description: "Appears after /legal/. Keep unchanged after publishing.",
+      description: `Appears after ${routes.legal}/. Keep unchanged after publishing.`,
       options: { source: "title", isUnique: isUniqueSlug },
       validation: validateContentSlug("legal"),
     }),

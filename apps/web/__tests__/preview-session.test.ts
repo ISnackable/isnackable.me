@@ -239,6 +239,7 @@ test("only localized reader links stay in preview", () => {
     "/ja",
     "/en/blog?page=2",
     "/zh/legal/notice#terms",
+    "/ja/legal/opengraph-image",
     "/en/resume",
     "/ja/projects/foo%2Fbar",
   ]) {
@@ -250,6 +251,7 @@ test("only localized reader links stay in preview", () => {
   for (const path of [
     "/api/files",
     "/en/files",
+    "/en/files/opengraph-image",
     "/studio",
     "/preview/ja",
     "//other.example",

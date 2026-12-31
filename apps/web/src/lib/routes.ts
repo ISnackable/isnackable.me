@@ -1,4 +1,9 @@
-import { isContentSlug, previewPrefix } from "@repo/config/routes";
+import {
+  collectionForSegment,
+  isContentSlug,
+  previewPrefix,
+  routes,
+} from "@repo/config/routes";
 import { isLocale } from "@repo/internationalization/locales";
 
 const queryOrFragment = /[?#]/;
@@ -9,13 +14,11 @@ export function readerLocale(path: string) {
   if (root !== "" || !isLocale(locale) || rest !== undefined) {
     return;
   }
-  if (section === undefined || (section === "resume" && !slug)) {
+  if (section === undefined || (`/${section}` === routes.resume && !slug)) {
     return locale;
   }
-  if (
-    (section === "blog" || section === "projects" || section === "legal") &&
-    (slug === undefined || isContentSlug(section, slug))
-  ) {
+  const collection = collectionForSegment(section);
+  if (collection && (slug === undefined || isContentSlug(collection, slug))) {
     return locale;
   }
 }

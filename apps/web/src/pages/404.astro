@@ -1,4 +1,5 @@
 ---
+import { localizedPath, routes } from "@repo/config/routes";
 import { readerHref } from "@/lib/routes";
 import ErrorState from "../components/ErrorState.astro";
 import { fonts } from "@repo/design-system/lib/fonts";
@@ -23,7 +24,7 @@ const { errors } = dictionary.web;
       title={errors.notFoundTitle}
       description={errors.notFoundDescription}
       actionLabel={errors.home}
-      homeHref={readerHref(`/${locale}`, preview)}
+      homeHref={readerHref(localizedPath(locale, routes.home), preview)}
       fullscreen
     />
     {preview && <PreviewTools />}

@@ -1,6 +1,6 @@
 ---
 import { getProject } from "@repo/cms/data/projects";
-import { contentPath } from "@repo/config/routes";
+import { contentPath, localizedPath, routes } from "@repo/config/routes";
 import ArrowLeftIcon from "@lucide/astro/icons/arrow-left";
 import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
 import JsonLd from "@/components/JsonLd.astro";
@@ -59,7 +59,10 @@ const permalink = new URL(
     <div class="flex flex-wrap items-center justify-between gap-4 text-lg">
       <a
         class="inline-flex min-h-6 items-center gap-2 rounded-sm text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
-        href={readerHref(`/${locale}/projects`, Astro.locals.preview)}
+        href={readerHref(
+          localizedPath(locale, routes.projects),
+          Astro.locals.preview,
+        )}
       >
         <ArrowLeftIcon aria-hidden="true" class="size-4" />
         {dictionary.web.projects.detail.backLabel}

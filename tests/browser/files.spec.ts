@@ -16,6 +16,7 @@ const blobUrl = /^blob:/;
 const zipStart = 0x04_03_4b_50;
 const zipEnd = 0x06_05_4b_50;
 const photoPreview = /\/api\/files\/content\?.*preview=1/;
+const fileIllustration = /^\/_astro\/file-details\..+\.webp$/;
 
 function locationCrumb(page: Page, name: string) {
   return page
@@ -63,6 +64,18 @@ test("the shared header navigates to Files on the portfolio origin", async ({
   ]);
   expect(response.ok()).toBe(true);
   await expect(page).toHaveURL("/ja/files");
+  const shareImage = `${origin}/files-static/opengraph-image`;
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    shareImage
+  );
+  const card = await page.request.get(shareImage);
+  expect(card.status()).toBe(200);
+  expect(card.headers()["content-type"]).toBe("image/png");
+  expect(card.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+  await expect(
+    page.locator('a[data-astro-prefetch]:not([data-astro-prefetch="false"])')
+  ).toHaveCount(0);
   await directoryLink(page, "Documents").click();
   await expect(page).toHaveURL("/ja/files/Documents");
   await expect(directoryLink(page, guide)).toBeVisible();
@@ -104,14 +117,9 @@ test("files without a preview show illustrated file details and offer a download
   await expect(
     main.getByText("f0a9cd8681a4f45b8aba8f08e5d42f8f8437d066")
   ).toBeVisible();
-  const illustration = main.locator(
-    'img[src="/files-static/file-details.webp"]'
-  );
-  await expect
-    .poll(() =>
-      illustration.evaluate((image: HTMLImageElement) => image.naturalWidth)
-    )
-    .toBeGreaterThan(0);
+  const illustration = main.locator('img[alt=""]');
+  await expect(illustration).toHaveAttribute("src", fileIllustration);
+  await illustration.evaluate((image: HTMLImageElement) => image.decode());
 
   const pendingDownload = page.waitForEvent("download");
   await main.getByRole("link", { exact: true, name: "Download" }).click();

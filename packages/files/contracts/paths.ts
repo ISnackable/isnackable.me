@@ -1,4 +1,4 @@
-import { filesHref } from "@repo/config/routes";
+import { localizedPath, routes } from "@repo/config/routes";
 import type { Locale } from "@repo/internationalization/locales";
 import { filePathLimit } from "./limits";
 
@@ -55,7 +55,7 @@ export function encodeFilePath(path: readonly string[]) {
 
 export function browseHref(locale: Locale, path: readonly string[] = []) {
   const suffix = encodeFilePath(path);
-  const root = filesHref(locale);
+  const root = localizedPath(locale, routes.files);
   return suffix ? `${root}/${suffix}` : root;
 }
 

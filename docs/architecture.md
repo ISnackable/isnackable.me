@@ -16,7 +16,7 @@ has its own file because it defines a complete editor within the hero.
 | Comments, analytics or error reporting | [Giscus](../apps/web/src/lib/giscus.ts), [layout](../apps/web/src/components/layout) and [telemetry](../apps/web/src/lib/telemetry) |
 | Content, Studio or publish events | [CMS](../packages/cms) owns the schema, queries, Sanity clients, Studio and Functions. |
 | OneDrive | [Files](../packages/files) owns the browser, HTTP contracts, Graph access, Redis and the owner CLI. |
-| Shared URL conventions and site identity | [Config](../packages/config). Use `contentPath` with raw slugs. |
+| Shared URL conventions and site identity | [Routes](../packages/config/routes.ts) and [branding](../packages/config/site.ts). Use `localizedPath` for section links and `contentPath` with raw slugs for entries. |
 | Locale selection and translations | [Internationalization](../packages/internationalization) |
 | Shared controls, themes and styles | [Design system](../packages/design-system) |
 | Security headers | [Security](../packages/security) defines the shared Nosecone settings and reader policy. [Request policy](../apps/web/src/server/request-policy.ts) selects headers for each route. |
@@ -26,6 +26,11 @@ Use `@/` for web source and `@repo/` for workspace source. Import the module
 that owns the behavior directly. Keep app-specific integrations in the app.
 Use a package for a shared contract or a domain with its own entry points,
 such as Studio, a Sanity Function or the OneDrive CLI.
+
+Keep shared paths in sync with the Astro page filenames. Files has a separate
+[share image endpoint](../apps/web/src/pages/files-static/opengraph-image.ts)
+so a OneDrive item can be named `opengraph-image`. Vite bundles the file details
+illustration with the [Files UI](../packages/files/ui/file-details.tsx).
 
 ## Build and workspace tools
 

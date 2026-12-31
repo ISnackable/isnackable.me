@@ -1,4 +1,5 @@
 ---
+import { localizedPath, routes } from "@repo/config/routes";
 import { readerHref } from "@/lib/routes";
 import GitHubLogoIcon from "../github-logo.svg";
 import SanityImage from "@/components/SanityImage.astro";
@@ -52,7 +53,10 @@ const prefix = `interest-${section._key}`;
           <div class="flex flex-wrap gap-3">
             <a
               class={cn(buttonVariants({ size: "lg" }))}
-              href={readerHref(`/${locale}/resume`, Astro.locals.preview)}
+              href={readerHref(
+                localizedPath(locale, routes.resume),
+                Astro.locals.preview,
+              )}
             >
               {about.ctaLabel}
               <ArrowUpRightIcon data-icon="inline-end" />

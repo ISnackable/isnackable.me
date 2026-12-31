@@ -90,6 +90,9 @@ test("preview links and locale switching stay private without changing the reade
   await enterPreview(page, path);
   await page.locator('main a[href="/preview/en/blog"]').click();
   await expect(page).toHaveURL("/preview/en/blog");
+  await expect(
+    page.locator('a[data-astro-prefetch]:not([data-astro-prefetch="false"])')
+  ).toHaveCount(0);
   await expect(page.locator("search form")).toHaveAttribute(
     "action",
     "/preview/en/blog"

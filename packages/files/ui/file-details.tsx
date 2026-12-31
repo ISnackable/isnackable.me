@@ -1,4 +1,3 @@
-import { siteConfig } from "@repo/config/site";
 import { formatFileSize } from "@repo/design-system/components/extend/file-format";
 import {
   Card,
@@ -17,6 +16,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import type { FileDetails } from "../contracts/responses";
+import illustration from "./file-details.webp?url";
 
 function FileProperty({
   children,
@@ -77,7 +77,7 @@ export function FileDetailsFallback({
           fetchPriority="high"
           height={384}
           loading="eager"
-          src={`${siteConfig.files.assetPrefix}/file-details.webp`}
+          src={illustration}
           width={384}
         />
       </div>

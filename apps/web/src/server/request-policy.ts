@@ -1,3 +1,4 @@
+import { filesCardPrefix, previewPrefix, routes } from "@repo/config/routes";
 import { filesSecurityHeaders } from "@repo/files/server/security-headers";
 import { isLocale } from "@repo/internationalization/locales";
 import { nosecone, noseconeOptions } from "@repo/security/headers";
@@ -11,17 +12,18 @@ const filesApiHeaders = filesSecurityHeaders("api");
 /** Match the original path before Astro rewrites it. A file can itself be named opengraph-image. */
 export function requestPolicy({ request, url, routePattern }: APIContext) {
   const [, root, section] = url.pathname.split("/");
+  const rootPath = `/${root}`;
 
   if (root === "api" && section === "files") {
     return { kind: "files-api", headers: filesApiHeaders } as const;
   }
-  if (root === "files-static") {
+  if (rootPath === filesCardPrefix) {
     return { kind: "files-static", headers: filesPageHeaders } as const;
   }
 
   const localized = isLocale(root);
-  const page = localized ? section : root;
-  if (page === "files") {
+  const page = localized ? `/${section}` : rootPath;
+  if (page === routes.files) {
     return {
       kind: "files",
       headers: filesPageHeaders,
@@ -31,7 +33,7 @@ export function requestPolicy({ request, url, routePattern }: APIContext) {
   }
 
   return {
-    kind: root === "preview" ? "preview" : "reader",
+    kind: rootPath === previewPrefix ? "preview" : "reader",
     headers: readerHeaders,
     readerPage: readerPages.has(routePattern),
   } as const;

@@ -111,6 +111,7 @@ test("project showcases keep their cover visible beside desktop copy and above m
     (await card.count()) === 0,
     "Publish a project to exercise its showcase."
   );
+  await expect(card).toHaveAttribute("data-astro-prefetch", "hover");
   const image = card.locator(".content-image");
   const heading = card.getByRole("heading");
   await expect(image).toBeVisible();
@@ -181,7 +182,7 @@ for (const [locale, dictionary] of Object.entries(dictionaries)) {
 }
 
 for (const collection of ["blog", "projects"]) {
-  test(`homepage ${collection} links open full pages and support browser back`, async ({
+  test(`homepage ${collection} links prefetch on focus, open full pages and support browser back`, async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -201,14 +202,18 @@ for (const collection of ["blog", "projects"]) {
       `Include published ${collection} content in Home to exercise homepage links.`
     );
     await expect(article).toBeVisible();
+    await expect(article).toHaveAttribute("data-astro-prefetch", "hover");
     const href = await article.getAttribute("href");
     const title =
       collection === "blog"
         ? await article.getByRole("heading").textContent()
         : await page.locator("[data-preview-title]").textContent();
-    expect(href).toBeTruthy();
+    if (!href) {
+      throw new Error("Missing homepage link destination");
+    }
+    await Promise.all([page.waitForRequest(href), article.focus()]);
     await article.click();
-    await expect(page).toHaveURL(href as string);
+    await expect(page).toHaveURL(href);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       title?.trim() ?? ""
@@ -220,7 +225,7 @@ for (const collection of ["blog", "projects"]) {
     await page.goBack();
     await expect(page).toHaveURL("/en");
     await expect(article).toBeVisible();
-    await expect(article).toHaveAttribute("href", href as string);
+    await expect(article).toHaveAttribute("href", href);
     expect(errors).toEqual([]);
   });
 }
