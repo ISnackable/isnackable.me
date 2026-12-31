@@ -35,6 +35,10 @@ overrides:
   "@module-federation/dts-plugin>undici": 7.30.2
   "@vercel/frameworks>js-yaml": 3.15.3
   "@vercel/frameworks>smol-toml": 1.9.1
+  # These tools pin ws 8.23.1 and cannot pick up the security fixes on their own.
+  "@cloudflare/vite-plugin>ws@8.23.1": 8.23.4
+  "@module-federation/dts-plugin>ws@8.23.1": 8.23.4
+  "miniflare>ws@8.23.1": 8.23.4
   # SVGO and css-select use this selector parser during builds.
   "css-what@<8.1.0": 8.1.0
   # SVGO supplies its own tree adapter. css-select 6 still pulls unpatched domutils 3.
