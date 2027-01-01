@@ -599,8 +599,8 @@ importers:
         specifier: 2.15.1
         version: 2.15.1(@embedpdf/core@2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(@embedpdf/plugin-viewport@2.15.1(@embedpdf/core@2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2))
       '@embedpdf/plugin-search':
-        specifier: 2.15.1
-        version: 2.15.1(@embedpdf/core@2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2))
+        specifier: 3.10.0
+        version: 3.10.0
       '@embedpdf/plugin-selection':
         specifier: 2.15.1
         version: 2.15.1(@embedpdf/core@2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(@embedpdf/plugin-interaction-manager@2.15.1(@embedpdf/core@2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2))
@@ -2078,6 +2078,18 @@ packages:
     peerDependencies:
       react: '>=16.8.0'
 
+  '@embedpdf/core-acrojs@3.10.0':
+    resolution: {integrity: sha512-kW/8Ll6JuFly+QZVl/mkbGHxCktcGPmXbOACNiCa9vSfkdYiiGm/v38iwzPtATM/z2/NykA3jzANhJljCr1KSw==}
+
+  '@embedpdf/core-geometry@3.10.0':
+    resolution: {integrity: sha512-nQmz0uqVuR1yMA4YVHFE0HqPu0NxiK3typuUjMHsGdevZdZpZJ9o+ck7FHaMmMgo3S4/xz72FmXd+e8YgJtbJQ==}
+
+  '@embedpdf/core-js-sandbox@3.10.0':
+    resolution: {integrity: sha512-L5f9bUvip97U8zJ4tpds9+8brPt8C+duVFywKI8hElkYSsR5bfcSSOEraJO4fjJh9JmaX/YZRkFNp64m8hZAEg==}
+
+  '@embedpdf/core-stage@3.10.0':
+    resolution: {integrity: sha512-ADfXkAFV6hzSXt67rXescO5B8B3i+3wGMm12HB9AUoMipjyq0h/9bzxhmS3zbIGZVlAPENO5j0qO7x4kBg1h9w==}
+
   '@embedpdf/core@2.15.1':
     resolution: {integrity: sha512-jP+fqsCM+RVQ3sMe6bq0+iamA+YdHcFrXxOICLe8c+xAA+e4//U0A5ys/B/3gJIe4Z+hwcKpVhZRvZrbnH7Qcg==}
     peerDependencies:
@@ -2086,6 +2098,12 @@ packages:
       react-dom: '>=16.8.0'
       svelte: '>=5 <6'
       vue: '>=3.2.0'
+
+  '@embedpdf/core@3.10.0':
+    resolution: {integrity: sha512-jKyjwd0c9tmLK04/MHIIn06QUvDBBdVq5fy8i12hRkgdn/7R2L46deieBNEl1++vM8/O9dEGZsrScoS5m/WFOg==}
+
+  '@embedpdf/engine-core@3.10.0':
+    resolution: {integrity: sha512-zB6WE7zBVtvtTn9NirkUUff9YbbbT1LV1wvFFhBq2gh7dvDIKuU10zowU7lt5jdQyZFUp9VfBkYibG7aCmUcdQ==}
 
   '@embedpdf/engines@2.15.1':
     resolution: {integrity: sha512-zihtFUtNnt5SMiSqNvkzhl7t5sR08QJx5qQ7hf34rzjnxJDCdIPKVBP8rUjlZt8HArMKC1L9XTvnIQ1WuKdUVQ==}
@@ -2123,6 +2141,9 @@ packages:
   '@embedpdf/pdfium@2.15.1':
     resolution: {integrity: sha512-qDH4gEkGSQT0iM+07Hpm3LyvoB7PEFbW3Qyk6+LPkEYLJYfHagkHM1OzYlDq2EDOhJRguykTkzdMOT3/w27x5Q==}
 
+  '@embedpdf/plugin-actions@3.10.0':
+    resolution: {integrity: sha512-A9WVk4uEAsMRTPN1eQRTMRXgZPsy5XVyQmkERK8/kHft306FPeejEHpc5L0qC6gYwRiLpzP/EhgJ7qkwlTRLAA==}
+
   '@embedpdf/plugin-document-manager@2.15.1':
     resolution: {integrity: sha512-CRmnxcb8LefOWIr5GlyGiI64VPHBpgV5YrEnkT6cMuGMCk/vvgHx1/4g2yIgAvAzDFqc0CCm9RuHjQa/yttTpQ==}
     peerDependencies:
@@ -2142,6 +2163,9 @@ packages:
       react-dom: '>=16.8.0'
       svelte: '>=5 <6'
       vue: '>=3.2.0'
+
+  '@embedpdf/plugin-interaction@3.10.0':
+    resolution: {integrity: sha512-PPDANb/lGwCfTNk+84jq1Hu1UvpvoQcwFwXf443mgXd00/xmrksztbZDTjS32yiHDnCeIlWqjC006RlShQbJPg==}
 
   '@embedpdf/plugin-render@2.15.1':
     resolution: {integrity: sha512-cb9sMRUnxEh7p+xFD5p7xkVkxDT+CP36mBd7VVjey9Pdaz+e1fC6QJElMTUES91MQj4Qpt8AD9hIy/VchzoD+g==}
@@ -2174,15 +2198,8 @@ packages:
       svelte: '>=5 <6'
       vue: '>=3.2.0'
 
-  '@embedpdf/plugin-search@2.15.1':
-    resolution: {integrity: sha512-v/+GC2gitXIFJ1h/JR/GEJbOqEapB6Fg80aO+bqI7eAsPyCWIX00vOvf/B1Bo3RnCtf6wGp6xKy6ZOlvHx3H9Q==}
-    peerDependencies:
-      '@embedpdf/core': 2.15.1
-      preact: ^10.26.4
-      react: '>=16.8.0'
-      react-dom: '>=16.8.0'
-      svelte: '>=5 <6'
-      vue: '>=3.2.0'
+  '@embedpdf/plugin-search@3.10.0':
+    resolution: {integrity: sha512-j9mSjFwd+gjq6KCraxwbVOJC8EnOQ7B98KlPQ4jA99hvPpyJmEfi5hL9Duns6xIh1sc4WjqnpIOPsBHZIqsmvw==}
 
   '@embedpdf/plugin-selection@2.15.1':
     resolution: {integrity: sha512-mbC7uNzRg+DHHZs+zWkpqeAcipMmV+GNEOkSmYwFY5com7CN+Utn1m31uAhkjP9zgEYu9Rykd9hJuVbLnUNqHw==}
@@ -2194,6 +2211,9 @@ packages:
       react-dom: '>=16.8.0'
       svelte: '>=5 <6'
       vue: '>=3.2.0'
+
+  '@embedpdf/plugin-stage@3.10.0':
+    resolution: {integrity: sha512-GjGYmJDbdydT41eSfwK4j0Y5tT+WzvHEHQfkVfgRU6mMQRhO8Ncu7SsxU9OO7S67dVzvnjkoLICUawYkUNMBXA==}
 
   '@embedpdf/plugin-thumbnail@2.15.1':
     resolution: {integrity: sha512-h5TqWsMXQj+OxSpjchhgSbZugDqDZ+TiukGkMGsXevd+NBiaM5mIWuj0JcTre/WzErX87VDE+usgWJ7GuC4H/A==}
@@ -3284,6 +3304,15 @@ packages:
   '@isaacs/ttlcache@2.1.5':
     resolution: {integrity: sha512-VwGZqqjAWPICTmxUZnbpEfO60LhPWzquik+bmyXGY7pYRn6diEvCI5i6Ca+J6o2y4vS73HrpuMTo2dOvUevH8w==}
     engines: {node: '>=12'}
+
+  '@jitl/quickjs-ffi-types@0.31.0':
+    resolution: {integrity: sha512-1yrgvXlmXH2oNj3eFTrkwacGJbmM0crwipA3ohCrjv52gBeDaD7PsTvFYinlAnqU8iPME3LGP437yk05a2oejw==}
+
+  '@jitl/quickjs-singlefile-browser-release-sync@0.31.0':
+    resolution: {integrity: sha512-JctBiLmRpxEp83gJWhDcBuFqm5X7T683OLmncN9g0chAHkC8+y5cJmgknaAk5Rb/ANDR3pXMMnGdnGXDdysfBQ==}
+
+  '@jitl/quickjs-wasmfile-release-sync@0.31.0':
+    resolution: {integrity: sha512-hYduecOByj9AsAfsJhZh5nA6exokmuFC8cls39+lYmTCGY51bgjJJJwReEu7Ff7vBWaQCL6TeDdVlnp2WYz0jw==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -8027,6 +8056,9 @@ packages:
     resolution: {integrity: sha512-wuV1TowawrTfnwGvYbjYE1vwKAO0yO0rcEgHz0y9/Lz+v79WqQtRLLpLYYCZJY/tacCb9zVDMDJCJ04DKVZgfg==}
     engines: {node: '>=22'}
 
+  quickjs-emscripten-core@0.31.0:
+    resolution: {integrity: sha512-oQz8p0SiKDBc1TC7ZBK2fr0GoSHZKA0jZIeXxsnCyCs4y32FStzCW4d1h6E1sE0uHDMbGITbk2zhNaytaoJwXQ==}
+
   radix3@1.1.2:
     resolution: {integrity: sha512-b484I/7b8rDEdSDKckSSBA8knMpcdsXudlE/LNL639wFoHKwLbEkQFZHWEYwDC0wa0FKUcCY+GAF73Z7wxNVFA==}
 
@@ -11770,6 +11802,23 @@ snapshots:
       react: 19.3.1
       tslib: 2.9.1
 
+  '@embedpdf/core-acrojs@3.10.0':
+    dependencies:
+      '@embedpdf/engine-core': 3.10.0
+
+  '@embedpdf/core-geometry@3.10.0': {}
+
+  '@embedpdf/core-js-sandbox@3.10.0':
+    dependencies:
+      '@embedpdf/core-acrojs': 3.10.0
+      '@jitl/quickjs-singlefile-browser-release-sync': 0.31.0
+      '@jitl/quickjs-wasmfile-release-sync': 0.31.0
+      quickjs-emscripten-core: 0.31.0
+
+  '@embedpdf/core-stage@3.10.0':
+    dependencies:
+      '@embedpdf/core-geometry': 3.10.0
+
   '@embedpdf/core@2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2))':
     dependencies:
       '@embedpdf/engines': 2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2))
@@ -11779,6 +11828,14 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       svelte: 5.58.0(@typescript-eslint/types@8.79.0)
       vue: 3.5.46(typescript@7.1.2)
+
+  '@embedpdf/core@3.10.0':
+    dependencies:
+      '@embedpdf/engine-core': 3.10.0
+
+  '@embedpdf/engine-core@3.10.0':
+    dependencies:
+      zod: 4.6.7
 
   '@embedpdf/engines@2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2))':
     dependencies:
@@ -11815,6 +11872,13 @@ snapshots:
 
   '@embedpdf/pdfium@2.15.1': {}
 
+  '@embedpdf/plugin-actions@3.10.0':
+    dependencies:
+      '@embedpdf/core': 3.10.0
+      '@embedpdf/core-acrojs': 3.10.0
+      '@embedpdf/core-js-sandbox': 3.10.0
+      '@embedpdf/engine-core': 3.10.0
+
   '@embedpdf/plugin-document-manager@2.15.1(@embedpdf/core@2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2))':
     dependencies:
       '@embedpdf/core': 2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2))
@@ -11834,6 +11898,11 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       svelte: 5.58.0(@typescript-eslint/types@8.79.0)
       vue: 3.5.46(typescript@7.1.2)
+
+  '@embedpdf/plugin-interaction@3.10.0':
+    dependencies:
+      '@embedpdf/core': 3.10.0
+      '@embedpdf/core-geometry': 3.10.0
 
   '@embedpdf/plugin-render@2.15.1(@embedpdf/core@2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2))':
     dependencies:
@@ -11866,15 +11935,12 @@ snapshots:
       svelte: 5.58.0(@typescript-eslint/types@8.79.0)
       vue: 3.5.46(typescript@7.1.2)
 
-  '@embedpdf/plugin-search@2.15.1(@embedpdf/core@2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2))':
+  '@embedpdf/plugin-search@3.10.0':
     dependencies:
-      '@embedpdf/core': 2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2))
-      '@embedpdf/models': 2.15.1
-      preact: 10.29.8(preact-render-to-string@6.6.5)
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-      svelte: 5.58.0(@typescript-eslint/types@8.79.0)
-      vue: 3.5.46(typescript@7.1.2)
+      '@embedpdf/core': 3.10.0
+      '@embedpdf/core-geometry': 3.10.0
+      '@embedpdf/engine-core': 3.10.0
+      '@embedpdf/plugin-stage': 3.10.0
 
   '@embedpdf/plugin-selection@2.15.1(@embedpdf/core@2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(@embedpdf/plugin-interaction-manager@2.15.1(@embedpdf/core@2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2))':
     dependencies:
@@ -11887,6 +11953,14 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       svelte: 5.58.0(@typescript-eslint/types@8.79.0)
       vue: 3.5.46(typescript@7.1.2)
+
+  '@embedpdf/plugin-stage@3.10.0':
+    dependencies:
+      '@embedpdf/core': 3.10.0
+      '@embedpdf/core-geometry': 3.10.0
+      '@embedpdf/core-stage': 3.10.0
+      '@embedpdf/plugin-actions': 3.10.0
+      '@embedpdf/plugin-interaction': 3.10.0
 
   '@embedpdf/plugin-thumbnail@2.15.1(@embedpdf/core@2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(@embedpdf/plugin-render@2.15.1(@embedpdf/core@2.15.1(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2)))(preact@10.29.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(svelte@5.58.0(@typescript-eslint/types@8.79.0))(vue@3.5.46(typescript@7.1.2))':
     dependencies:
@@ -12729,6 +12803,16 @@ snapshots:
   '@isaacs/nonrecursive-glob-match@1.1.14': {}
 
   '@isaacs/ttlcache@2.1.5': {}
+
+  '@jitl/quickjs-ffi-types@0.31.0': {}
+
+  '@jitl/quickjs-singlefile-browser-release-sync@0.31.0':
+    dependencies:
+      '@jitl/quickjs-ffi-types': 0.31.0
+
+  '@jitl/quickjs-wasmfile-release-sync@0.31.0':
+    dependencies:
+      '@jitl/quickjs-ffi-types': 0.31.0
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -18155,6 +18239,10 @@ snapshots:
   queue-microtask@1.2.3: {}
 
   quick-lru@8.0.0: {}
+
+  quickjs-emscripten-core@0.31.0:
+    dependencies:
+      '@jitl/quickjs-ffi-types': 0.31.0
 
   radix3@1.1.2: {}
 
