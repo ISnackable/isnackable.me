@@ -17,9 +17,7 @@ export interface GiscusConfig {
   repoId: string;
 }
 
-function isRepository(
-  value: string | undefined
-): value is GiscusConfig["repo"] {
+function isRepository(value: string | undefined): value is GiscusConfig["repo"] {
   return value !== undefined && repositoryPattern.test(value);
 }
 
@@ -29,17 +27,15 @@ export function getGiscusConfig(env: GiscusEnvironment): GiscusConfig | null {
   const repoId = env.GISCUS_REPO_ID?.trim();
   const category = env.GISCUS_CATEGORY?.trim();
   const categoryId = env.GISCUS_CATEGORY_ID?.trim();
+
   if (!isRepository(repo) || !category || !categoryPattern.test(category)) {
     return null;
   }
-  if (
-    !repoId ||
-    !categoryId ||
-    !nodeIdPattern.test(repoId) ||
-    !nodeIdPattern.test(categoryId)
-  ) {
+
+  if (!repoId || !categoryId || !nodeIdPattern.test(repoId) || !nodeIdPattern.test(categoryId)) {
     return null;
   }
+
   return { repo, repoId, category, categoryId };
 }
 
@@ -47,6 +43,7 @@ export function giscusLanguage(locale: string) {
   if (locale === "zh") {
     return "zh-CN";
   }
+
   return locale === "ja" ? "ja" : "en";
 }
 

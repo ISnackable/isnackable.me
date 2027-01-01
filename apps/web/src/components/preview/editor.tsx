@@ -1,25 +1,21 @@
-import type { PreviewPerspective } from "@repo/cms/server/preview-session";
-import { previewPrefix } from "@repo/config/routes";
 import {
   VisualEditingComponent,
   type VisualEditingOptions,
 } from "@sanity/astro/visual-editing/component";
 import { useCallback, useState } from "react";
 
-export function PreviewEditor({
-  perspective,
-}: {
-  perspective: PreviewPerspective;
-}) {
+import type { PreviewPerspective } from "@repo/cms/server/preview-session";
+import { previewPrefix } from "@repo/config/routes";
+
+export function PreviewEditor({ perspective }: { perspective: PreviewPerspective }) {
   const [failed, setFailed] = useState(false);
-  const change = useCallback<
-    NonNullable<VisualEditingOptions["onPerspectiveChange"]>
-  >(
+  const change = useCallback<NonNullable<VisualEditingOptions["onPerspectiveChange"]>>(
     (next) => {
       // Presentation announces its current perspective on connection, including after a reload.
       if (String(next) === String(perspective)) {
         return;
       }
+
       fetch(`${previewPrefix}/perspective`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -34,8 +30,9 @@ export function PreviewEditor({
         })
         .catch(() => setFailed(true));
     },
-    [perspective]
+    [perspective],
   );
+
   return (
     <>
       <VisualEditingComponent onPerspectiveChange={change} zIndex={100} />

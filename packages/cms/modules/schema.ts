@@ -1,4 +1,5 @@
 import { defineArrayMember, defineType } from "sanity";
+
 import { accordionModule } from "./accordion/schema";
 import { moduleAttributes } from "./attributes";
 import { calloutModule } from "./callout/schema";
@@ -25,17 +26,10 @@ const moduleBody = defineType({
   ],
 });
 
-const articleModuleSchemas = [
-  calloutModule,
-  galleryModule,
-  quoteModule,
-  accordionModule,
-];
+const articleModuleSchemas = [calloutModule, galleryModule, quoteModule, accordionModule];
+
 export const articleModuleMembers = articleModuleSchemas.map(({ name }) =>
-  defineArrayMember({ type: name })
+  defineArrayMember({ type: name }),
 );
-export const moduleSchemas = [
-  moduleAttributes,
-  moduleBody,
-  ...articleModuleSchemas,
-];
+
+export const moduleSchemas = [moduleAttributes, moduleBody, ...articleModuleSchemas];

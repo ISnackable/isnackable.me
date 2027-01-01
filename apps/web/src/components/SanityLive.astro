@@ -1,6 +1,7 @@
 ---
-import { buttonVariants } from "@repo/design-system/components/ui/button";
 import X from "@lucide/astro/icons/x";
+
+import { buttonVariants } from "@repo/design-system/components/ui/button";
 
 interface Props {
   tags: string[];
@@ -35,40 +36,40 @@ const { updates } = Astro.locals.dictionary.web;
 <script>
   // A published event contains opaque tags only. Presentation owns its iframe.
   const notice = document.querySelector<HTMLElement>("#sanity-live");
-  if (
-    notice?.dataset.events &&
-    window.self === window.top &&
-    "EventSource" in window
-  ) {
+
+  if (notice?.dataset.events && window.self === window.top && "EventSource" in window) {
     const tags = new Set(notice.dataset.tags?.split(","));
     const url = notice.dataset.events;
+
     const subscribe = () => {
       const events = new EventSource(url);
+
       events.addEventListener("goaway", () => events.close());
       events.onmessage = (event) => {
         let update: unknown;
+
         try {
           update = JSON.parse(event.data);
         } catch {
           return;
         }
+
         if (!update || typeof update !== "object" || !("tags" in update)) {
           return;
         }
-        if (
-          Array.isArray(update.tags) &&
-          update.tags.some((tag) => tags.has(tag))
-        ) {
+
+        if (Array.isArray(update.tags) && update.tags.some((tag) => tags.has(tag))) {
           events.close();
           notice.hidden = false;
         }
       };
+
       return events;
     };
+
     let events = subscribe();
-    notice
-      .querySelector("[data-refresh]")
-      ?.addEventListener("click", () => location.reload());
+
+    notice.querySelector("[data-refresh]")?.addEventListener("click", () => location.reload());
     notice.querySelector("[data-dismiss]")?.addEventListener("click", () => {
       notice.hidden = true;
       events = subscribe();

@@ -109,11 +109,7 @@
       0 2px 3px color-mix(in oklch, var(--foreground) 3%, transparent),
       0 8px 20px -12px color-mix(in oklch, var(--foreground) 15%, transparent);
     background-color: var(--background);
-    background-image: radial-gradient(
-      circle at 1px 1px,
-      var(--grid-dot) 1px,
-      transparent 1.5px
-    );
+    background-image: radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 1.5px);
     background-size: 24px 24px;
   }
 
@@ -202,10 +198,10 @@
 /* This layer is added by shadcn/ui */
 @layer base {
   * {
-    @apply border-border outline-ring/50 min-w-0;
+    @apply min-w-0 border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground min-h-[100dvh];
+    @apply min-h-[100dvh] bg-background text-foreground;
   }
 }
 

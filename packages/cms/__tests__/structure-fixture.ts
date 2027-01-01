@@ -6,6 +6,7 @@ import {
 } from "sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy";
 import { createStructureBuilder } from "sanity/_dangerously_use_private_internals_that_do_not_follow_semver/structure";
 import type { DocumentList, List } from "sanity/structure";
+
 import { schemaTypes } from "../schemas";
 import { pageSingletons, structure } from "../studio/structure";
 
@@ -40,33 +41,26 @@ export async function createStudioStructure() {
     workspace,
     perspectiveStack: ["published"],
   });
+
   return structure(builder).serialize();
 }
 
 export function childList(item: List["items"][number] | undefined): List {
   const child = item?.type === "listItem" ? item.child : null;
-  if (
-    !child ||
-    typeof child !== "object" ||
-    !("type" in child) ||
-    child.type !== "list"
-  ) {
+
+  if (!child || typeof child !== "object" || !("type" in child) || child.type !== "list") {
     throw new Error(`Expected a child list for ${item?.id}`);
   }
+
   return child as List;
 }
 
-export function childDocumentList(
-  item: List["items"][number] | undefined
-): DocumentList {
+export function childDocumentList(item: List["items"][number] | undefined): DocumentList {
   const child = item?.type === "listItem" ? item.child : null;
-  if (
-    !child ||
-    typeof child !== "object" ||
-    !("type" in child) ||
-    child.type !== "documentList"
-  ) {
+
+  if (!child || typeof child !== "object" || !("type" in child) || child.type !== "documentList") {
     throw new Error(`Expected a document list for ${item?.id}`);
   }
+
   return child as DocumentList;
 }

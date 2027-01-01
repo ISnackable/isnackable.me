@@ -1,5 +1,6 @@
-import { cache } from "cloudflare:workers";
 import type { APIRoute } from "astro";
+import { cache } from "cloudflare:workers";
+
 import { revalidate } from "@/server/revalidate";
 
 export const POST: APIRoute = (context) =>

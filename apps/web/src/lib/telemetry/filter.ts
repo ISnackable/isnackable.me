@@ -9,9 +9,11 @@ const queryOrHash = /[?#]/;
 // Keep only the error class and locations within our built scripts.
 export function browserError(event: ErrorEvent): ErrorEvent | null {
   const values = event.exception?.values;
+
   if (!values?.length) {
     return null;
   }
+
   return {
     type: undefined,
     event_id: event.event_id,

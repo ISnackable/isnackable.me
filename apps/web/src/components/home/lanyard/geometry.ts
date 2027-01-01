@@ -1,4 +1,5 @@
 import { ExtrudeGeometry, Path, Shape, ShapeGeometry } from "three";
+
 import { BEVEL, cardLayout, CLAMP_BODY, THICKNESS } from "./layout";
 
 const traceRoundedRect = (
@@ -9,10 +10,11 @@ const traceRoundedRect = (
     width,
     height,
     radius,
-  }: { x: number; y: number; width: number; height: number; radius: number }
+  }: { x: number; y: number; width: number; height: number; radius: number },
 ) => {
   const r = Math.max(0, Math.min(radius, width / 2, height / 2));
   const k = r * 0.4477;
+
   path.moveTo(x + r, y);
   path.lineTo(x + width - r, y);
   path.bezierCurveTo(x + width - k, y, x + width, y + k, x + width, y + r);
@@ -23,7 +25,7 @@ const traceRoundedRect = (
     x + width - k,
     y + height,
     x + width - r,
-    y + height
+    y + height,
   );
   path.lineTo(x + r, y + height);
   path.bezierCurveTo(x + k, y + height, x, y + height - k, x, y + height - r);
@@ -34,6 +36,7 @@ const traceRoundedRect = (
 export function buildCardGeometry() {
   const { width, height, radius, slot } = cardLayout;
   const outline = new Shape();
+
   traceRoundedRect(outline, {
     x: -width / 2 + BEVEL,
     y: -height / 2 + BEVEL,
@@ -42,6 +45,7 @@ export function buildCardGeometry() {
     radius: Math.max(radius - BEVEL, 0.005),
   });
   const hole = new Path();
+
   traceRoundedRect(hole, {
     x: -slot.width / 2 - BEVEL,
     y: slot.y - slot.height / 2 - BEVEL,
@@ -58,24 +62,25 @@ export function buildCardGeometry() {
     bevelSegments: 5,
     curveSegments: 24,
   });
+
   body.translate(0, 0, -THICKNESS / 2);
   const face = new ShapeGeometry(outline, 24);
   const position = face.getAttribute("position");
   const uv = face.getAttribute("uv");
+
   for (let i = 0; i < position.count; i++) {
-    uv.setXY(
-      i,
-      (position.getX(i) + width / 2) / width,
-      (position.getY(i) + height / 2) / height
-    );
+    uv.setXY(i, (position.getX(i) + width / 2) / width, (position.getY(i) + height / 2) / height);
   }
+
   uv.needsUpdate = true;
+
   return { body, face };
 }
 
 export const buildClampGeometry = (width: number) => {
   const shape = new Shape();
   const w = width * 1.16;
+
   traceRoundedRect(shape, {
     x: -w / 2 + 0.014,
     y: -CLAMP_BODY / 2 + 0.014,
@@ -91,6 +96,8 @@ export const buildClampGeometry = (width: number) => {
     bevelSegments: 6,
     curveSegments: 10,
   });
+
   geometry.translate(0, 0, -0.01);
+
   return geometry;
 };

@@ -1,7 +1,9 @@
-import { type ContentCollection, isContentSlug } from "@repo/config/routes";
 import type { SlugValidationContext } from "@sanity/types";
 import { defineQuery } from "groq";
 import { getPublishedId, type SlugRule } from "sanity";
+
+import { isContentSlug, type ContentCollection } from "@repo/config/routes";
+
 import { apiVersion } from "../../api-version";
 
 export function validateContentSlug(collection: ContentCollection) {
@@ -11,7 +13,7 @@ export function validateContentSlug(collection: ContentCollection) {
       .custom(
         (value) =>
           isContentSlug(collection, value?.current) ||
-          "Choose a slug that does not conflict with a reserved URL."
+          "Choose a slug that does not conflict with a reserved URL.",
       );
 }
 
@@ -25,11 +27,12 @@ export const SLUG_CONFLICT_QUERY = defineQuery(`
 /** Check both draft and published siblings in this language, excluding our own edits. */
 export async function isUniqueSlug(
   slug: string,
-  { document, getClient }: SlugValidationContext
+  { document, getClient }: SlugValidationContext,
 ): Promise<boolean> {
   if (!document?._id || typeof document.language !== "string") {
     return true;
   }
+
   const published = getPublishedId(document._id);
   const count = await getClient({ apiVersion })
     .withConfig({ perspective: "raw", useCdn: false })
@@ -40,5 +43,6 @@ export async function isUniqueSlug(
       language: document.language,
       slug,
     });
+
   return count === 0;
 }

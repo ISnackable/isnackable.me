@@ -1,16 +1,17 @@
 ---
-import { readerHref } from "@/lib/routes";
+import { contentText } from "@repo/cms/content/text";
 import { getBlogIndex, postsPerPage } from "@repo/cms/data/blog";
 import { getPage } from "@repo/cms/data/pages";
-import { contentText } from "@repo/cms/content/text";
-import JsonLd from "@/components/JsonLd.astro";
-import { parseBlogFilters } from "@/components/blog/discovery";
-import { collectionHref } from "@/lib/pagination";
+
 import BlogCard from "@/components/blog/BlogCard.astro";
-import Pagination from "@/components/Pagination.astro";
 import BlogFiltersForm from "@/components/blog/BlogFiltersForm.astro";
+import { parseBlogFilters } from "@/components/blog/discovery";
 import ContentEmpty from "@/components/content/ContentEmpty.astro";
+import JsonLd from "@/components/JsonLd.astro";
+import Pagination from "@/components/Pagination.astro";
 import Layout from "@/layouts/Layout.astro";
+import { collectionHref } from "@/lib/pagination";
+import { readerHref } from "@/lib/routes";
 import { getReaderPage } from "@/server/reader-layout";
 
 const { locale, dictionary } = Astro.locals;
@@ -23,14 +24,13 @@ const [page, { posts, tags, total }, layout] = await Promise.all([
   getReaderPage(locale, route),
 ]);
 const pageCount = Math.max(1, Math.ceil(total / postsPerPage));
+
 if (filters.page > pageCount) {
   return Astro.redirect(
-    readerHref(
-      collectionHref(locale, { ...route, page: pageCount }),
-      Astro.locals.preview,
-    ),
+    readerHref(collectionHref(locale, { ...route, page: pageCount }), Astro.locals.preview),
   );
 }
+
 const filtered = filters.q || filters.tag;
 ---
 
@@ -40,9 +40,7 @@ const filtered = filters.q || filters.tag;
     <header class="page-heading">
       <p class="section-label">{content.writingLabel}</p>
       <h1>{contentText(page?.title) || copy.meta.title}</h1>
-      {contentText(page?.description) && (
-        <p class="page-description">{page?.description}</p>
-      )}
+      {contentText(page?.description) && <p class="page-description">{page?.description}</p>}
     </header>
     <div class="flex min-w-0 flex-col gap-6">
       <BlogFiltersForm
@@ -51,25 +49,18 @@ const filtered = filters.q || filters.tag;
         locale={locale}
         tags={tags.filter((tag): tag is string => Boolean(tag))}
       />
-      <p class="text-muted-foreground text-sm" role="status">
+      <p class="text-sm text-muted-foreground" role="status">
         {copy.discovery.results.replace("{count}", String(total))}
       </p>
       {posts.length ? (
         <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
-            <BlogCard
-              copy={content}
-              headingLevel={2}
-              locale={locale}
-              post={post}
-            />
+            <BlogCard copy={content} headingLevel={2} locale={locale} post={post} />
           ))}
         </div>
       ) : (
         <ContentEmpty
-          description={
-            filtered ? copy.discovery.noResultsBody : content.writingEmptyBody
-          }
+          description={filtered ? copy.discovery.noResultsBody : content.writingEmptyBody}
           title={filtered ? copy.discovery.noResults : content.writingEmpty}
         />
       )}

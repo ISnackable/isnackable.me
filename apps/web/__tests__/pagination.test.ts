@@ -1,7 +1,10 @@
+import { expect, test } from "vitest";
+
 import en from "@repo/internationalization/messages/en.json";
 import ja from "@repo/internationalization/messages/ja.json";
-import { expect, test } from "vitest";
+
 import Pagination from "@/components/Pagination.astro";
+
 import { render } from "./render";
 
 test("project pagination links to real localized pages and omits page one", async () => {
@@ -11,6 +14,7 @@ test("project pagination links to real localized pages and omits page one", asyn
     route: { kind: "projects", page: 2 },
     pageCount: 3,
   });
+
   expect(html).toContain(ja.web.pagination.projects);
   expect(html).toContain('href="/ja/projects"');
   expect(html).toContain('href="/ja/projects?page=3"');
@@ -25,6 +29,7 @@ test("blog pagination retains search filters and hides single-page navigation", 
     pageCount: 2,
   };
   const html = await render(Pagination, props);
+
   expect(html).toContain('href="/en/blog?tag=C%2B%2B&amp;page=2"');
   expect(await render(Pagination, { ...props, pageCount: 1 })).toBe("");
 });

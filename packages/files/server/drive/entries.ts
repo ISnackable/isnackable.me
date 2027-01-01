@@ -7,12 +7,12 @@ import type {
   FolderMetadata,
 } from "../../contracts/responses";
 import {
-  type DriveBinding,
-  type GraphDrive,
-  type GraphItem,
   getGraphChildren,
   getGraphDownloadUrl,
   getGraphItem,
+  type DriveBinding,
+  type GraphDrive,
+  type GraphItem,
 } from "./graph";
 
 interface LocatedEntry<T extends FileEntry> {
@@ -24,11 +24,14 @@ export type PublishedFile = LocatedEntry<FileMetadata> & {
   readonly downloadUrl?: string;
   readonly properties?: FileProperties;
 };
+
 type PublishedFolder = LocatedEntry<FolderMetadata>;
+
 export type PublishedEntry = PublishedFile | PublishedFolder;
 
 export function driveItemPath(item: GraphItem, driveId: string) {
   const parent = item.parentReference;
+
   if (
     !(item.file || item.folder) ||
     item.remoteItem ||
@@ -41,16 +44,19 @@ export function driveItemPath(item: GraphItem, driveId: string) {
   // Graph's reference is percent-encoded, with the drive-relative path after the colon.
   const colon = parent.path.indexOf(":");
   const suffix = parent.path.slice(colon + 1);
+
   if (colon < 0 || (suffix && !suffix.startsWith("/"))) {
     return null;
   }
-  const segments = readBrowsePath(
-    suffix.length > 1 ? suffix.slice(1).split("/") : []
-  );
+
+  const segments = readBrowsePath(suffix.length > 1 ? suffix.slice(1).split("/") : []);
+
   if (!segments) {
     return null;
   }
+
   const path = [...segments, item.name];
+
   return isFilePath(path) ? path : null;
 }
 
@@ -58,30 +64,20 @@ export function oneDrivePathKey(path: readonly string[]) {
   return path.join("/").toLowerCase();
 }
 
-export function sameOneDrivePath(
-  left: readonly string[],
-  right: readonly string[]
-) {
+export function sameOneDrivePath(left: readonly string[], right: readonly string[]) {
   return oneDrivePathKey(left) === oneDrivePathKey(right);
 }
 
-function publishedEntry(
-  drive: DriveBinding,
-  item: GraphItem
-): PublishedEntry | null {
+function publishedEntry(drive: DriveBinding, item: GraphItem): PublishedEntry | null {
   const absolute = driveItemPath(item, drive.driveId);
-  if (
-    !absolute ||
-    drive.rootPath.some((part, index) => part !== absolute[index])
-  ) {
+
+  if (!absolute || drive.rootPath.some((part, index) => part !== absolute[index])) {
     return null;
   }
+
   const path = absolute.slice(drive.rootPath.length);
-  if (
-    path.length === 0
-      ? item.id !== drive.rootId || !item.folder
-      : item.id === drive.rootId
-  ) {
+
+  if (path.length === 0 ? item.id !== drive.rootId || !item.folder : item.id === drive.rootId) {
     return null;
   }
 
@@ -90,6 +86,7 @@ function publishedEntry(
     name: item.name,
     path,
   };
+
   return item.folder
     ? { entry: { ...metadata, kind: "folder" }, id: item.id }
     : {
@@ -103,16 +100,19 @@ function publishedEntry(
 export async function resolveEntry(
   drive: GraphDrive,
   path: readonly string[],
-  options?: { download?: boolean; signal?: AbortSignal }
+  options?: { download?: boolean; signal?: AbortSignal },
 ) {
   if (!isFilePath(path)) {
     throw new FilesError("invalid");
   }
+
   const item = await getGraphItem(drive, path, options);
   const resolved = publishedEntry(drive, item);
+
   if (!resolved || !sameOneDrivePath(resolved.entry.path, path)) {
     throw new FilesError(path.length === 0 ? "unconfigured" : "missing");
   }
+
   return resolved;
 }
 
@@ -123,24 +123,24 @@ export function isPublishedFile(item: PublishedEntry): item is PublishedFile {
 export async function getFileDownloadUrl(
   drive: GraphDrive,
   file: PublishedFile,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ) {
-  return (
-    file.downloadUrl || (await getGraphDownloadUrl(drive, file.id, signal))
-  );
+  return file.downloadUrl || (await getGraphDownloadUrl(drive, file.id, signal));
 }
 
 export async function listFolderEntries(
   drive: GraphDrive,
   folder: { readonly id: string; readonly path: readonly string[] },
   nextLink?: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ) {
   const page = await getGraphChildren(drive, folder.id, nextLink, signal);
   const folderPath = folder.path.join("/");
   const entries: PublishedEntry[] = [];
+
   for (const child of page.value) {
     const entry = publishedEntry(drive, child);
+
     if (
       child.parentReference?.id === folder.id &&
       entry &&
@@ -150,5 +150,6 @@ export async function listFolderEntries(
       entries.push(entry);
     }
   }
+
   return { entries, nextLink: page["@odata.nextLink"] };
 }

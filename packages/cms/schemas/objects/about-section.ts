@@ -2,6 +2,7 @@ import { BlockContentIcon } from "@sanity/icons/BlockContent";
 import { ImageIcon } from "@sanity/icons/Image";
 import { UserIcon } from "@sanity/icons/User";
 import { defineArrayMember, defineField, type PreviewValue } from "sanity";
+
 import { defineModule } from "../../modules/define-module";
 import {
   collectionEditorOptions,

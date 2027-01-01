@@ -2,6 +2,7 @@ const measurementId = /^G-[A-Z0-9]+$/;
 
 export function getMeasurementId(value?: string) {
   const id = value?.trim();
+
   return id && measurementId.test(id) ? id : undefined;
 }
 
@@ -13,8 +14,10 @@ export function getSentryDsn(value?: string) {
   if (!value?.trim()) {
     return;
   }
+
   try {
     const url = new URL(value.trim());
+
     if (
       url.protocol === "https:" &&
       publicKey.test(url.username) &&

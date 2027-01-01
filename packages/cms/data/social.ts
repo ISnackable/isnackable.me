@@ -1,4 +1,5 @@
 import type { Locale } from "@repo/internationalization/locales";
+
 import type { PageRoute } from "../content/pages";
 import {
   LEGAL_CARD_QUERY,
@@ -23,11 +24,7 @@ export function getPageCard(route: PageRoute, locale: Locale) {
   });
 }
 
-export function getEntryCard(
-  kind: keyof typeof entryQueries,
-  slug: string,
-  locale: Locale
-) {
+export function getEntryCard(kind: keyof typeof entryQueries, slug: string, locale: Locale) {
   return sanityFetch(entryQueries[kind], {
     operation: "sanity.entry.card",
     params: { slug, locale },

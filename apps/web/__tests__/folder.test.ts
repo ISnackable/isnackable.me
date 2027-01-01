@@ -3,6 +3,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
 import { Folder } from "../src/components/home/folder/folder";
 
 let container: HTMLDivElement;
@@ -26,14 +27,10 @@ beforeEach(() => {
       createElement(
         Folder,
         { label: "Selected work" },
-        createElement(
-          "a",
-          { href: "/en/projects/one", key: "project" },
-          "Project one"
-        ),
-        createElement("a", { href: "/en/blog/two", key: "post" }, "Article two")
-      )
-    )
+        createElement("a", { href: "/en/projects/one", key: "project" }, "Project one"),
+        createElement("a", { href: "/en/blog/two", key: "post" }, "Article two"),
+      ),
+    ),
   );
 });
 
@@ -45,22 +42,22 @@ afterEach(() => {
 });
 
 function trigger() {
-  const button = container.querySelector<HTMLButtonElement>(
-    "button[aria-controls]"
-  );
+  const button = container.querySelector<HTMLButtonElement>("button[aria-controls]");
+
   if (!button) {
     throw new Error("Expected a native folder button");
   }
+
   return button;
 }
 
 function items() {
-  const target = document.querySelector(
-    `[id="${trigger().getAttribute("aria-controls")}"]`
-  );
+  const target = document.querySelector(`[id="${trigger().getAttribute("aria-controls")}"]`);
+
   if (!target) {
     throw new Error("Expected the controlled content");
   }
+
   return target;
 }
 
@@ -78,6 +75,7 @@ test("the real registry component keeps closed cards inert and exposes native li
     bubbles: true,
     cancelable: true,
   });
+
   act(() => {
     link?.dispatchEvent(key);
   });
@@ -89,9 +87,7 @@ test("Escape closes the folder and returns focus from a card to its trigger", ()
   act(() => trigger().click());
   act(() => items().querySelector("a")?.focus());
   act(() => {
-    document.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
-    );
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   });
   expect(trigger().getAttribute("aria-expanded")).toBe("false");
   expect(document.activeElement).toBe(trigger());
@@ -106,6 +102,7 @@ test("outside pointer actions and moving focus out close the folder", () => {
   expect(trigger().getAttribute("aria-expanded")).toBe("false");
   act(() => trigger().click());
   const outside = document.createElement("button");
+
   container.append(outside);
   act(() => outside.focus());
   expect(trigger().getAttribute("aria-expanded")).toBe("false");

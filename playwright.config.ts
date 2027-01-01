@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+
 import { webOrigin } from "./tests/fixtures/browser-servers.mjs";
 
 const chromium = {

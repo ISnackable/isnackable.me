@@ -1,13 +1,10 @@
-import {
-  getDefaultHomeSections,
-  getPageInitialValue,
-  pageRoutes,
-} from "@repo/cms/content/pages";
+import { evaluate, parse } from "groq-js";
+import { expect, test } from "vitest";
+
+import { getDefaultHomeSections, getPageInitialValue, pageRoutes } from "@repo/cms/content/pages";
 import { PAGE_QUERY } from "@repo/cms/queries/pages";
 import { LOCALIZED_IDENTITY_CONFLICT_QUERY } from "@repo/cms/schemas/utils/identity";
 import { pageSingletons } from "@repo/cms/studio/structure";
-import { evaluate, parse } from "groq-js";
-import { expect, test } from "vitest";
 
 async function readPage(sections: unknown[], content: unknown[] = []) {
   const params = { route: "home", locale: "en" };
@@ -28,9 +25,8 @@ async function readPage(sections: unknown[], content: unknown[] = []) {
       url: "https://example.com/badge.png",
     },
   ];
-  return await (
-    await evaluate(parse(PAGE_QUERY, { params }), { dataset, params })
-  ).get();
+
+  return await (await evaluate(parse(PAGE_QUERY, { params }), { dataset, params })).get();
 }
 
 test("page projections retain editorial order, stable keys, and animated name paths", async () => {
@@ -62,9 +58,12 @@ test("page projections retain editorial order, stable keys, and animated name pa
     },
     { _key: "notes", _type: "writingSection", title: "Notes", limit: 4 },
   ]);
-  expect(
-    page.sections.map((section: { _key: string }) => section._key)
-  ).toEqual(["work", "intro", "notes"]);
+
+  expect(page.sections.map((section: { _key: string }) => section._key)).toEqual([
+    "work",
+    "intro",
+    "notes",
+  ]);
   expect(page.sections[0]).toMatchObject({ title: "Recent work", limit: 2 });
   expect(page.sections[1]).toMatchObject({
     displayName: "Example Name",
@@ -155,8 +154,9 @@ test("folder references preserve curated keys and order, resolve both content ty
         })),
       },
     ],
-    documents
+    documents,
   );
+
   expect(page.sections[0].folderLabel).toBe("From my desk");
   expect(page.sections[0].folderItems).toEqual([
     {
@@ -191,15 +191,15 @@ test("folder references preserve curated keys and order, resolve both content ty
 
 test("removing all sections does not restore a personal scene or deleted sections", async () => {
   expect((await readPage([])).sections).toEqual([]);
-  expect(
-    getDefaultHomeSections().find((section) => section._type === "heroSection")
-  ).toMatchObject({
-    displayName: null,
-    nameGraphic: null,
-    badge: null,
-    gallery: null,
-    folderItems: null,
-  });
+  expect(getDefaultHomeSections().find((section) => section._type === "heroSection")).toMatchObject(
+    {
+      displayName: null,
+      nameGraphic: null,
+      badge: null,
+      gallery: null,
+      folderItems: null,
+    },
+  );
 });
 
 test.each(pageRoutes)(
@@ -215,11 +215,10 @@ test.each(pageRoutes)(
       title: "Stored page title",
       description: "Stored page description",
     };
-    const result = await (
-      await evaluate(query, { dataset: [document], params })
-    ).get();
+    const result = await (await evaluate(query, { dataset: [document], params })).get();
     const title = route === "home" ? null : document.title;
     const description = route === "home" ? null : document.description;
+
     expect(result).toMatchObject({
       title,
       description,
@@ -229,12 +228,14 @@ test.each(pageRoutes)(
     const authored = await (
       await evaluate(query, { dataset: [{ ...document, seo }], params })
     ).get();
+
     expect(authored.seo).toMatchObject(seo);
-  }
+  },
 );
 
 test("page singletons create neutral English content at fixed source IDs", () => {
   expect(pageSingletons).toHaveLength(pageRoutes.length);
+
   for (const singleton of pageSingletons) {
     expect(singleton.documentId).toBe(`page-${singleton.id}-en`);
     expect(singleton.initialValue).toMatchObject({
@@ -242,7 +243,9 @@ test("page singletons create neutral English content at fixed source IDs", () =>
       language: "en",
     });
   }
+
   const blueprint = getPageInitialValue("home");
+
   expect(blueprint).not.toHaveProperty("title");
   expect(blueprint).not.toHaveProperty("description");
   expect(blueprint.sections?.map((section) => section._type)).toEqual([
@@ -282,21 +285,21 @@ test("page queries match only the English singleton and plugin-generated transla
       _createdAt: "2026-01-01T00:00:00Z",
     },
   ];
+
   for (const [locale, id] of [
     ["en", "page-home-en"],
     ["ja", "plugin-generated-translation"],
   ]) {
     const params = { route: "home", locale };
-    const result = await (
-      await evaluate(parse(PAGE_QUERY, { params }), { dataset, params })
-    ).get();
+    const result = await (await evaluate(parse(PAGE_QUERY, { params }), { dataset, params })).get();
+
     expect(result._id).toBe(id);
   }
+
   const params = { route: "projects", locale: "ja" };
+
   expect(
-    await (
-      await evaluate(parse(PAGE_QUERY, { params }), { dataset, params })
-    ).get()
+    await (await evaluate(parse(PAGE_QUERY, { params }), { dataset, params })).get(),
   ).toBeNull();
 });
 
@@ -320,6 +323,7 @@ test("page identity validation excludes its own draft and published copy while d
     { _id: "translated", _type: "page", route: "home", language: "ja" },
   ];
   const query = parse(LOCALIZED_IDENTITY_CONFLICT_QUERY, { params });
+
   expect(await (await evaluate(query, { dataset, params })).get()).toBe(0);
   dataset.push({
     _id: "accidental-copy",

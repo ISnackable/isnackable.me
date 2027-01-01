@@ -5,8 +5,6 @@ export function studioInputId(id: string): string {
   return encodeURIComponent(id);
 }
 
-export function studioIdReferences(
-  ids: string | undefined
-): string | undefined {
+export function studioIdReferences(ids: string | undefined): string | undefined {
   return ids?.split(WHITESPACE).map(studioInputId).join(" ");
 }

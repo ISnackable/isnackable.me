@@ -17,12 +17,15 @@ export async function bundleBrowser(entry: string, plugins: Plugin[] = []) {
     },
   });
   const bundle = Array.isArray(result) ? result[0] : result;
+
   if (!("output" in bundle)) {
     throw new Error(`Expected an in-memory bundle for ${entry}`);
   }
+
   const styles = bundle.output.find(
-    (file) => file.type === "asset" && file.fileName.endsWith(".css")
+    (file) => file.type === "asset" && file.fileName.endsWith(".css"),
   );
+
   return {
     script: bundle.output[0].code,
     css: styles?.type === "asset" ? Buffer.from(styles.source).toString() : "",

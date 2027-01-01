@@ -1,8 +1,10 @@
+import { evaluate, parse } from "groq-js";
+import { expect, test } from "vitest";
+
 import { LOCALIZED_IDENTITY_CONFLICT_QUERY } from "@repo/cms/schemas/utils/identity";
 import { SLUG_CONFLICT_QUERY } from "@repo/cms/schemas/utils/slug";
 import { contentPath, isContentSlug } from "@repo/config/routes";
-import { evaluate, parse } from "groq-js";
-import { expect, test } from "vitest";
+
 import { getContentSlug } from "../src/lib/routes";
 
 test.each(["blog", "projects", "legal"] as const)(
@@ -12,12 +14,12 @@ test.each(["blog", "projects", "legal"] as const)(
     expect(isContentSlug(collection, ".")).toBe(false);
     expect(isContentSlug(collection, "..")).toBe(false);
     const slug = "夏 & C++/50% %2F";
+
     expect(isContentSlug(collection, slug)).toBe(true);
     const path = contentPath("ja", collection, slug);
-    expect(getContentSlug(new Request(`https://example.com${path}`))).toBe(
-      slug
-    );
-  }
+
+    expect(getContentSlug(new Request(`https://example.com${path}`))).toBe(slug);
+  },
 );
 
 test("only blog and project indexes have a static opengraph-image route", () => {
@@ -47,6 +49,7 @@ test("slug conflicts match other drafts and publications in the same collection 
     { ...document, _id: "versions.release.source" },
   ];
   const query = parse(SLUG_CONFLICT_QUERY, { params });
+
   expect(await (await evaluate(query, { dataset, params })).get()).toBe(0);
   dataset.push({ ...document, _id: "drafts.conflict" });
   expect(await (await evaluate(query, { dataset, params })).get()).toBe(1);
@@ -68,6 +71,7 @@ test("a résumé can have a translation and its own draft but no other profile i
     { _id: "unrelated", _type: "page", language: "en" },
   ];
   const query = parse(LOCALIZED_IDENTITY_CONFLICT_QUERY, { params });
+
   expect(await (await evaluate(query, { dataset, params })).get()).toBe(0);
   dataset.push({ _id: "duplicate", _type: "resume", language: "en" });
   expect(await (await evaluate(query, { dataset, params })).get()).toBe(1);

@@ -1,5 +1,6 @@
 import { ChevronDownIcon } from "@sanity/icons/ChevronDown";
 import { defineArrayMember, defineField } from "sanity";
+
 import type { AccordionModule } from "../../sanity.types";
 import { defineModule } from "../define-module";
 

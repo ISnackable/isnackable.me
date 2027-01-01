@@ -12,9 +12,8 @@ export function createPreviewClient(token: string) {
     useCdn: false,
     stega: {
       filter: (context) =>
-        !context.sourcePath.some(
-          (part) => typeof part === "string" && controlFields.has(part)
-        ) && context.filterDefault(context),
+        !context.sourcePath.some((part) => typeof part === "string" && controlFields.has(part)) &&
+        context.filterDefault(context),
     },
   });
 }

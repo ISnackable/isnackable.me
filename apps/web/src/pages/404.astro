@@ -1,10 +1,13 @@
 ---
 import { localizedPath, routes } from "@repo/config/routes";
-import { readerHref } from "@/lib/routes";
-import ErrorState from "../components/ErrorState.astro";
 import { fonts } from "@repo/design-system/lib/fonts";
-import PreviewTools from "../components/preview/PreviewTools.astro";
+
+import { readerHref } from "@/lib/routes";
+
+import ErrorState from "../components/ErrorState.astro";
 import SiteHead from "../components/layout/SiteHead.astro";
+import PreviewTools from "../components/preview/PreviewTools.astro";
+
 import "../styles.css";
 
 Astro.response.status = 404;

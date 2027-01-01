@@ -511,12 +511,7 @@ export type LegalPageReference = {
 
 export type InternationalizedArrayReferenceValue = {
   _type: "internationalizedArrayReferenceValue";
-  value?:
-    | PostReference
-    | ProjectReference
-    | ResumeReference
-    | PageReference
-    | LegalPageReference;
+  value?: PostReference | ProjectReference | ResumeReference | PageReference | LegalPageReference;
   language?: string;
 };
 
@@ -550,8 +545,7 @@ export type LegalPage = {
           _type: "span";
           _key: string;
         }>;
-        style?:
-          "normal" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "blockquote";
+        style?: "normal" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "blockquote";
         listItem?: "bullet" | "number";
         markDefs?: Array<{
           href?: string;
@@ -658,9 +652,7 @@ export type Resume = {
     github?: string;
     linkedin?: string;
   };
-  sectionOrder?: Array<
-    "education" | "professional" | "projects" | "certificates" | "skills"
-  >;
+  sectionOrder?: Array<"education" | "professional" | "projects" | "certificates" | "skills">;
   experiences?: Array<{
     title?: string;
     society?: string;
@@ -757,8 +749,7 @@ export type Project = {
           _type: "span";
           _key: string;
         }>;
-        style?:
-          "normal" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "blockquote";
+        style?: "normal" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "blockquote";
         listItem?: "bullet" | "number";
         markDefs?: Array<{
           href?: string;
@@ -840,8 +831,7 @@ export type Post = {
           _type: "span";
           _key: string;
         }>;
-        style?:
-          "normal" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "blockquote";
+        style?: "normal" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "blockquote";
         listItem?: "bullet" | "number";
         markDefs?: Array<{
           href?: string;
@@ -1124,16 +1114,7 @@ export type POST_QUERY_RESULT = {
     | {
         _key: string;
         _type: "block";
-        style:
-          | "blockquote"
-          | "h1"
-          | "h2"
-          | "h3"
-          | "h4"
-          | "h5"
-          | "h6"
-          | "normal"
-          | null;
+        style: "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "normal" | null;
         listItem: "bullet" | "number" | null;
         level: number | null;
         children: Array<{
@@ -1377,16 +1358,7 @@ export type LEGAL_PAGE_QUERY_RESULT = {
     | {
         _key: string;
         _type: "block";
-        style:
-          | "blockquote"
-          | "h1"
-          | "h2"
-          | "h3"
-          | "h4"
-          | "h5"
-          | "h6"
-          | "normal"
-          | null;
+        style: "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "normal" | null;
         listItem: "bullet" | "number" | null;
         level: number | null;
         children: Array<{
@@ -2019,16 +1991,7 @@ export type PROJECT_QUERY_RESULT = {
     | {
         _key: string;
         _type: "block";
-        style:
-          | "blockquote"
-          | "h1"
-          | "h2"
-          | "h3"
-          | "h4"
-          | "h5"
-          | "h6"
-          | "normal"
-          | null;
+        style: "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "normal" | null;
         listItem: "bullet" | "number" | null;
         level: number | null;
         children: Array<{
@@ -2253,9 +2216,7 @@ export type RESUME_QUERY_RESULT = {
     github: string | null;
     linkedin: string | null;
   } | null;
-  sectionOrder: Array<
-    "certificates" | "education" | "professional" | "projects" | "skills"
-  > | null;
+  sectionOrder: Array<"certificates" | "education" | "professional" | "projects" | "skills"> | null;
   showProfilePhoto: boolean | true;
   profilePhoto: {
     alt: string | null;

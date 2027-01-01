@@ -1,22 +1,25 @@
 ---
-import { readerHref } from "@/lib/routes";
-import { contentPath, localizedPath, routes } from "@repo/config/routes";
-import SanityImage from "@/components/SanityImage.astro";
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
+import ChevronRight from "@lucide/astro/icons/chevron-right";
+import Layers from "@lucide/astro/icons/layers";
+import { stegaClean } from "@sanity/client/stega";
+
 import type { ProjectsSectionContent } from "@repo/cms/content/pages";
 import { contentText } from "@repo/cms/content/text";
 import type { PROJECTS_META_QUERY_RESULT } from "@repo/cms/sanity.types";
+import { contentPath, localizedPath, routes } from "@repo/config/routes";
+import { buttonVariants } from "@repo/design-system/components/ui/button";
+import { cn } from "@repo/design-system/lib/utils";
 import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
+
+import SanityImage from "@/components/SanityImage.astro";
+import { readerHref } from "@/lib/routes";
+
 import ContentEmpty from "../content/ContentEmpty.astro";
+import ContentTags from "../content/ContentTags.astro";
 import SectionHeading from "../content/SectionHeading.astro";
 import ArtifactPlaceholder from "./ArtifactPlaceholder.astro";
 import Explorer from "./folder/Explorer.astro";
-import ContentTags from "../content/ContentTags.astro";
-import ChevronRight from "@lucide/astro/icons/chevron-right";
-import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
-import Layers from "@lucide/astro/icons/layers";
-import { buttonVariants } from "@repo/design-system/components/ui/button";
-import { cn } from "@repo/design-system/lib/utils";
-import { stegaClean } from "@sanity/client/stega";
 
 interface Props {
   section: ProjectsSectionContent;
@@ -33,10 +36,7 @@ const prefetch = Astro.locals.preview ? "false" : "hover";
 const projects = items?.map((project) => ({
   ...project,
   title: project.title ?? content.untitled,
-  href: readerHref(
-    contentPath(locale, "projects", stegaClean(project.slug)),
-    Astro.locals.preview,
-  ),
+  href: readerHref(contentPath(locale, "projects", stegaClean(project.slug)), Astro.locals.preview),
 }));
 ---
 
@@ -60,7 +60,7 @@ const projects = items?.map((project) => ({
             style={{ "--project-order": index * 2 }}
           >
             <div class="flex min-w-0 flex-col gap-3">
-              <h3 class="text-balance font-medium text-xl leading-snug tracking-tight sm:text-2xl">
+              <h3 class="text-xl leading-snug font-medium tracking-tight text-balance sm:text-2xl">
                 <button
                   aria-controls={previewId}
                   data-href={item.href}
@@ -69,7 +69,7 @@ const projects = items?.map((project) => ({
                   aria-pressed={index === 0}
                   class={cn(
                     buttonVariants({ variant: "ghost" }),
-                    "project-option-button h-auto min-h-11 w-full justify-between gap-4 whitespace-normal border-0 p-0 text-left text-xl leading-snug hover:bg-transparent! hover:text-primary sm:text-2xl",
+                    "project-option-button h-auto min-h-11 w-full justify-between gap-4 border-0 p-0 text-left text-xl leading-snug whitespace-normal hover:bg-transparent! hover:text-primary sm:text-2xl",
                   )}
                 >
                   <span class="min-w-0 wrap-anywhere">{item.title}</span>
@@ -77,9 +77,7 @@ const projects = items?.map((project) => ({
                 </button>
               </h3>
               {item.summary && (
-                <p class="line-clamp-2 text-muted-foreground text-sm leading-7">
-                  {item.summary}
-                </p>
+                <p class="line-clamp-2 text-sm leading-7 text-muted-foreground">{item.summary}</p>
               )}
               {item.technologies?.length ? (
                 <ContentTags limit={3} values={item.technologies} />
@@ -88,11 +86,7 @@ const projects = items?.map((project) => ({
           </article>
         ))}
       </div>
-      <section
-        aria-label={copy.previewLabel}
-        class="project-preview"
-        id={previewId}
-      >
+      <section aria-label={copy.previewLabel} class="project-preview" id={previewId}>
         <a
           aria-label={`${content.exploreProject}: ${projects[0].title}`}
           class="project-preview-artifact content-link"
@@ -127,9 +121,7 @@ const projects = items?.map((project) => ({
                     sizes="(min-width: 768px) 560px, 100vw"
                   />
                 ) : (
-                  <ArtifactPlaceholder
-                    kind={index % 2 === 0 ? "workspace" : "timeline"}
-                  />
+                  <ArtifactPlaceholder kind={index % 2 === 0 ? "workspace" : "timeline"} />
                 )}
               </div>
             ))}
@@ -137,18 +129,14 @@ const projects = items?.map((project) => ({
         </a>
         <div class="project-preview-caption">
           <div class="flex min-w-0 flex-col gap-1">
-            <p class="text-muted-foreground text-xs" data-preview-role>
+            <p class="text-xs text-muted-foreground" data-preview-role>
               {projects[0].role ?? copy.caption}
             </p>
-            <p class="font-medium text-lg tracking-tight" data-preview-title>
+            <p class="text-lg font-medium tracking-tight" data-preview-title>
               {projects[0].title}
             </p>
           </div>
-          <a
-            class="preview-open-link"
-            data-astro-prefetch={prefetch}
-            href={projects[0].href}
-          >
+          <a class="preview-open-link" data-astro-prefetch={prefetch} href={projects[0].href}>
             {content.exploreProject}
             <ArrowUpRight class="size-4" />
           </a>
@@ -157,10 +145,7 @@ const projects = items?.map((project) => ({
     </Explorer>
   ) : (
     projects && (
-      <ContentEmpty
-        description={content.projectsEmptyBody}
-        title={content.projectsEmpty}
-      />
+      <ContentEmpty description={content.projectsEmptyBody} title={content.projectsEmpty} />
     )
   )}
 </section>

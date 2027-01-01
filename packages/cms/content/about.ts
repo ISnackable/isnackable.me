@@ -2,6 +2,7 @@ import type { AboutSectionContent } from "./pages";
 import { contentText } from "./text";
 
 export type InterestStyle = "software" | "systems" | "security";
+
 type StoredInterest = NonNullable<AboutSectionContent["interests"]>[number];
 
 interface AboutInterest {
@@ -19,21 +20,24 @@ export interface AboutContent {
 }
 
 /** Preserve editorial order and valid draft fields without inventing content. */
-export function resolveAbout(
-  section: AboutSectionContent | null
-): AboutContent {
+export function resolveAbout(section: AboutSectionContent | null): AboutContent {
   const seen = new Set<string>();
   const interests: AboutInterest[] = [];
+
   for (const item of section?.interests ?? []) {
     // The illustration style is independent of the topic’s identity.
     const style = item.area;
+
     if (style !== "software" && style !== "systems" && style !== "security") {
       continue;
     }
+
     const title = contentText(item.title);
+
     if (!item._key || seen.has(item._key) || !title) {
       continue;
     }
+
     seen.add(item._key);
     interests.push({
       _key: item._key,
@@ -43,6 +47,7 @@ export function resolveAbout(
       image: item.image?.asset ? item.image : null,
     });
   }
+
   return {
     headline: contentText(section?.headline),
     biography: contentText(section?.biography),

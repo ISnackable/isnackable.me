@@ -1,3 +1,5 @@
+import { CloudOffIcon, FolderOpenIcon } from "lucide-react";
+
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import {
   Empty,
@@ -7,16 +9,10 @@ import {
   EmptyMedia,
 } from "@repo/design-system/components/ui/empty";
 import { Skeleton } from "@repo/design-system/components/ui/skeleton";
-import { CloudOffIcon, FolderOpenIcon } from "lucide-react";
 
 export function FilesLoading({ label }: { readonly label: string }) {
   return (
-    <div
-      aria-busy="true"
-      aria-label={label}
-      className="flex flex-col gap-5"
-      role="status"
-    >
+    <div aria-busy="true" aria-label={label} className="flex flex-col gap-5" role="status">
       <div className="flex h-8 justify-end gap-2">
         <Skeleton className="h-8 w-32 motion-reduce:animate-none" />
         <Skeleton className="h-8 w-24 motion-reduce:animate-none" />
@@ -48,21 +44,14 @@ export function FilesStatus({
     <Empty className="min-h-56 border">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          {unavailable ? (
-            <CloudOffIcon aria-hidden />
-          ) : (
-            <FolderOpenIcon aria-hidden />
-          )}
+          {unavailable ? <CloudOffIcon aria-hidden /> : <FolderOpenIcon aria-hidden />}
         </EmptyMedia>
-        <h1 className="font-semibold text-lg">{title}</h1>
+        <h1 className="text-lg font-semibold">{title}</h1>
         {description && <EmptyDescription>{description}</EmptyDescription>}
       </EmptyHeader>
       {home && (
         <EmptyContent>
-          <a
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-            href={home.href}
-          >
+          <a className={buttonVariants({ variant: "outline", size: "sm" })} href={home.href}>
             {home.label}
           </a>
         </EmptyContent>

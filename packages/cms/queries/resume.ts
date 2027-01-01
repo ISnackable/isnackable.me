@@ -1,9 +1,11 @@
 import { defineQuery } from "groq";
+
 import { imageFragment } from "./fragments";
 
 /** Profile eligibility is shared by routes, alternates, social cards and the sitemap. */
 export const resumeFilter = `_type == "resume" && defined(language) &&
     defined(firstName) && firstName != "" && defined(lastName) && lastName != ""`;
+
 export const resumeByLocale = `*[${resumeFilter} && language == $locale] | order(_createdAt asc, _id asc)[0]`;
 
 export const RESUME_LANGUAGES_QUERY = defineQuery(`

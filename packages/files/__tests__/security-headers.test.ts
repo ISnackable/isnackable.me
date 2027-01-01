@@ -1,9 +1,11 @@
 import { expect, test } from "vitest";
+
 import { filesSecurityHeaders } from "../server/security-headers";
 
 test("Files pages restrict uploads, embeds, and scripts", () => {
   const headers = filesSecurityHeaders("page");
   const policy = headers.get("Content-Security-Policy");
+
   expect(policy).toContain("form-action 'self'");
   expect(policy).toContain("frame-ancestors 'none'");
   expect(policy).toContain("worker-src 'self' blob:");
@@ -14,6 +16,6 @@ test("Files pages restrict uploads, embeds, and scripts", () => {
 
 test("Files API responses cannot execute content", () => {
   expect(filesSecurityHeaders("api").get("Content-Security-Policy")).toBe(
-    "default-src 'none'; sandbox;"
+    "default-src 'none'; sandbox;",
   );
 });

@@ -1,6 +1,8 @@
-import { maxBatchBytes } from "@repo/cms/sync-tags";
 import { encodeSignatureHeader, SIGNATURE_HEADER_NAME } from "@sanity/webhook";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import { maxBatchBytes } from "@repo/cms/sync-tags";
+
 import { revalidate } from "@/server/revalidate";
 
 const secret = "test-publish-signing-secret";
@@ -21,6 +23,7 @@ const purges: unknown[] = [];
 const cache = {
   purge(options: unknown) {
     purges.push(options);
+
     return Promise.resolve({ success: true, errors: [] });
   },
 };
@@ -36,6 +39,7 @@ afterEach(() => {
 
 test("only signed, deduplicated dependencies reach the Worker purge API", async () => {
   const response = await revalidate(await publish(), cache);
+
   expect(response.status).toBe(204);
   expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   expect(purges).toEqual([{ tags: ["s1:abc+/", "s1:post"] }]);
@@ -56,10 +60,12 @@ test("Cloudflare rejection and exceptions both signal a retryable failure", asyn
         errors: [{ code: 1, message: "rejected" }],
       }),
   });
+
   expect(rejected.status).toBe(503);
   const failed = await revalidate(await publish(), {
     purge: () => Promise.reject(new Error("unavailable")),
   });
+
   expect(failed.status).toBe(503);
 });
 
@@ -74,40 +80,35 @@ test("checks the exact signed payload and bounds bytes without content-length", 
     publish(`\uFEFF${body}`, signature),
     publish("あ".repeat(5500)),
   ]);
-  const responses = await Promise.all(
-    requests.map((request) => revalidate(request, cache))
-  );
-  expect(responses.map(({ status }) => status)).toEqual([
-    401, 401, 401, 401, 401, 401,
-  ]);
+  const responses = await Promise.all(requests.map((request) => revalidate(request, cache)));
+
+  expect(responses.map(({ status }) => status)).toEqual([401, 401, 401, 401, 401, 401]);
   expect(purges).toEqual([]);
 });
 
 test.each([
   [maxBatchBytes, 204, 1],
   [maxBatchBytes + 1, 401, 0],
-])(
-  "enforces the signed batch limit across chunks at %i bytes",
-  async (size, status, count) => {
-    const payload = body.padEnd(size);
-    const signed = await publish(payload);
-    const bytes = new TextEncoder().encode(payload);
-    const init = {
-      body: new ReadableStream<Uint8Array>({
-        start(controller) {
-          controller.enqueue(bytes.subarray(0, maxBatchBytes - 1));
-          controller.enqueue(bytes.subarray(maxBatchBytes - 1));
-          controller.close();
-        },
-      }),
-      duplex: "half",
-    } as const;
-    const request = new Request(signed, init);
-    expect(request.headers.has("Content-Length")).toBe(false);
-    expect((await revalidate(request, cache)).status).toBe(status);
-    expect(purges).toHaveLength(count);
-  }
-);
+])("enforces the signed batch limit across chunks at %i bytes", async (size, status, count) => {
+  const payload = body.padEnd(size);
+  const signed = await publish(payload);
+  const bytes = new TextEncoder().encode(payload);
+  const init = {
+    body: new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.subarray(0, maxBatchBytes - 1));
+        controller.enqueue(bytes.subarray(maxBatchBytes - 1));
+        controller.close();
+      },
+    }),
+    duplex: "half",
+  } as const;
+  const request = new Request(signed, init);
+
+  expect(request.headers.has("Content-Length")).toBe(false);
+  expect((await revalidate(request, cache)).status).toBe(status);
+  expect(purges).toHaveLength(count);
+});
 
 test("cancels a stalled webhook before reading any data", async () => {
   const signed = await publish();
@@ -120,8 +121,10 @@ test("cancels a stalled webhook before reading any data", async () => {
     }),
     duplex: "half",
   } as const;
+
   vi.useFakeTimers();
   const response = revalidate(new Request(signed, init), cache);
+
   await vi.advanceTimersByTimeAsync(100);
   expect((await response).status).toBe(401);
   expect(cancelled).toBe(true);
@@ -131,16 +134,11 @@ test("cancels a stalled webhook before reading any data", async () => {
 test.each([-360_000, 360_000])(
   "rejects signatures outside the time window (%i)",
   async (offset) => {
-    const signature = await encodeSignatureHeader(
-      body,
-      Date.now() + offset,
-      secret
-    );
-    expect(
-      (await revalidate(await publish(body, signature), cache)).status
-    ).toBe(401);
+    const signature = await encodeSignatureHeader(body, Date.now() + offset, secret);
+
+    expect((await revalidate(await publish(body, signature), cache)).status).toBe(401);
     expect(purges).toEqual([]);
-  }
+  },
 );
 
 test.each([

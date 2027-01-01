@@ -1,6 +1,8 @@
-import type { Locale } from "@repo/internationalization/locales";
 import type { ComponentProps } from "react";
 import { Link } from "wouter";
+
+import type { Locale } from "@repo/internationalization/locales";
+
 import { browseHref } from "../contracts/paths";
 
 type BrowseLinkProps = Omit<ComponentProps<"a">, "href"> & {

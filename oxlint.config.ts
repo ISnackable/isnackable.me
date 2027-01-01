@@ -2,11 +2,35 @@ import cloudflare from "@cloudflare/oxlint-config";
 import landmines from "@interfere/landmines/configs/recommended.json" with { type: "json" };
 import { defineConfig, type OxlintConfig } from "oxlint";
 
+const declarations = ["const", "let", "var", "using"];
+const separateStatements = [
+  "if",
+  "for",
+  "while",
+  "do",
+  "switch",
+  "try",
+  "function",
+  "export",
+  {
+    selector: "VariableDeclaration[declarations.0.init.type=ArrowFunctionExpression]",
+    lineMode: "multiline",
+  },
+];
+const unusedVariables = {
+  vars: "all",
+  args: "all",
+  argsIgnorePattern: "^_",
+  caughtErrors: "all",
+  fix: { imports: "safe-fix", variables: "off" },
+} as const;
+
 export default defineConfig({
   extends: [cloudflare, landmines as OxlintConfig],
+  jsPlugins: ["@stylistic/eslint-plugin"],
   env: cloudflare.env,
   // Astro templates and individual workspaces have their own compiler checks.
-  options: { ...cloudflare.options, typeCheck: false },
+  options: { ...cloudflare.options, typeCheck: false, maxWarnings: 43 },
   ignorePatterns: [
     "packages/cms/sanity.types.ts",
     "packages/design-system/components/ui/**",
@@ -29,6 +53,19 @@ export default defineConfig({
     "!packages/design-system/components/extend/viewer-scroll-area.tsx",
   ],
   rules: {
+    "@stylistic/padding-line-between-statements": [
+      "error",
+      { blankLine: "always", prev: declarations, next: "*" },
+      { blankLine: "any", prev: declarations, next: declarations },
+      { blankLine: "always", prev: "*", next: [...separateStatements, "return", "throw"] },
+      { blankLine: "always", prev: separateStatements, next: "*" },
+      { blankLine: "never", prev: "function-overload", next: ["function-overload", "function"] },
+      {
+        blankLine: "never",
+        prev: { selector: "ExportNamedDeclaration[declaration.type=TSDeclareFunction]" },
+        next: "export",
+      },
+    ],
     "import/no-cycle": "error",
     "jsx-a11y/alt-text": "error",
     "jsx-a11y/anchor-has-content": "error",
@@ -46,11 +83,14 @@ export default defineConfig({
     "jsx-a11y/role-has-required-aria-props": "error",
     "react/no-danger": "error",
     complexity: ["error", { max: 20 }],
-    "max-depth": ["error", { max: 4 }],
+    curly: ["error", "all"],
+    "max-depth": ["error", { max: 3 }],
     "max-params": ["error", { max: 5 }],
+    "no-else-return": ["error", { allowElseIf: true }],
     "no-lonely-if": "error",
     "no-nested-ternary": "error",
     "no-shadow": "error",
+    "no-unused-vars": ["error", unusedVariables],
     "no-useless-rename": "error",
     // Keep existing array syntax, numeric separators and type import grouping.
     "typescript/array-type": "off",
@@ -98,14 +138,8 @@ export default defineConfig({
           {
             patterns: [
               {
-                group: [
-                  "**/server/**",
-                  "@upstash/redis",
-                  "@upstash/redis/**",
-                  "**/scripts/**",
-                ],
-                message:
-                  "Files UI and contracts must use the Files API for server data.",
+                group: ["**/server/**", "@upstash/redis", "@upstash/redis/**", "**/scripts/**"],
+                message: "Files UI and contracts must use the Files API for server data.",
               },
             ],
           },
@@ -120,6 +154,7 @@ export default defineConfig({
         complexity: "off",
         "max-depth": "off",
         "max-params": "off",
+        "no-else-return": "off",
         "no-lonely-if": "off",
         "no-nested-ternary": "off",
         "no-shadow": "off",
@@ -133,6 +168,13 @@ export default defineConfig({
       },
     },
     { files: ["**/*.astro"], globals: { Astro: "readonly" } },
+    {
+      // File fixtures omit the folder field by destructuring it away from the rest.
+      files: ["packages/files/__tests__/files.test.ts"],
+      rules: {
+        "no-unused-vars": ["error", { ...unusedVariables, ignoreRestSiblings: true }],
+      },
+    },
     // Top-level imports turn ambient module declarations into augmentations.
     {
       files: ["apps/web/global.d.ts"],

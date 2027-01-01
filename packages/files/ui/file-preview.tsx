@@ -1,9 +1,11 @@
+import { DownloadIcon } from "lucide-react";
+import type { ReactNode } from "react";
+
 import { formatFileSize } from "@repo/design-system/components/extend/file-format";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import type { FilesMessages } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
-import { DownloadIcon } from "lucide-react";
-import type { ReactNode } from "react";
+
 import { filesApiHref } from "../contracts/paths";
 import { canPreview, previewType } from "../contracts/preview";
 import type { FileDetails } from "../contracts/responses";
@@ -30,26 +32,16 @@ function PreviewContent({
 }) {
   const { name, path } = file;
   const src = filesApiHref("content", path, { preview: "1" });
+
   if (type.kind === "document") {
-    return (
-      <DocumentViewer
-        fallback={fallback}
-        fileName={name}
-        format={type.format}
-        src={src}
-      />
-    );
+    return <DocumentViewer fallback={fallback} fileName={name} format={type.format} src={src} />;
   }
+
   if (type.kind === "image" || type.kind === "audio" || type.kind === "video") {
-    return (
-      <MediaViewer fallback={fallback} kind={type.kind} name={name} src={src} />
-    );
+    return <MediaViewer fallback={fallback} kind={type.kind} name={name} src={src} />;
   }
-  if (
-    type.kind === "text" ||
-    type.kind === "markdown" ||
-    type.kind === "link"
-  ) {
+
+  if (type.kind === "text" || type.kind === "markdown" || type.kind === "link") {
     return (
       <FileTextPreview
         fallback={fallback}
@@ -60,6 +52,7 @@ function PreviewContent({
       />
     );
   }
+
   return fallback;
 }
 
@@ -68,23 +61,16 @@ export function FilePreview({ file, locale, messages }: FilePreviewProps) {
   const download = filesApiHref("content", path);
   const type = previewType(name);
   const previewable = canPreview(type, size);
-  const fallback = (
-    <FileDetailsFallback file={file} locale={locale} messages={messages} />
-  );
+  const fallback = <FileDetailsFallback file={file} locale={locale} messages={messages} />;
+
   return (
     <>
       <div className="flex min-h-8 flex-wrap items-center gap-3">
         {previewable && size !== undefined && (
-          <p className="text-muted-foreground text-sm">
-            {formatFileSize(size, locale)}
-          </p>
+          <p className="text-sm text-muted-foreground">{formatFileSize(size, locale)}</p>
         )}
         <div className="ms-auto flex flex-wrap items-center gap-2">
-          <ShareButton
-            href={download}
-            label={messages.copyDirect}
-            messages={messages}
-          />
+          <ShareButton href={download} label={messages.copyDirect} messages={messages} />
           <a className={buttonVariants({ size: "sm" })} href={download}>
             <DownloadIcon aria-hidden data-icon="inline-start" />
             {messages.download}

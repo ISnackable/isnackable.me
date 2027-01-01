@@ -1,5 +1,6 @@
 import { ImagesIcon } from "@sanity/icons/Images";
 import { defineArrayMember, defineField, type PreviewValue } from "sanity";
+
 import type { GalleryModule } from "../../sanity.types";
 import { imageAltField } from "../../schemas/shared/editorial";
 import { defineModule } from "../define-module";
@@ -24,10 +25,7 @@ export const galleryModule = defineModule({
         defineArrayMember({
           type: "image",
           options: { collapsible: false, hotspot: true },
-          fields: [
-            imageAltField,
-            defineField({ name: "caption", type: "string" }),
-          ],
+          fields: [imageAltField, defineField({ name: "caption", type: "string" })],
         }),
       ],
       validation: (rule) => rule.required().min(1).max(18),

@@ -1,39 +1,39 @@
 import pdfiumUrl from "@embedpdf/pdfium/pdfium.wasm?url";
+import { Component, lazy, Suspense, useState, type ReactNode } from "react";
+
 import { Skeleton } from "@repo/design-system/components/ui/skeleton";
 import { useTheme } from "@repo/design-system/use-theme";
-import { Component, lazy, type ReactNode, Suspense, useState } from "react";
+
 import type { DocumentFormat } from "../contracts/preview";
 
 // Viewers are only mounted after the browser loads the listing.
 const PdfViewer = import.meta.env.SSR
   ? () => null
   : lazy(() =>
-      import("@repo/design-system/components/extend/pdf-viewer").then(
-        (module) => ({
-          default: module.PDFViewer,
-        })
-      )
+      import("@repo/design-system/components/extend/pdf-viewer").then((module) => ({
+        default: module.PDFViewer,
+      })),
     );
 const WordViewer = import.meta.env.SSR
   ? () => null
   : lazy(() =>
-      import("@repo/design-system/components/extend/docx-viewer").then(
-        (module) => ({ default: module.DocxViewerPreview })
-      )
+      import("@repo/design-system/components/extend/docx-viewer").then((module) => ({
+        default: module.DocxViewerPreview,
+      })),
     );
 const ExcelViewer = import.meta.env.SSR
   ? () => null
   : lazy(() =>
-      import("@repo/design-system/components/extend/xlsx-viewer").then(
-        (module) => ({ default: module.XlsxViewerPreview })
-      )
+      import("@repo/design-system/components/extend/xlsx-viewer").then((module) => ({
+        default: module.XlsxViewerPreview,
+      })),
     );
 const PowerPointViewer = import.meta.env.SSR
   ? () => null
   : lazy(() =>
-      import("@repo/design-system/components/extend/pptx-viewer").then(
-        (module) => ({ default: module.PptxViewerPreview })
-      )
+      import("@repo/design-system/components/extend/pptx-viewer").then((module) => ({
+        default: module.PptxViewerPreview,
+      })),
     );
 
 export class ViewerBoundary extends Component<
@@ -73,22 +73,19 @@ export function DocumentViewer({
   const document = { fileName, showDownload: false, showUpload: false, src };
 
   let viewer: ReactNode;
+
   switch (format) {
     case "docx":
       viewer = <WordViewer {...document} {...themeProps} />;
       break;
     case "pptx":
-      viewer = (
-        <PowerPointViewer defaultThumbnailSidebarOpen={false} {...document} />
-      );
+      viewer = <PowerPointViewer defaultThumbnailSidebarOpen={false} {...document} />;
       break;
     case "xlsx":
       viewer = <ExcelViewer className="h-full" {...document} {...themeProps} />;
       break;
     default:
-      viewer = (
-        <PdfViewer defaultZoom="fit-width" wasmSrc={pdfiumUrl} {...document} />
-      );
+      viewer = <PdfViewer defaultZoom="fit-width" wasmSrc={pdfiumUrl} {...document} />;
   }
 
   return (
@@ -120,9 +117,11 @@ export function MediaViewer({
 }) {
   const [failed, setFailed] = useState(false);
   const onError = () => setFailed(true);
+
   if (failed) {
     return fallback;
   }
+
   if (kind === "image") {
     return (
       <div className="grid min-h-56 place-items-center rounded-xl border bg-muted p-3 sm:p-6">
@@ -135,6 +134,7 @@ export function MediaViewer({
       </div>
     );
   }
+
   if (kind === "audio") {
     return (
       <div className="rounded-xl border bg-card p-4">
@@ -150,6 +150,7 @@ export function MediaViewer({
       </div>
     );
   }
+
   return (
     // oxlint-disable-next-line jsx-a11y/media-has-caption -- User-supplied video may lack a paired subtitle file.
     <video

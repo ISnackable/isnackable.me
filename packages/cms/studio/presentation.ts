@@ -1,21 +1,19 @@
 import {
-  type ContentCollection,
+  defineDocuments,
+  defineLocations,
+  type PresentationPluginOptions,
+} from "sanity/presentation";
+
+import {
   contentPath,
   isContentSlug,
   localizedPath,
   previewPrefix,
   routes,
+  type ContentCollection,
 } from "@repo/config/routes";
-import {
-  defaultLocale,
-  isLocale,
-  locales,
-} from "@repo/internationalization/locales";
-import {
-  defineDocuments,
-  defineLocations,
-  type PresentationPluginOptions,
-} from "sanity/presentation";
+import { defaultLocale, isLocale, locales } from "@repo/internationalization/locales";
+
 import { pageLabels, pageRoutes } from "../content/pages";
 import { pageIdentityFilter } from "../queries/pages";
 import type { Page, Resume } from "../sanity.types";
@@ -36,18 +34,21 @@ function detailLocations(collection: ContentCollection) {
       if (!isLocale(doc?.language) || !isContentSlug(collection, doc.slug)) {
         return { locations: [] };
       }
+
       const locations = [
         {
           title: doc.title || "Untitled",
           href: previewPrefix + contentPath(doc.language, collection, doc.slug),
         },
       ];
+
       if (collection !== "legal") {
         locations.push({
           title: pageLabels[collection],
           href: previewPrefix + localizedPath(doc.language, routes[collection]),
         });
       }
+
       return { locations };
     },
   });
@@ -72,9 +73,11 @@ export const resolve: PresentationPluginOptions["resolve"] = {
       select: { route: "route", language: "language", title: "title" },
       resolve: (doc: PageLocation | null) => {
         const route = doc?.route;
+
         if (!isLocale(doc?.language) || !route || !pageRoutes.includes(route)) {
           return { locations: [] };
         }
+
         return {
           locations: [
             {
@@ -94,6 +97,7 @@ export const resolve: PresentationPluginOptions["resolve"] = {
         if (!isLocale(doc?.language)) {
           return { locations: [] };
         }
+
         return {
           locations: [
             {
@@ -120,13 +124,11 @@ export const resolve: PresentationPluginOptions["resolve"] = {
     },
     {
       route: `${previewPrefix}/:locale${routes.projects}/:slug`,
-      filter:
-        '_type == "project" && language == $locale && slug.current == $slug',
+      filter: '_type == "project" && language == $locale && slug.current == $slug',
     },
     {
       route: `${previewPrefix}/:locale${routes.legal}/:slug`,
-      filter:
-        '_type == "legalPage" && language == $locale && slug.current == $slug',
+      filter: '_type == "legalPage" && language == $locale && slug.current == $slug',
     },
   ]),
 };

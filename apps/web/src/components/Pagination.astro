@@ -1,11 +1,13 @@
 ---
-import { readerHref } from "@/lib/routes";
+import ChevronLeftIcon from "@lucide/astro/icons/chevron-left";
+import ChevronRightIcon from "@lucide/astro/icons/chevron-right";
+
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
 import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
-import ChevronLeftIcon from "@lucide/astro/icons/chevron-left";
-import ChevronRightIcon from "@lucide/astro/icons/chevron-right";
+
 import { collectionHref, type CollectionRoute } from "@/lib/pagination";
+import { readerHref } from "@/lib/routes";
 
 interface Props {
   copy: PortfolioDictionary["web"]["pagination"];
@@ -14,13 +16,14 @@ interface Props {
   pageCount: number;
 }
 const { copy, route, locale, pageCount } = Astro.props;
+
 const link = (page: number) =>
   readerHref(collectionHref(locale, { ...route, page }), Astro.locals.preview);
 ---
 
 {pageCount > 1 && (
   <nav aria-label={copy[route.kind]}>
-    <ul class="flex w-full items-center flex-wrap justify-between gap-2">
+    <ul class="flex w-full flex-wrap items-center justify-between gap-2">
       <li>
         {route.page > 1 ? (
           <a
@@ -32,23 +35,15 @@ const link = (page: number) =>
             {copy.previous}
           </a>
         ) : (
-          <button
-            disabled
-            class={buttonVariants({ variant: "ghost", class: "min-h-11" })}
-          >
+          <button disabled class={buttonVariants({ variant: "ghost", class: "min-h-11" })}>
             <ChevronLeftIcon aria-hidden="true" data-icon="inline-start" />
             {copy.previous}
           </button>
         )}
       </li>
       <li>
-        <span
-          aria-current="page"
-          class="text-muted-foreground text-sm tabular-nums"
-        >
-          {copy.page
-            .replace("{page}", String(route.page))
-            .replace("{pages}", String(pageCount))}
+        <span aria-current="page" class="text-sm text-muted-foreground tabular-nums">
+          {copy.page.replace("{page}", String(route.page)).replace("{pages}", String(pageCount))}
         </span>
       </li>
       <li>
@@ -62,10 +57,7 @@ const link = (page: number) =>
             <ChevronRightIcon aria-hidden="true" data-icon="inline-end" />
           </a>
         ) : (
-          <button
-            disabled
-            class={buttonVariants({ variant: "ghost", class: "min-h-11" })}
-          >
+          <button disabled class={buttonVariants({ variant: "ghost", class: "min-h-11" })}>
             {copy.next}
             <ChevronRightIcon aria-hidden="true" data-icon="inline-end" />
           </button>

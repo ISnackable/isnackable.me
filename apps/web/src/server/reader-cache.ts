@@ -1,9 +1,6 @@
-import {
-  localizedPath,
-  openGraphImageSuffix,
-  routes,
-} from "@repo/config/routes";
 import type { APIContext } from "astro";
+
+import { localizedPath, openGraphImageSuffix, routes } from "@repo/config/routes";
 
 const blog = localizedPath("[locale]", routes.blog);
 const projects = localizedPath("[locale]", routes.projects);
@@ -19,12 +16,10 @@ export const readerPages = new Set([
 ]);
 
 function edgeLifetime(path: string, card: boolean) {
-  if (
-    process.env.READER_CACHE_TTL !== "extended" ||
-    !process.env.SANITY_REVALIDATE_SECRET
-  ) {
+  if (process.env.READER_CACHE_TTL !== "extended" || !process.env.SANITY_REVALIDATE_SECRET) {
     return card ? 3600 : 60;
   }
+
   return card || detailPages.has(path) ? 86_400 : 3600;
 }
 
@@ -32,26 +27,24 @@ function edgeLifetime(path: string, card: boolean) {
 export function cacheReaderResponse(
   { cache, locals, request, routePattern, url }: APIContext,
   response: Response,
-  tags: string[]
+  tags: string[],
 ) {
   const card = routePattern.endsWith(openGraphImageSuffix);
-  const path = card
-    ? routePattern.slice(0, -openGraphImageSuffix.length)
-    : routePattern;
+  const path = card ? routePattern.slice(0, -openGraphImageSuffix.length) : routePattern;
+
   // Workers Cache drops excess tags. Reserve Astro's path and version tags.
   if (tags.length === 0 || tags.length > 998) {
     return;
   }
+
   if (!cache?.enabled || !readerPages.has(path) || locals.preview) {
     return;
   }
-  if (
-    request.method !== "GET" ||
-    request.headers.has("Authorization") ||
-    url.search
-  ) {
+
+  if (request.method !== "GET" || request.headers.has("Authorization") || url.search) {
     return;
   }
+
   if (
     response.status !== 200 ||
     response.headers.has("Set-Cookie") ||
@@ -62,6 +55,7 @@ export function cacheReaderResponse(
 
   // The localized URL determines the language, including on the first visit.
   const cookie = request.headers.get("Cookie");
+
   if (cookie !== null && cookie !== `locale=${locals.locale}`) {
     return;
   }

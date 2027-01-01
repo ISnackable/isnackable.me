@@ -1,22 +1,14 @@
+import { DownloadIcon } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+
 import { formatFileSize } from "@repo/design-system/components/extend/file-format";
-import {
-  FileSystem,
-  type FileSystemItem,
-} from "@repo/design-system/components/extend/file-system";
-import {
-  Button,
-  buttonVariants,
-} from "@repo/design-system/components/ui/button";
+import { FileSystem, type FileSystemItem } from "@repo/design-system/components/extend/file-system";
+import { Button, buttonVariants } from "@repo/design-system/components/ui/button";
 import { Checkbox } from "@repo/design-system/components/ui/checkbox";
 import type { FilesMessages } from "@repo/internationalization/dictionaries";
 import type { Locale } from "@repo/internationalization/locales";
-import { DownloadIcon } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
-import {
-  archiveByteLimit,
-  archiveEntryLimit,
-  archiveSelectionLimit,
-} from "../contracts/limits";
+
+import { archiveByteLimit, archiveEntryLimit, archiveSelectionLimit } from "../contracts/limits";
 import { browseHref, filesApiHref } from "../contracts/paths";
 import { previewType } from "../contracts/preview";
 import type { FileEntry } from "../contracts/responses";
@@ -24,7 +16,7 @@ import { BrowseLink } from "./browse-link";
 import { DirectoryActions } from "./directory-actions";
 import { ShareButton } from "./share-button";
 import { FilesStatus } from "./status";
-import { type ArchiveAction, useArchive } from "./use-archive";
+import { useArchive, type ArchiveAction } from "./use-archive";
 import { useDirectoryView } from "./use-directory-view";
 
 interface DirectoryProps {
@@ -48,10 +40,9 @@ function DirectoryItemActions({
   readonly item: FileSystemItem;
 }) {
   const href =
-    item.kind === "file"
-      ? filesApiHref("content", item.path)
-      : browseHref(locale, item.path);
+    item.kind === "file" ? filesApiHref("content", item.path) : browseHref(locale, item.path);
   const download = messages.downloadItem.replace("{name}", item.name);
+
   return (
     <div className="flex gap-0.5">
       <ShareButton
@@ -87,17 +78,16 @@ function DirectoryItemActions({
 }
 
 function directoryItems(items: readonly FileEntry[]): FileSystemItem[] {
-  const entries = new Map(
-    items.map((entry) => [entry.path.join("/"), entry] as const)
-  );
+  const entries = new Map(items.map((entry) => [entry.path.join("/"), entry] as const));
+
   return Array.from(entries, ([key, entry]) => {
     const kind = previewType(entry.name).kind;
+
     return {
       ...entry,
       key,
       previewImageUrl:
-        entry.kind === "file" &&
-        (kind === "image" || kind === "document" || kind === "video")
+        entry.kind === "file" && (kind === "image" || kind === "document" || kind === "video")
           ? filesApiHref("thumbnail", entry.path)
           : undefined,
       updatedAt: entry.modifiedAt,
@@ -105,13 +95,8 @@ function directoryItems(items: readonly FileEntry[]): FileSystemItem[] {
   });
 }
 
-function useDirectorySelection(
-  items: readonly FileSystemItem[],
-  messages: FilesMessages
-) {
-  const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(
-    () => new Set()
-  );
+function useDirectorySelection(items: readonly FileSystemItem[], messages: FilesMessages) {
+  const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(() => new Set());
   const selectAll = useRef<HTMLElement>(null);
   const selectedItems = items.filter((item) => selectedKeys.has(item.key));
   const selectedCount = selectedItems.length;
@@ -120,11 +105,13 @@ function useDirectorySelection(
   function selectItem(key: string, checked: boolean) {
     setSelectedKeys((before) => {
       const next = new Set(before);
+
       if (checked) {
         next.add(key);
       } else {
         next.delete(key);
       }
+
       return next;
     });
   }
@@ -143,9 +130,7 @@ function useDirectorySelection(
               checked={allSelected}
               indeterminate={!allSelected && selectedCount > 0}
               onCheckedChange={(checked) =>
-                setSelectedKeys(
-                  new Set(checked ? items.map((item) => item.key) : [])
-                )
+                setSelectedKeys(new Set(checked ? items.map((item) => item.key) : []))
               }
               ref={selectAll}
               title={messages.selectAll}
@@ -153,10 +138,7 @@ function useDirectorySelection(
           ),
           item: (item: FileSystemItem) => (
             <Checkbox
-              aria-label={messages.selectItem.replace(
-                "{name}",
-                () => item.name
-              )}
+              aria-label={messages.selectItem.replace("{name}", () => item.name)}
               checked={selectedKeys.has(item.key)}
               onCheckedChange={(checked) => selectItem(item.key, checked)}
             />
@@ -164,6 +146,7 @@ function useDirectorySelection(
           selectedKeys,
         }
       : undefined;
+
   return { clearSelection, selectedItems, selection };
 }
 
@@ -183,28 +166,20 @@ export function FilesDirectory({
   const archive = useArchive(messages, limits);
   const [view, setView] = useDirectoryView();
   const items = useMemo(() => directoryItems(entries), [entries]);
-  const { clearSelection, selectedItems, selection } = useDirectorySelection(
-    items,
-    messages
-  );
+  const { clearSelection, selectedItems, selection } = useDirectorySelection(items, messages);
 
   return (
     <div className="flex flex-col gap-3">
       {archive.busy && (
         <div className="flex items-center gap-3 text-sm">
           <span role="status">{messages.archivePreparing}</span>
-          <Button
-            onClick={archive.cancel}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
+          <Button onClick={archive.cancel} size="sm" type="button" variant="outline">
             {messages.archiveCancel}
           </Button>
         </div>
       )}
       {archive.error && (
-        <p className="text-destructive text-sm" role="alert">
+        <p className="text-sm text-destructive" role="alert">
           {archive.error}
         </p>
       )}
@@ -225,20 +200,10 @@ export function FilesDirectory({
         locale={locale}
         onViewChange={setView}
         renderItemActions={(item) => (
-          <DirectoryItemActions
-            archive={archive}
-            item={item}
-            locale={locale}
-            messages={messages}
-          />
+          <DirectoryItemActions archive={archive} item={item} locale={locale} messages={messages} />
         )}
         renderLink={(item, children, className) => (
-          <BrowseLink
-            className={className}
-            locale={locale}
-            path={item.path}
-            title={item.name}
-          >
+          <BrowseLink className={className} locale={locale} path={item.path} title={item.name}>
             {children}
           </BrowseLink>
         )}
@@ -247,25 +212,17 @@ export function FilesDirectory({
       />
       {items.length === 0 && !hasMore && <FilesStatus title={messages.empty} />}
       {selectedItems.length > archiveSelectionLimit && (
-        <p className="text-destructive text-sm" role="alert">
-          {messages.selectionLimit.replace(
-            "{limit}",
-            String(archiveSelectionLimit)
-          )}
+        <p className="text-sm text-destructive" role="alert">
+          {messages.selectionLimit.replace("{limit}", String(archiveSelectionLimit))}
         </p>
       )}
       {hasMore && (
         <div className="flex flex-wrap items-center gap-3">
-          <Button
-            disabled={pending}
-            onClick={onLoadMore}
-            size="sm"
-            variant="outline"
-          >
+          <Button disabled={pending} onClick={onLoadMore} size="sm" variant="outline">
             {pending ? messages.loading : messages.loadMore}
           </Button>
           {loadError && (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {messages.moreError}
             </p>
           )}

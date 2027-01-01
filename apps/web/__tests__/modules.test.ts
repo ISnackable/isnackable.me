@@ -1,32 +1,31 @@
+import { evaluate, parse } from "groq-js";
+import { JSDOM } from "jsdom";
+import { expect, test } from "vitest";
+
 import { getHeadingAnchors } from "@repo/cms/content/rich-text/headings";
 import { toPlainText } from "@repo/cms/content/rich-text/plain-text";
 import { validateModuleAnchors } from "@repo/cms/modules/anchors";
 import { defineModule } from "@repo/cms/modules/define-module";
 import { BLOG_INDEX_QUERY, POST_QUERY } from "@repo/cms/queries/blog";
 import { PAGE_QUERY } from "@repo/cms/queries/pages";
-import { evaluate, parse } from "groq-js";
-import { JSDOM } from "jsdom";
-import { expect, test } from "vitest";
+
 import PortableText from "../src/components/content/RichText.astro";
 import VisualModuleView from "../src/components/content/VisualModule.astro";
-import {
-  codeFixture,
-  moduleFixtures,
-  textBlocks,
-} from "./fixtures/cms-modules";
+import { codeFixture, moduleFixtures, textBlocks } from "./fixtures/cms-modules";
 import { render } from "./render";
 
 test("the same four module renderers work in page sections and Portable Text", async () => {
   const article = await render(PortableText, { value: moduleFixtures });
-  const pages = await Promise.all(
-    moduleFixtures.map((node) => render(VisualModuleView, { node }))
-  );
+  const pages = await Promise.all(moduleFixtures.map((node) => render(VisualModuleView, { node })));
+
   for (const [index, module] of moduleFixtures.entries()) {
     const page = pages[index];
+
     expect(page).toContain(`data-module="${module._type}"`);
     expect(article).toContain(`data-module="${module._type}"`);
     expect(article).toContain(`id="module-${module._key}"`);
   }
+
   expect(article).toContain('alt="A diagram"');
   expect(article).toContain("System sketch");
   expect(article).toContain('href="https://example.com/source"');
@@ -42,6 +41,7 @@ test("unknown code languages render as escaped plain text", async () => {
     value: [{ ...codeFixture, language: "unsupported-language" }],
   });
   const code = new JSDOM(html).window.document.querySelector("pre code");
+
   expect(code?.textContent).toBe(codeFixture.code);
   expect(code?.children).toHaveLength(0);
 });
@@ -57,6 +57,7 @@ test.each([
     value: [{ ...codeFixture, language, code: source }],
   });
   const code = new JSDOM(html).window.document.querySelector("pre code");
+
   expect(code?.textContent).toBe(source);
   expect(code?.querySelectorAll("span").length).toBeGreaterThan(0);
 });
@@ -65,6 +66,7 @@ test("article code supports keyboard scrolling and announces copy feedback", asy
   const html = await render(PortableText, { value: [codeFixture] });
   const { document } = new JSDOM(html).window;
   const code = document.querySelector('[data-slot="code-block-content"]');
+
   expect(code?.getAttribute("tabindex")).toBe("0");
   expect(code?.getAttribute("aria-label")).toBe(codeFixture.filename);
   expect(code?.querySelector("code")?.textContent).toBe(codeFixture.code);
@@ -74,6 +76,7 @@ test("article code supports keyboard scrolling and announces copy feedback", asy
 test("article images with unresolved assets omit the entire figure", async () => {
   const image = { _type: "image", _key: "a", asset: null, caption: "Photo" };
   const html = await render(PortableText, { value: [image] });
+
   expect(html).not.toContain("<figure");
   expect(html).not.toContain("Photo");
 });
@@ -82,16 +85,16 @@ test("Studio highlights render with module content and heading permalinks", asyn
   const title = {
     ...textBlocks("Overview")[0],
     style: "h2",
-    children: [
-      { _type: "span", _key: "title", text: "Overview", marks: ["highlight"] },
-    ],
+    children: [{ _type: "span", _key: "title", text: "Overview", marks: ["highlight"] }],
   };
   const html = await render(PortableText, {
     value: [title, ...moduleFixtures, codeFixture],
   });
+
   expect(html).toContain("<mark>Overview</mark>");
   expect(html).toContain('href="#overview"');
   expect(html).toContain(codeFixture.filename);
+
   for (const module of moduleFixtures) {
     expect(html).toContain(`data-module="${module._type}"`);
   }
@@ -112,9 +115,7 @@ test.each([
       {
         ...textBlocks("Read more")[0],
         markDefs: [{ _key: "target", _type: "link", href, openInNewTab: true }],
-        children: [
-          { _type: "span", _key: "link", text: "Read more", marks: ["target"] },
-        ],
+        children: [{ _type: "span", _key: "link", text: "Read more", marks: ["target"] }],
       },
     ];
     const html = await render(PortableText, {
@@ -125,15 +126,18 @@ test.each([
       ],
     });
     const { document } = new JSDOM(html).window;
+
     expect(document.body.textContent?.match(/Read more/g)).toHaveLength(3);
     const links = document.querySelectorAll("a");
+
     expect(links).toHaveLength(linkCount);
+
     for (const link of links) {
       expect(link.getAttribute("href")).toBe(href);
       expect(link.target).toBe("_blank");
       expect(link.rel).toBe("noreferrer");
     }
-  }
+  },
 );
 
 test("hidden modules render no content and visible placements preserve their anchors", async () => {
@@ -146,6 +150,7 @@ test("hidden modules render no content and visible placements preserve their anc
     },
   };
   const html = await render(VisualModuleView, { node: styled });
+
   expect(html).toContain('id="reader-note"');
   expect(
     await render(VisualModuleView, {
@@ -153,7 +158,7 @@ test("hidden modules render no content and visible placements preserve their anc
         ...styled,
         attributes: { ...styled.attributes, hidden: true },
       },
-    })
+    }),
   ).toBe("");
 });
 
@@ -173,6 +178,7 @@ test("ordinary quotations use the existing Portable Text style and inline format
     },
   ];
   const html = await render(PortableText, { value: content });
+
   expect(html).toContain("<blockquote>");
   expect(html).toContain("<em>An ordinary quotation</em>");
   expect(html).not.toContain('data-module="quoteModule"');
@@ -193,6 +199,7 @@ test("the module wrapper preserves the Sanity schema contract and existing edito
     options,
   };
   const schema = defineModule(definition);
+
   expect(schema.name).toBe(definition.name);
   expect(schema.type).toBe("object");
   expect(schema.preview).toBe(preview);
@@ -200,12 +207,8 @@ test("the module wrapper preserves the Sanity schema contract and existing edito
   expect(schema.fields.slice(0, -1)).toEqual(fields);
   expect(schema.groups?.slice(0, -1)).toEqual(groups);
   expect(schema.fields.at(-1)?.name).toBe("attributes");
-  expect(definition.fields).toEqual([
-    { name: "title", type: "string", group: "copy" },
-  ]);
-  expect(definition.groups).toEqual([
-    { name: "copy", title: "Copy", default: true },
-  ]);
+  expect(definition.fields).toEqual([{ name: "title", type: "string", group: "copy" }]);
+  expect(definition.groups).toEqual([{ name: "copy", title: "Copy", default: true }]);
 });
 
 test("anchors reject collisions and headings avoid module destinations", () => {
@@ -213,24 +216,23 @@ test("anchors reject collisions and headings avoid module destinations", () => {
     validateModuleAnchors([
       { _key: "a", _type: "calloutModule", attributes: { uid: "notes" } },
       { _key: "b", _type: "quoteModule", attributes: { uid: "notes" } },
-    ])
+    ]),
   ).toContain("notes");
   expect(
-    validateModuleAnchors([
-      { _key: "a", _type: "aboutSection", attributes: { uid: "about" } },
-    ])
+    validateModuleAnchors([{ _key: "a", _type: "aboutSection", attributes: { uid: "about" } }]),
   ).toContain("about");
   const content = [
     { ...textBlocks("A useful note")[0], style: "h2" },
     { ...moduleFixtures[0], attributes: { uid: "a-useful-note" } },
   ];
   const [heading] = getHeadingAnchors(content);
+
   expect(heading.id).toBe("a-useful-note-2");
   expect(
     validateModuleAnchors([
       ...textBlocks("A paragraph does not render a module ID"),
       { ...moduleFixtures[0], attributes: { uid: "module-text" } },
-    ])
+    ]),
   ).toBe(true);
 });
 
@@ -264,6 +266,7 @@ test("page and article projections preserve modules without private fields", asy
       metadata: { dimensions: { width: 2000, height: 1000 } },
     },
   ];
+
   // GROQ resolves images from stored references, not frontend fixture projections.
   for (const module of dataset[0].sections ?? []) {
     if (module._type === "galleryModule") {
@@ -274,13 +277,14 @@ test("page and article projections preserve modules without private fields", asy
       }
     }
   }
+
   const params = { locale: "en", route: "home", slug: "post" };
   const [page, post] = await Promise.all(
     [PAGE_QUERY, POST_QUERY].map(
-      async (query) =>
-        await (await evaluate(parse(query), { dataset, params })).get()
-    )
+      async (query) => await (await evaluate(parse(query), { dataset, params })).get(),
+    ),
   );
+
   expect(page.sections.map((module: { _key: string }) => module._key)).toEqual([
     "note",
     "gallery",
@@ -307,6 +311,7 @@ test("module text participates in reading text and blog search while hidden text
     },
   ];
   const plain = toPlainText(content);
+
   expect(plain).toContain("Reader-facing explanation");
   expect(plain).toContain("complete explanation");
   expect(plain).not.toContain("secretphrase");
@@ -320,6 +325,7 @@ test("module text participates in reading text and blog search while hidden text
       content,
     },
   ];
+
   const find = async (search: string) => {
     const params = {
       locale: "en",
@@ -328,10 +334,10 @@ test("module text participates in reading text and blog search while hidden text
       start: 0,
       end: 6,
     };
-    return await (
-      await evaluate(parse(BLOG_INDEX_QUERY, { params }), { dataset, params })
-    ).get();
+
+    return await (await evaluate(parse(BLOG_INDEX_QUERY, { params }), { dataset, params })).get();
   };
+
   expect((await find("explanation*")).total).toBe(1);
   expect((await find("secretphrase*")).total).toBe(0);
 });

@@ -1,5 +1,6 @@
 import { createCipheriv, createHmac, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
+
 import {
   createRedisFixture,
   redisHost,
@@ -42,7 +43,7 @@ const items = new Map();
 const blobs = new Map();
 const pixel = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ioAAAAASUVORK5CYII=",
-  "base64"
+  "base64",
 );
 
 function addItem(id, parent, name, body) {
@@ -56,14 +57,17 @@ function addItem(id, parent, name, body) {
     lastModifiedDateTime: "2026-11-01T02:00:00Z",
     parentReference: { driveId, id: parent, path },
   };
+
   if (body === undefined) {
     item.folder = {};
   } else {
     item.file = {};
     const bytes = Buffer.from(body);
+
     item.size = bytes.byteLength;
     blobs.set(id, bytes);
   }
+
   items.set(id, item);
 }
 
@@ -72,20 +76,17 @@ addItem("private", driveRoot, "Private");
 addItem("hidden", "private", "private-notes.txt", "Private fixture");
 addItem("docs", rootId, "Documents");
 addItem("archive", rootId, "Archive");
-addItem(
-  "readme",
-  rootId,
-  "README.md",
-  "# Public archive\n\n[Read the guide](Documents/Guide.txt)"
-);
+addItem("readme", rootId, "README.md", "# Public archive\n\n[Read the guide](Documents/Guide.txt)");
 addItem("encoded", rootId, "50% ready #1.txt", "Unicode test: 資料");
 addItem("art", rootId, "Photo.png", pixel);
 addItem("shortcut", rootId, "Unpublished shortcut");
 items.get("shortcut").remoteItem = { id: "private" };
 addItem("bulk", "archive", "Bulk");
+
 for (let i = 1; i <= 55; i += 1) {
   addItem(`part-${i}`, "bulk", `part-${i}.txt`, `Contents of part ${i}.`);
 }
+
 addItem("large", "archive", "large.bin", Buffer.alloc(5 * 1024 * 1024, 65));
 items.get("large").file = {
   hashes: {
@@ -98,107 +99,117 @@ addItem("guide", "docs", "Guide.txt", "Public file fixture");
 addItem("nested", "docs", "Nested");
 addItem("deep", "nested", "Deep");
 addItem("deep-guide", "deep", "Deep guide.txt", "Nested public file fixture");
+
 for (const [id, name] of Object.entries({
   pdf: "sample.pdf",
   word: "sample.docx",
   slides: "sample.pptx",
   workbook: "sample.xlsx",
 })) {
-  addItem(
-    id,
-    "docs",
-    name,
-    readFileSync(new URL(`./files/${name}`, import.meta.url))
-  );
+  addItem(id, "docs", name, readFileSync(new URL(`./files/${name}`, import.meta.url)));
 }
+
 addItem(
   "project-url",
   "docs",
   "Project.url",
-  "[InternetShortcut]\r\nURL=https://example.test/?a=b&c=d\r\n"
+  "[InternetShortcut]\r\nURL=https://example.test/?a=b&c=d\r\n",
 );
 
 function listChildren(parent) {
-  return [...items.values()].filter(
-    (item) => item.parentReference.id === parent
-  );
+  return [...items.values()].filter((item) => item.parentReference.id === parent);
 }
 
 function itemResponse(url, ancestor, relative = "") {
   let id = ancestor;
+
   if (relative) {
     for (const segment of relative.split("/")) {
       const name = decodeURIComponent(segment).toLowerCase();
-      id = listChildren(id).find(
-        (candidate) => candidate.name.toLowerCase() === name
-      )?.id;
+
+      id = listChildren(id).find((candidate) => candidate.name.toLowerCase() === name)?.id;
+
       if (!id) {
         return new Response(null, { status: 404 });
       }
     }
   }
+
   const item = items.get(id);
+
   if (!item) {
     return new Response(null, { status: 404 });
   }
+
   const location = `https://${contentHost}/file/${id}`;
+
   // Guide.txt exercises the download endpoint when the metadata omits the URL.
   return Response.json(
     item.file &&
       id !== "guide" &&
       url.searchParams.get("select")?.includes("@microsoft.graph.downloadUrl")
       ? { ...item, "@microsoft.graph.downloadUrl": location }
-      : item
+      : item,
   );
 }
 
 function handleGraph(url) {
   const { pathname } = url;
+
   if (pathname === "/v1.0/me/drive") {
     return Response.json({ driveType: "personal", id: driveId });
   }
+
   const ownerPrefix = "/v1.0/me/drive/root:/";
+
   if (pathname.startsWith(ownerPrefix)) {
     return itemResponse(url, driveRoot, pathname.slice(ownerPrefix.length));
   }
+
   const prefix = `/v1.0/drives/${driveId}/items/`;
+
   if (!pathname.startsWith(prefix)) {
     return new Response(null, { status: 404 });
   }
+
   const suffix = pathname.slice(prefix.length);
   const separator = suffix.indexOf(":/");
+
   if (separator >= 0) {
-    return itemResponse(
-      url,
-      suffix.slice(0, separator),
-      suffix.slice(separator + 2)
-    );
+    return itemResponse(url, suffix.slice(0, separator), suffix.slice(separator + 2));
   }
+
   if (suffix.endsWith(downloadSuffix)) {
     const id = suffix.slice(0, -downloadSuffix.length);
+
     return blobs.has(id)
       ? Response.redirect(`https://${contentHost}/file/${id}`)
       : new Response(null, { status: 404 });
   }
+
   if (suffix.endsWith("/children")) {
     const parent = suffix.replace("/children", "");
     const value = listChildren(parent);
     const offset = Number(url.searchParams.get("$skiptoken") ?? 0);
     const page = value.slice(offset, offset + 4);
+
     if (value.length > offset + page.length) {
       url.searchParams.set("$skiptoken", String(offset + page.length));
+
       return Response.json({ "@odata.nextLink": url.href, value: page });
     }
+
     return Response.json({ value: page });
   }
+
   if (suffix.endsWith(thumbnailSuffix)) {
     const item = items.get(suffix.slice(0, -thumbnailSuffix.length));
+
     return Response.json({
-      value: item?.file
-        ? [{ medium: { url: `https://${contentHost}/thumbnail/${item.id}` } }]
-        : [],
+      value: item?.file ? [{ medium: { url: `https://${contentHost}/thumbnail/${item.id}` } }] : [],
     });
   }
+
   return itemResponse(url, suffix);
 }
 
@@ -206,20 +217,23 @@ function handleContent(url, headers) {
   if (headers.has("authorization")) {
     return new Response(null, { status: 403 });
   }
+
   if (url.pathname.startsWith("/thumbnail/")) {
     return new Response(pixel, { headers: { "content-type": "image/png" } });
   }
+
   const bytes = blobs.get(url.pathname.split("/").at(-1));
+
   if (!bytes) {
     return new Response(null, { status: 404 });
   }
+
   const range = byteRange.exec(headers.get("range") ?? "");
+
   if (range) {
     const first = Number(range[1]);
-    const last = Math.min(
-      bytes.length - 1,
-      range[2] ? Number(range[2]) : bytes.length - 1
-    );
+    const last = Math.min(bytes.length - 1, range[2] ? Number(range[2]) : bytes.length - 1);
+
     return new Response(bytes.subarray(first, last + 1), {
       headers: {
         "content-length": String(last - first + 1),
@@ -228,6 +242,7 @@ function handleContent(url, headers) {
       status: 206,
     });
   }
+
   return new Response(bytes, {
     headers: { "content-length": String(bytes.length) },
   });
@@ -235,8 +250,9 @@ function handleContent(url, headers) {
 
 function fixtureRedis() {
   const scope = JSON.stringify([clientId, rootPath, null]);
-  const key = (purpose) =>
-    createHmac("sha256", secret).update(`onedrive:v3:${purpose}:${scope}`);
+
+  const key = (purpose) => createHmac("sha256", secret).update(`onedrive:v3:${purpose}:${scope}`);
+
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key("cache").digest(), iv);
   const ciphertext = Buffer.concat([
@@ -248,13 +264,12 @@ function fixtureRedis() {
         rootId,
         rootPath,
         ...filesTokenCache(),
-      })
+      }),
     ),
     cipher.final(),
   ]);
-  const sealed = Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString(
-    "base64url"
-  );
+  const sealed = Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString("base64url");
+
   return new Map([[`files:onedrive:v3:${key("redis").digest("hex")}`, sealed]]);
 }
 
@@ -263,9 +278,11 @@ const redis = createRedisFixture(fixtureRedis());
 async function handleOwnerSignIn(request) {
   const form = new URLSearchParams(await request.text());
   const code = form.get("code");
+
   if (form.get("grant_type") !== "authorization_code" || !code) {
     return Response.json({ error: "invalid_grant" }, { status: 400 });
   }
+
   return Response.json({
     access_token: accessToken,
     expires_in: 3600,
@@ -279,19 +296,24 @@ async function handleOwnerSignIn(request) {
 export async function filesFetch(request) {
   const url = new URL(request.url);
   const { headers } = request;
+
   if (url.hostname === "login.microsoftonline.com") {
     return handleOwnerSignIn(request);
   }
+
   if (url.origin === graph) {
     return headers.get("authorization") === `Bearer ${accessToken}`
       ? handleGraph(url)
       : new Response(null, { status: 401 });
   }
+
   if (url.hostname === contentHost) {
     return handleContent(url, headers);
   }
+
   if (url.hostname === redisHost) {
     return await redis.handle(request);
   }
+
   return new Response("No fixture for this host", { status: 502 });
 }

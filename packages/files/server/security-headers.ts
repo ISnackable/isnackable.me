@@ -1,4 +1,5 @@
 import { nosecone, noseconeOptions } from "@repo/security/headers";
+
 import { markdownImageOrigins } from "../contracts/preview";
 
 const development = process.env.NODE_ENV === "development";
@@ -33,6 +34,8 @@ export function filesSecurityHeaders(target: "api" | "page"): Headers {
             },
     },
   });
+
   headers.set("X-Robots-Tag", "noindex, nofollow");
+
   return headers;
 }

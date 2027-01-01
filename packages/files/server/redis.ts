@@ -1,5 +1,6 @@
 import { Redis } from "@upstash/redis/cloudflare";
 import { z } from "zod";
+
 import { FilesError } from "../contracts/errors";
 
 const redisConfig = z.object({
@@ -14,13 +15,16 @@ export function getRedis() {
   if (client) {
     return client;
   }
+
   const { data } = redisConfig.safeParse({
     url: process.env.KV_REST_API_URL,
     token: process.env.KV_REST_API_TOKEN,
   });
+
   if (!data) {
     return;
   }
+
   client = new Redis({
     ...data,
     enableAutoPipelining: false,
@@ -28,13 +32,16 @@ export function getRedis() {
     retry: { retries: 1 },
     signal: () => AbortSignal.timeout(8000),
   });
+
   return client;
 }
 
 export function requireFilesRedis() {
   const redis = getRedis();
+
   if (!redis) {
     throw new FilesError("unconfigured");
   }
+
   return redis;
 }

@@ -1,14 +1,5 @@
 ---
-import {
-  colors,
-  gridHeight,
-  gridWidth,
-  left,
-  size,
-  step,
-  top,
-  viewBox,
-} from "./layout";
+import { colors, gridHeight, gridWidth, left, size, step, top, viewBox } from "./layout";
 
 interface Props {
   heading: string;
@@ -19,9 +10,7 @@ const { heading, loading } = Astro.props;
 
 <div aria-busy={loading} class="@container relative">
   <div class="mb-3 flex items-baseline justify-between gap-4">
-    <p class="text-[13px] font-medium tabular-nums text-foreground">
-      {heading}
-    </p>
+    <p class="text-[13px] font-medium text-foreground tabular-nums">{heading}</p>
     <slot name="peak" />
   </div>
   <slot>

@@ -3,6 +3,7 @@ import { CodeIcon } from "@sanity/icons/Code";
 import { ControlsIcon } from "@sanity/icons/Controls";
 import { SearchIcon } from "@sanity/icons/Search";
 import { defineArrayMember, defineField, defineType } from "sanity";
+
 import { blockContentField } from "../objects/block-content";
 import {
   hiddenAllFieldsGroup,
@@ -62,8 +63,7 @@ export const project = defineType({
       type: "text",
       group: "content",
       rows: 2,
-      description:
-        "Shown in project cards and previews; also the default search description.",
+      description: "Shown in project cards and previews; also the default search description.",
       validation: (rule) => rule.max(200).warning("Keep it short for cards"),
     }),
     defineField({
@@ -76,9 +76,7 @@ export const project = defineType({
         {
           ...imageAltField,
           validation: (rule) =>
-            rule
-              .required()
-              .warning("Describe the cover for readers who cannot see it."),
+            rule.required().warning("Describe the cover for readers who cannot see it."),
         },
       ],
     }),
@@ -126,9 +124,11 @@ export const project = defineType({
       validation: (rule) =>
         rule.custom((endDate, context) => {
           const startDate = context.document?.startDate;
+
           if (typeof startDate === "string" && endDate && endDate < startDate) {
             return "End date must be on or after the start date.";
           }
+
           return true;
         }),
     }),
@@ -152,8 +152,7 @@ export const project = defineType({
       title: "Featured",
       type: "boolean",
       group: "publishing",
-      description:
-        "Shown first on the homepage. Other projects fill any remaining places.",
+      description: "Shown first on the homepage. Other projects fill any remaining places.",
       initialValue: false,
     }),
     defineField({
@@ -161,8 +160,7 @@ export const project = defineType({
       title: "Published at",
       type: "datetime",
       group: "publishing",
-      description:
-        "Sets display date and sort order. Does not schedule publishing.",
+      description: "Sets display date and sort order. Does not schedule publishing.",
       initialValue: () => new Date().toISOString(),
       validation: (rule) => rule.required(),
     }),

@@ -1,8 +1,10 @@
-import { RESUME_QUERY } from "@repo/cms/queries/resume";
-import en from "@repo/internationalization/messages/en.json";
 import { evaluate, parse as parseGroq } from "groq-js";
 import { JSDOM } from "jsdom";
 import { expect, test } from "vitest";
+
+import { RESUME_QUERY } from "@repo/cms/queries/resume";
+import en from "@repo/internationalization/messages/en.json";
+
 import StandardResume from "../src/components/resume/StandardResume.astro";
 import { render } from "./render";
 
@@ -33,9 +35,8 @@ test("the résumé query preserves a missing issuer instead of substituting Orga
       ],
     },
   ];
-  const result = await (
-    await evaluate(parseGroq(RESUME_QUERY), { dataset, params })
-  ).get();
+  const result = await (await evaluate(parseGroq(RESUME_QUERY), { dataset, params })).get();
+
   expect(result.certificates[0].issuer).toBeNull();
 });
 
@@ -44,6 +45,7 @@ test("the web résumé uses only Display name, with a generic placeholder when i
     ...copy,
     profile,
   });
+
   expect(missing).toContain(en.web.resume.placeholderName);
   expect(missing).not.toContain(profile.firstName);
   expect(missing).not.toContain(profile.lastName);
@@ -53,9 +55,8 @@ test("the web résumé uses only Display name, with a generic placeholder when i
     profile: { ...profile, displayName: "Résumé identity" },
   });
   const { document } = new JSDOM(authored).window;
-  expect(document.querySelector("h1")?.textContent?.trim()).toBe(
-    "Résumé identity"
-  );
+
+  expect(document.querySelector("h1")?.textContent?.trim()).toBe("Résumé identity");
 });
 
 test("a preview keeps its selected sections and the portrait has an initials fallback", async () => {
@@ -76,11 +77,11 @@ test("a preview keeps its selected sections and the portrait has an initials fal
     },
   });
   const { document } = new JSDOM(html).window;
-  expect(document.querySelector("h3")?.textContent).toContain(
-    "Selected project"
-  );
+
+  expect(document.querySelector("h3")?.textContent).toContain("Selected project");
   expect(html).not.toContain("Omitted job");
   const portrait = document.querySelector("#resume-portrait");
+
   expect(portrait?.querySelector("img")?.alt).toBe("Test Author");
   expect(portrait?.querySelector("span")?.textContent?.trim()).toBe("TA");
 });
@@ -92,13 +93,7 @@ test("section order controls the two HTML columns and the profile photo toggle i
       ...profile,
       displayName: "Test Author",
       showProfilePhoto: false,
-      sectionOrder: [
-        "skills",
-        "projects",
-        "certificates",
-        "professional",
-        "projects",
-      ],
+      sectionOrder: ["skills", "projects", "certificates", "professional", "projects"],
       skills: [{ type: "Languages", items: ["Japanese"] }],
       projects: [{ title: "My project" }],
       certificates: [{ title: "Credential", issuer: "Issuer" }],
@@ -111,19 +106,16 @@ test("section order controls the two HTML columns and the profile photo toggle i
     },
   });
   const { document } = new JSDOM(html).window;
+
   expect(document.querySelector("#resume-portrait")).toBeNull();
-  expect(
-    Array.from(document.querySelectorAll("h2"), (heading) => heading.id)
-  ).toEqual([
+  expect(Array.from(document.querySelectorAll("h2"), (heading) => heading.id)).toEqual([
     "projects-heading",
     "professional-heading",
     "skills-heading",
     "certificates-heading",
   ]);
   expect(document.querySelector("h4")?.textContent?.trim()).toBe("Engineer");
-  expect(document.querySelector("li")?.textContent).toContain(
-    "Built a website"
-  );
+  expect(document.querySelector("li")?.textContent).toContain("Built a website");
   expect(document.body.textContent).toContain("Issuer");
 });
 
@@ -140,8 +132,9 @@ test("only web page URLs are linked from project and contact fields", async () =
     },
   });
   const { document } = new JSDOM(html).window;
-  expect(
-    Array.from(document.querySelectorAll("a"), (link) => link.href)
-  ).toEqual(["https://example.org/project"]);
+
+  expect(Array.from(document.querySelectorAll("a"), (link) => link.href)).toEqual([
+    "https://example.org/project",
+  ]);
   expect(document.body.textContent).toContain("Invalid URL");
 });

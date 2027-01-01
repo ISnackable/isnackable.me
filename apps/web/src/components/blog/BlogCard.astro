@@ -1,9 +1,11 @@
 ---
-import { readerHref } from "@/lib/routes";
-import { contentPath } from "@repo/config/routes";
-import type { PostMeta } from "@repo/cms/data/blog";
 import { getReadingTime } from "@repo/cms/content/rich-text/reading-time";
+import type { PostMeta } from "@repo/cms/data/blog";
+import { contentPath } from "@repo/config/routes";
 import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
+
+import { readerHref } from "@/lib/routes";
+
 import ArticleMeta from "../content/ArticleMeta.astro";
 import ContentImage from "../content/ContentImage.astro";
 import ContentTags from "../content/ContentTags.astro";
@@ -18,19 +20,13 @@ interface Props {
 const { copy, headingLevel = 3, locale, post } = Astro.props;
 
 const Heading = headingLevel === 2 ? "h2" : "h3";
-const readingTime = copy.readTime.replace(
-  "{minutes}",
-  String(getReadingTime(post.readingText)),
-);
+const readingTime = copy.readTime.replace("{minutes}", String(getReadingTime(post.readingText)));
 ---
 
 <a
   class="content-link writing-link group"
   data-astro-prefetch={Astro.locals.preview ? "false" : "hover"}
-  href={readerHref(
-    contentPath(locale, "blog", post.slug),
-    Astro.locals.preview,
-  )}
+  href={readerHref(contentPath(locale, "blog", post.slug), Astro.locals.preview)}
 >
   <article class="writing-card">
     <ContentImage
@@ -39,13 +35,11 @@ const readingTime = copy.readTime.replace(
     />
     <div class="flex flex-1 flex-col gap-4 pt-5">
       <ArticleMeta date={post.date} locale={locale} readingTime={readingTime} />
-      <Heading class="text-balance font-medium text-xl leading-snug tracking-tight">
+      <Heading class="text-xl leading-snug font-medium tracking-tight text-balance">
         {post.title ?? copy.untitled}
       </Heading>
       {post.description ? (
-        <p class="line-clamp-3 text-muted-foreground text-sm leading-7">
-          {post.description}
-        </p>
+        <p class="line-clamp-3 text-sm leading-7 text-muted-foreground">{post.description}</p>
       ) : null}
       {post.tags?.length ? (
         <div class="mt-auto pt-1">

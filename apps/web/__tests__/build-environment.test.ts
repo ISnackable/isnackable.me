@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+
 import { validateBuildEnvironment } from "../build-environment";
 
 const release = {
@@ -17,17 +18,17 @@ test("the Worker can target a different public dataset", () => {
     validateBuildEnvironment({
       ...release,
       PUBLIC_SANITY_DATASET: "site_v2-test",
-    })
+    }),
   ).not.toThrow();
 });
 
 test.each([undefined, "", "*", "project.name", "a".repeat(65)])(
   "rejects an invalid dataset %s",
   (dataset) => {
-    expect(() =>
-      validateBuildEnvironment({ ...release, PUBLIC_SANITY_DATASET: dataset })
-    ).toThrow("PUBLIC_SANITY_DATASET");
-  }
+    expect(() => validateBuildEnvironment({ ...release, PUBLIC_SANITY_DATASET: dataset })).toThrow(
+      "PUBLIC_SANITY_DATASET",
+    );
+  },
 );
 
 test.each([
@@ -42,9 +43,9 @@ test.each([
   "https://example.org/?q=value",
   "https://example.org/#section",
 ])("rejects invalid production origin %s", (origin) => {
-  expect(() =>
-    validateBuildEnvironment({ ...release, PUBLIC_WEB_URL: origin })
-  ).toThrow("PUBLIC_WEB_URL");
+  expect(() => validateBuildEnvironment({ ...release, PUBLIC_WEB_URL: origin })).toThrow(
+    "PUBLIC_WEB_URL",
+  );
 });
 
 test("preflight names every missing setting without disclosing its value", () => {
@@ -54,10 +55,10 @@ test("preflight names every missing setting without disclosing its value", () =>
       PUBLIC_SANITY_PROJECT_ID: "",
       PUBLIC_SANITY_DATASET: "*",
       ASTRO_KEY: "never display this value",
-    })
+    }),
   ).toThrow(
     new Error(
-      "Invalid production configuration: PUBLIC_SANITY_PROJECT_ID, PUBLIC_SANITY_DATASET, ASTRO_KEY. See docs/development.md."
-    )
+      "Invalid production configuration: PUBLIC_SANITY_PROJECT_ID, PUBLIC_SANITY_DATASET, ASTRO_KEY. See docs/development.md.",
+    ),
   );
 });

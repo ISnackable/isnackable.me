@@ -1,6 +1,8 @@
-import { Button } from "@repo/design-system/components/ui/button";
 import { LinkIcon } from "lucide-react";
-import { type CopyLinkMessages, copyFileLinks } from "./copy-links";
+
+import { Button } from "@repo/design-system/components/ui/button";
+
+import { copyFileLinks, type CopyLinkMessages } from "./copy-links";
 
 export function ShareButton({
   compact = false,

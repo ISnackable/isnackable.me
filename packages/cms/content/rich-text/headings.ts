@@ -1,4 +1,5 @@
 import { stegaClean } from "@sanity/client/stega";
+
 import { articleReservedIds, moduleAnchorId } from "../../modules/anchors";
 import { isVisualModule } from "../../modules/types";
 import { blockText } from "./plain-text";
@@ -16,25 +17,29 @@ export function getHeadingAnchors(body: readonly RichTextNode[]) {
   const used = new Set<string>([
     ...articleReservedIds,
     ...body.flatMap((block) =>
-      isVisualModule(block)
-        ? [moduleAnchorId(block._key, block.attributes?.uid)]
-        : []
+      isVisualModule(block) ? [moduleAnchorId(block._key, block.attributes?.uid)] : [],
     ),
   ]);
+
   return body.flatMap((block) => {
     const depth = headingDepth.get(block.style ?? "");
+
     if (block._type !== "block" || !depth || !block.children) {
       return [];
     }
+
     const title = stegaClean(blockText(block));
     const base = slugify(title) || "heading";
     let id = base;
     let suffix = 1;
+
     while (used.has(id)) {
       suffix += 1;
       id = `${base}-${suffix}`;
     }
+
     used.add(id);
+
     return [
       {
         key: block._key,

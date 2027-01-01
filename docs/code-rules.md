@@ -11,7 +11,7 @@ complete executable rule lists, including file patterns and exceptions.
 | Ownership | Keep routes, headers, browser behavior and Worker integration in the app. Move a reusable contract or independently consumed domain to its owning package. | Packages importing app code, circular dependencies, cross-package relative imports and separate builds of workspace source. |
 | Organization | Group by feature. Keep a constant, schema or helper next to the operation that owns it. Split when it has a separate responsibility or consumer. | Catch-all utility modules, duplicate lists of supported values, pass-through wrappers and speculative compatibility branches. |
 | Names | Name functions for the action or result, flags for the question they answer and durations with units. Use a discriminated union for mutually exclusive cases. | Ambiguous boolean arguments, shadowed names, meaningless renames and several overlapping flags that encode a single decision. |
-| Control flow | Use early returns for invalid inputs and exceptional cases. Keep each function within 5 parameters, 4 levels of nesting and cyclomatic complexity 20. | Nested ternaries, a lone `if` in an `else`, and extracting fragments solely to move complexity elsewhere. |
+| Control flow | Use early returns for invalid inputs and exceptional cases. Keep each function within 5 parameters, 3 levels of nesting and cyclomatic complexity 20. | Nested ternaries, a lone `if` in an `else`, and extracting fragments solely to move complexity elsewhere. |
 | Type safety | Use strict TypeScript, type-only imports and validated inputs. Start external JSON as `unknown`. Narrow with a schema or type guard before reading fields. | Unchecked `any`, postfix non-null assertions, casts that invent a type, chained assertions, unbound methods and unhandled union cases. |
 | Async work | Await, return or explicitly schedule each promise. Handle rejection and document cancellation or work that outlives a request. | Unobserved failures, silent catches, async functions in synchronous callbacks and returning a value from a Promise executor. |
 | Comments | Explain a constraint, side effect, ownership decision or non-obvious failure mode. Give public helpers a short contract where the signature leaves behavior unclear. | Commented-out code, narration of obvious syntax and lint suppressions without a specific reason. |
@@ -59,7 +59,7 @@ for changes that affect the Worker or user interactions.
 
 | Check | Scope and source of truth |
 | --- | --- |
-| Formatting | [Prettier](../.prettierrc.json) formats the workspace with [Astro’s official plugin](https://docs.astro.build/en/editor-setup/#prettier). Use `pnpm format` to format or `pnpm fix` to also apply safe lint fixes. Review the diff. |
+| Formatting | [Prettier](../.prettierrc.json) targets 100 columns, uses trailing commas where supported and sorts imports and Tailwind classes. Use `pnpm format` to format or `pnpm fix` to also apply safe lint fixes. Review the diff. |
 | Lint | [Oxlint](../oxlint.config.ts) enforces the Files import restrictions, accessibility rules and type-aware checks. It extends [Cloudflare](https://github.com/cloudflare/oxlint-config) and [Landmines recommended](https://github.com/interfere-inc/landmines). Run `pnpm exec oxlint --print-config` to inspect the complete installed rules, severity, options, file overrides and exclusions. Run `pnpm lint` to see every warning. |
 | Compilation | Astro checks templates and app types. TypeScript checks packages, the root test project and lint config. Oxlint uses type information and leaves compiler diagnostics to `pnpm typecheck`. |
 | Workspace health | [Turbo](../turbo.json) enforces the dependency graph. [Knip](../knip.json) checks unused dependencies, exports and files, including production files consumed only by tests. |
@@ -72,6 +72,18 @@ linting, including in CI.
 
 ### Rule choices and exceptions
 
+- Use braces on control flow. Oxlint runs Stylistic to separate control flow,
+  functions and exports, add space before returns and throws, and keep related
+  declarations together. Prettier collapses extra blank lines. When Oxlint
+  reports remaining issues, `pnpm fix` runs a second pass before formatting.
+  This handles overlapping edits such as adding braces and a blank line at
+  the same position. Both passes enforce the same rules and warning cap.
+- Keep side-effect imports in execution order. Prettier groups other imports by
+  Node built-ins, dependencies, `@repo/`, `@/` and relative paths. Load the
+  Tailwind plugin last. Its pinned build supports Astro's v1 Prettier plugin.
+- Remove unused bindings. Prefix intentionally unused positional parameters
+  with `_`. The app enables TypeScript's unused checks because Oxlint skips
+  `.astro` files for `no-unused-vars`.
 - Keep independent reasons to exit visible in guards such as
   `if (!token || !session)`. Avoid hiding both checks in a single negation.
 - Oxlint requires type-only imports. Keep type import grouping, array syntax
@@ -113,7 +125,7 @@ particular detector cannot inspect.
 Existing limited exceptions for cold imports, conditional expectations, delays
 and failure masking are counted per file in [Oxlint](../oxlint.config.ts).
 Test doubles in named legacy tests produce warnings with a repository cap in
-[package.json](../package.json). They are errors elsewhere. Reduce the cap and
+[Oxlint](../oxlint.config.ts). They are errors elsewhere. Reduce the cap and
 remove allowances when fixing old tests. Never increase them to land a change.
 
 ## Dependency constraints

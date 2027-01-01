@@ -1,7 +1,9 @@
+import { expect, test } from "vitest";
+
 import { getBaseUrl } from "@repo/config/base-url";
 import { contentPath } from "@repo/config/routes";
 import { locales } from "@repo/internationalization/locales";
-import { expect, test } from "vitest";
+
 import { getContentSlug } from "../src/lib/routes";
 import { GET } from "../src/pages/robots.txt";
 
@@ -22,27 +24,26 @@ test.each([
   "%s %s pages and social cards decode the slug only once",
   (locale, collection, slug) => {
     const url = `https://example.com${contentPath(locale, collection, slug)}`;
+
     expect(getContentSlug(new Request(`${url}?q=search`))).toBe(slug);
     expect(getContentSlug(new Request(`${url}/opengraph-image`))).toBe(slug);
-  }
+  },
 );
 
 test("robots excludes private routes and points to the public sitemap", async () => {
   const directives = (await GET().text()).split("\n");
+
   expect(directives).toContain("Sitemap: https://example.com/sitemap.xml");
+
   for (const path of ["/api/", "/studio", "/files"]) {
     expect(directives).toContain(`Disallow: ${path}`);
   }
+
   for (const locale of locales) {
     expect(directives).toContain(`Disallow: /${locale}/files`);
   }
 });
 
-test.each(["", "%", "%C0%AF"])(
-  "rejects absent or malformed slug %s",
-  (slug) => {
-    expect(
-      getContentSlug(new Request(`https://example.com/ja/blog/${slug}`))
-    ).toBeNull();
-  }
-);
+test.each(["", "%", "%C0%AF"])("rejects absent or malformed slug %s", (slug) => {
+  expect(getContentSlug(new Request(`https://example.com/ja/blog/${slug}`))).toBeNull();
+});

@@ -1,5 +1,6 @@
 import { UserIcon } from "@sanity/icons/User";
 import { defineField, defineType } from "sanity";
+
 import { imageAltField } from "../shared/editorial";
 
 export const author = defineType({

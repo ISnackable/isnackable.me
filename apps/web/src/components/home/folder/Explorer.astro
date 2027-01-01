@@ -9,22 +9,24 @@ interface Props {
 </portfolio-explorer>
 <script>
   import { requireElement } from "@/lib/dom";
+
   class PortfolioExplorer extends HTMLElement {
     connectedCallback() {
       const buttons = Array.from(this.querySelectorAll("button"));
       const stage = this.querySelector<HTMLElement>(".preview-crossfade");
-      const preview = this.querySelector<HTMLAnchorElement>(
-        ".project-preview-artifact",
-      );
+      const preview = this.querySelector<HTMLAnchorElement>(".project-preview-artifact");
       const desktop = matchMedia("(min-width:48rem)");
       const fine = matchMedia("(hover:hover) and (pointer:fine)");
+
       const select = (index: number, pointer: boolean) => {
         if (!stage) {
           return;
         }
+
         stage.dataset.motion = pointer ? "pointer" : "instant";
         buttons.forEach((button, i) => {
           const selected = i === index;
+
           if (preview) {
             button.ariaPressed = String(selected);
           } else {
@@ -32,41 +34,41 @@ interface Props {
             button.tabIndex = selected ? 0 : -1;
           }
         });
-        this.querySelectorAll<HTMLElement>("[data-panel]").forEach(
-          (panel, i) => {
-            panel.hidden = i % buttons.length !== index;
-          },
-        );
+        this.querySelectorAll<HTMLElement>("[data-panel]").forEach((panel, i) => {
+          panel.hidden = i % buttons.length !== index;
+        });
+
         for (const selector of [".preview-layer", ".project-option"]) {
           this.querySelectorAll<HTMLElement>(selector).forEach((node, i) => {
             node.dataset.active = String(i === index);
+
             if (node.hasAttribute("aria-hidden")) {
               node.ariaHidden = String(i !== index);
             }
           });
         }
+
         if (preview) {
           const button = buttons[index];
-          const link = requireElement<HTMLAnchorElement>(
-            this,
-            ".preview-open-link",
-          );
+          const link = requireElement<HTMLAnchorElement>(this, ".preview-open-link");
+
           if (!button.dataset.href) {
             return;
           }
+
           link.href = button.dataset.href;
           preview.href = link.href;
           preview.ariaLabel = button.dataset.label ?? null;
-          requireElement(this, "[data-preview-title]").textContent =
-            button.textContent;
-          requireElement(this, "[data-preview-role]").textContent =
-            button.dataset.role ?? "";
+          requireElement(this, "[data-preview-title]").textContent = button.textContent;
+          requireElement(this, "[data-preview-role]").textContent = button.dataset.role ?? "";
           this.style.setProperty("--preview-order", String(index * 2 + 1));
         }
       };
+
       if (preview) {
         this.style.setProperty("--preview-order", "1");
       }
+
       buttons.forEach((button, i) => {
         button.onpointerenter = () => {
           if (fine.matches && (!preview || desktop.matches)) {
@@ -75,6 +77,7 @@ interface Props {
         };
         button.onclick = (e) => {
           select(i, e.detail !== 0);
+
           if (preview && e.detail !== 0 && !desktop.matches) {
             requestAnimationFrame(() =>
               preview.parentElement?.scrollIntoView({
@@ -84,6 +87,7 @@ interface Props {
             );
           }
         };
+
         if (!preview) {
           button.onkeydown = (e) => {
             const target: Record<string, number> = {
@@ -92,11 +96,14 @@ interface Props {
               ArrowLeft: i - 1,
               ArrowRight: i + 1,
             };
+
             if (!(e.key in target)) {
               return;
             }
+
             e.preventDefault();
             const next = (target[e.key] + buttons.length) % buttons.length;
+
             select(next, false);
             buttons[next].focus();
           };

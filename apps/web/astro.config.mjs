@@ -2,27 +2,20 @@ import cloudflare from "@astrojs/cloudflare";
 import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import partytown from "@astrojs/partytown";
 import react from "@astrojs/react";
+import sanity, { sanityImageService } from "@sanity/astro";
+import tailwindcss from "@tailwindcss/vite";
+import { defineConfig, envField, fontProviders, svgoOptimizer } from "astro/config";
+import { loadEnv } from "vite";
+
 import { apiVersion } from "@repo/cms/api-version.ts";
 import { getBaseUrl } from "@repo/config/base-url.ts";
 import { studioPrefix } from "@repo/config/routes.ts";
 import { defaultLocale } from "@repo/internationalization/locales.ts";
-import sanity, { sanityImageService } from "@sanity/astro";
-import tailwindcss from "@tailwindcss/vite";
-import {
-  defineConfig,
-  envField,
-  fontProviders,
-  svgoOptimizer,
-} from "astro/config";
-import { loadEnv } from "vite";
+
 import { validateBuildEnvironment } from "./build-environment.ts";
 import { getMeasurementId } from "./src/lib/telemetry/config.ts";
 
-const env = loadEnv(
-  process.env.NODE_ENV ?? "development",
-  process.cwd(),
-  "PUBLIC_"
-);
+const env = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "PUBLIC_");
 
 if (process.env.WORKERS_CI === "1") {
   validateBuildEnvironment({ ...env, ASTRO_KEY: process.env.ASTRO_KEY });
@@ -75,8 +68,7 @@ export default defineConfig({
       injectTypes: true,
     }),
     react(),
-    getMeasurementId(env.PUBLIC_GA_MEASUREMENT_ID) &&
-      partytown({ config: { forward: ["gtag"] } }),
+    getMeasurementId(env.PUBLIC_GA_MEASUREMENT_ID) && partytown({ config: { forward: ["gtag"] } }),
   ],
   i18n: {
     defaultLocale,
@@ -88,16 +80,7 @@ export default defineConfig({
       { path: "ja", codes: ["ja", "ja-JP"] },
       {
         path: "zh",
-        codes: [
-          "zh",
-          "zh-CN",
-          "zh-SG",
-          "zh-TW",
-          "zh-HK",
-          "zh-MO",
-          "zh-Hans",
-          "zh-Hant",
-        ],
+        codes: ["zh", "zh-CN", "zh-SG", "zh-TW", "zh-HK", "zh-MO", "zh-Hans", "zh-Hant"],
       },
     ],
     routing: "manual",

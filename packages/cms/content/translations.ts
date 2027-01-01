@@ -18,10 +18,11 @@ interface Translation {
 export function getTranslationLinks(
   collection: keyof typeof documentTypes,
   current: { locale: string; slug: string },
-  translations?: readonly (Translation | null)[] | null
+  translations?: readonly (Translation | null)[] | null,
 ): Record<string, string> {
   const links: Record<string, string> = {};
   const type = documentTypes[collection];
+
   for (const translation of translations ?? []) {
     if (
       translation?._type === type &&
@@ -29,19 +30,13 @@ export function getTranslationLinks(
       translation.slug &&
       !translation.noIndex
     ) {
-      links[translation.language] = contentPath(
-        translation.language,
-        collection,
-        translation.slug
-      );
+      links[translation.language] = contentPath(translation.language, collection, translation.slug);
     }
   }
+
   if (isLocale(current.locale)) {
-    links[current.locale] = contentPath(
-      current.locale,
-      collection,
-      current.slug
-    );
+    links[current.locale] = contentPath(current.locale, collection, current.slug);
   }
+
   return links;
 }

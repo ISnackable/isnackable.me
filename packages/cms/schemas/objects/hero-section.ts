@@ -7,6 +7,7 @@ import { PlayIcon } from "@sanity/icons/Play";
 import { TerminalIcon } from "@sanity/icons/Terminal";
 import { UserIcon } from "@sanity/icons/User";
 import { defineArrayMember, defineField } from "sanity";
+
 import { defineModule } from "../../modules/define-module";
 import {
   collectionEditorOptions,
@@ -31,8 +32,7 @@ const imageFields = [
 export const heroSection = defineModule({
   name: "heroSection",
   title: "Hero scene",
-  description:
-    "GitHub links and contributions use Site settings → Links & accounts.",
+  description: "GitHub links and contributions use Site settings → Links & accounts.",
   type: "object",
   icon: ImageIcon,
   options: sectionEditorOptions,
@@ -83,6 +83,7 @@ export const heroSection = defineModule({
           validation: (rule) =>
             rule.required().custom((value) => {
               const numbers = value?.trim().split(WHITESPACE).map(Number);
+
               return (
                 (numbers?.length === 4 &&
                   numbers.every(Number.isFinite) &&
@@ -96,8 +97,7 @@ export const heroSection = defineModule({
           name: "paths",
           title: "SVG path data",
           type: "array",
-          description:
-            "One d attribute per entry, in drawing order. Omit SVG tags.",
+          description: "One d attribute per entry, in drawing order. Omit SVG tags.",
           options: { collapseItemsAfter: 2 },
           of: [defineArrayMember({ type: "text", rows: 3 })],
           validation: (rule) => rule.required().min(1).max(64),
@@ -126,8 +126,7 @@ export const heroSection = defineModule({
       type: "image",
       group: "decorations",
       options: { collapsible: false },
-      description:
-        "Shown beside the name without cropping. Supports transparent images.",
+      description: "Shown beside the name without cropping. Supports transparent images.",
       fields: imageFields,
     }),
     defineField({
@@ -144,8 +143,7 @@ export const heroSection = defineModule({
       title: "Collage photos",
       type: "array",
       group: "collage",
-      description:
-        "Shows the first five photos in order. Leave empty to hide the collage.",
+      description: "Shows the first five photos in order. Leave empty to hide the collage.",
       options: {
         layout: "grid",
         collapseItemsAfter: 6,
@@ -181,8 +179,7 @@ export const heroSection = defineModule({
       title: "Selected content",
       type: "array",
       group: "folder",
-      description:
-        "Up to three projects or posts in order. Leave empty to hide the folder.",
+      description: "Up to three projects or posts in order. Leave empty to hide the folder.",
       of: [
         defineArrayMember({
           type: "reference",
@@ -234,8 +231,7 @@ export const heroSection = defineModule({
               name: "url",
               title: "Audio URL",
               type: "url",
-              description:
-                "Direct HTTPS audio file URL. Streaming-service pages cannot play here.",
+              description: "Direct HTTPS audio file URL. Streaming-service pages cannot play here.",
               validation: (rule) => rule.required().uri({ scheme: ["https"] }),
             }),
           ],

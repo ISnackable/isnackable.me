@@ -1,5 +1,6 @@
 ---
 import { getResume } from "@repo/cms/data/resume";
+
 import StandardResume from "@/components/resume/StandardResume.astro";
 import Layout from "@/layouts/Layout.astro";
 import { getReaderPage } from "@/server/reader-layout";
@@ -9,6 +10,7 @@ const [profile, layout] = await Promise.all([
   getResume(locale),
   getReaderPage(locale, { kind: "resume" }),
 ]);
+
 if (!profile?.firstName || !profile.lastName) {
   return Astro.rewrite("/404");
 }

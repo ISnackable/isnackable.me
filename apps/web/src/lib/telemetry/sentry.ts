@@ -5,9 +5,11 @@ let initialization: Promise<void> | undefined;
 
 export function initializeSentry(value?: string) {
   const dsn = getSentryDsn(value);
+
   if (!dsn) {
     return;
   }
+
   initialization ??= import("@sentry/browser")
     .then((sdk) => {
       sdk.init({
@@ -19,5 +21,6 @@ export function initializeSentry(value?: string) {
     .catch(() => {
       initialization = undefined;
     });
+
   return initialization;
 }

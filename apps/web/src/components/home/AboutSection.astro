@@ -1,19 +1,22 @@
 ---
-import { localizedPath, routes } from "@repo/config/routes";
-import { readerHref } from "@/lib/routes";
-import GitHubLogoIcon from "../github-logo.svg";
-import SanityImage from "@/components/SanityImage.astro";
+import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
+import FileCode from "@lucide/astro/icons/file-code-corner";
+
 import { resolveAbout } from "@repo/cms/content/about";
 import type { AboutSectionContent } from "@repo/cms/content/pages";
 import { contentText } from "@repo/cms/content/text";
+import { localizedPath, routes } from "@repo/config/routes";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
 import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
-import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
-import FileCode from "@lucide/astro/icons/file-code-corner";
-import Explorer from "./folder/Explorer.astro";
+
+import SanityImage from "@/components/SanityImage.astro";
+import { readerHref } from "@/lib/routes";
+
+import GitHubLogoIcon from "../github-logo.svg";
 import ArtifactPlaceholder from "./ArtifactPlaceholder.astro";
 import { interestPresentation } from "./folder/explorer-content";
+import Explorer from "./folder/Explorer.astro";
 
 interface Props {
   section: AboutSectionContent;
@@ -23,9 +26,7 @@ interface Props {
 }
 const { about, locale, section, github } = Astro.props;
 const content = resolveAbout(section);
-const hidden = Boolean(
-  !(content.headline || content.biography || content.interests.length),
-);
+const hidden = Boolean(!(content.headline || content.biography || content.interests.length));
 
 const { interests } = content;
 const copy = about.exploration;
@@ -34,11 +35,7 @@ const prefix = `interest-${section._key}`;
 
 {!hidden && (
   <section aria-labelledby="about-heading" class="about-section" id="about">
-    <Explorer
-      class={
-        interests.length ? "about-explorer grid gap-8 lg:gap-x-16" : "block"
-      }
-    >
+    <Explorer class={interests.length ? "about-explorer grid gap-8 lg:gap-x-16" : "block"}>
       <div class="about-introduction">
         <div class="flex flex-col items-start gap-7">
           <div class="flex flex-col gap-4">
@@ -47,16 +44,13 @@ const prefix = `interest-${section._key}`;
               {content.headline || about.heading}
             </h2>
           </div>
-          <p class="max-w-xl text-pretty text-base text-muted-foreground leading-8">
+          <p class="max-w-xl text-base leading-8 text-pretty text-muted-foreground">
             {content.biography}
           </p>
           <div class="flex flex-wrap gap-3">
             <a
               class={cn(buttonVariants({ size: "lg" }))}
-              href={readerHref(
-                localizedPath(locale, routes.resume),
-                Astro.locals.preview,
-              )}
+              href={readerHref(localizedPath(locale, routes.resume), Astro.locals.preview)}
             >
               {about.ctaLabel}
               <ArrowUpRightIcon data-icon="inline-end" />
@@ -84,8 +78,7 @@ const prefix = `interest-${section._key}`;
                   <span class="inline-flex items-center gap-2">
                     <FileCode class="size-4" />
                     {interest.image?.asset
-                      ? contentText(interest.image.caption) ||
-                        copy.captionPlaceholder
+                      ? contentText(interest.image.caption) || copy.captionPlaceholder
                       : copy.artifacts[interest.style]}
                   </span>
                   <span class="artifact-caption">
@@ -114,9 +107,7 @@ const prefix = `interest-${section._key}`;
                         width={1040}
                       />
                     ) : (
-                      <ArtifactPlaceholder
-                        kind={interestPresentation[interest.style].artwork}
-                      />
+                      <ArtifactPlaceholder kind={interestPresentation[interest.style].artwork} />
                     )}
                   </div>
                 );
@@ -138,12 +129,10 @@ const prefix = `interest-${section._key}`;
                   id={`${prefix}-${i}`}
                   tabindex={i === 0 ? 0 : -1}
                   aria-label={item.title}
-                  class="inline-flex min-w-0 flex-col items-center justify-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-ring focus-visible:-outline-offset-2 aria-selected:border-foreground aria-selected:text-foreground"
+                  class="inline-flex min-w-0 flex-col items-center justify-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:-outline-offset-2 focus-visible:outline-ring aria-selected:border-foreground aria-selected:text-foreground"
                 >
                   <Icon class="size-4" />
-                  <span class="explorer-tab-label text-balance">
-                    {item.title}
-                  </span>
+                  <span class="explorer-tab-label text-balance">{item.title}</span>
                 </button>
               );
             })}
@@ -158,10 +147,8 @@ const prefix = `interest-${section._key}`;
                 id={`${prefix}-panel-${i}`}
                 hidden={i !== 0}
               >
-                <h3 class="mb-2 font-medium text-lg">{item.title}</h3>
-                <p class="text-muted-foreground text-sm leading-7">
-                  {item.description}
-                </p>
+                <h3 class="mb-2 text-lg font-medium">{item.title}</h3>
+                <p class="text-sm leading-7 text-muted-foreground">{item.description}</p>
               </div>
             ))}
           </div>

@@ -1,6 +1,7 @@
 ---
-import SanityImage from "@/components/SanityImage.astro";
 import type { HeroSectionContent } from "@repo/cms/content/pages";
+
+import SanityImage from "@/components/SanityImage.astro";
 
 // --- TYPES ---
 
@@ -109,8 +110,7 @@ const TAPES: TapeData[] = [
     h: 26,
     rotate: 12,
     bg: "rgba(212, 175, 55, 0.95)",
-    bgImage:
-      "radial-gradient(circle, rgba(255,255,255,0.5) 1px, transparent 1px)",
+    bgImage: "radial-gradient(circle, rgba(255,255,255,0.5) 1px, transparent 1px)",
   },
   {
     top: 195,
@@ -228,7 +228,7 @@ const { photos, caption } = Astro.props;
 
 <div class="flex w-full items-center justify-center">
   <div
-    class="relative overflow-hidden rounded shadow-[0_40px_100px_rgba(0,0,0,0.6),_0_15px_40px_rgba(0,0,0,0.4)] [transform:rotate(-1deg)]"
+    class="relative [transform:rotate(-1deg)] overflow-hidden rounded shadow-[0_40px_100px_rgba(0,0,0,0.6),_0_15px_40px_rgba(0,0,0,0.4)]"
     style={{
       width: `${BOARD_W}px`,
       height: `${BOARD_H}px`,
@@ -244,7 +244,7 @@ const { photos, caption } = Astro.props;
       const data = PHOTO_LAYOUTS[index];
       return (
         <div
-          class="group absolute z-[var(--z)] select-none rounded-[2px] bg-[#fafaf8] transition-all duration-[350ms] ease-[cubic-bezier(0.25,1.5,0.5,1)] [box-shadow:var(--sd)] [transform:rotate(var(--rot))] hover:z-[100] motion-reduce:transition-none hover:[box-shadow:var(--sh)] hover:[transform:rotate(var(--rot-hover))_translateY(-15px)_scale(1.08)] motion-reduce:hover:[transform:rotate(var(--rot))]"
+          class="group absolute z-[var(--z)] [transform:rotate(var(--rot))] rounded-[2px] bg-[#fafaf8] [box-shadow:var(--sd)] transition-all duration-[350ms] ease-[cubic-bezier(0.25,1.5,0.5,1)] select-none hover:z-[100] hover:[transform:rotate(var(--rot-hover))_translateY(-15px)_scale(1.08)] hover:[box-shadow:var(--sh)] motion-reduce:transition-none motion-reduce:hover:[transform:rotate(var(--rot))]"
           style={{
             top: `${data.top}px`,
             left: `${data.left}px`,
@@ -300,7 +300,7 @@ const { photos, caption } = Astro.props;
         }}
       >
         {!p.url ? (
-          <div class="box-border flex h-full w-full items-center justify-center rounded border-2 border-white/50 border-dashed bg-black/15 p-1 text-center font-bold text-[0.8rem] text-white/90">
+          <div class="box-border flex h-full w-full items-center justify-center rounded border-2 border-dashed border-white/50 bg-black/15 p-1 text-center text-[0.8rem] font-bold text-white/90">
             {p.label}
           </div>
         ) : (
@@ -312,10 +312,7 @@ const { photos, caption } = Astro.props;
             sizes={`${p.w}px`}
             src={p.url ?? ""}
             style={{
-              filter:
-                p.blend === "multiply"
-                  ? "none"
-                  : "drop-shadow(0 4px 6px rgba(0,0,0,0.4))",
+              filter: p.blend === "multiply" ? "none" : "drop-shadow(0 4px 6px rgba(0,0,0,0.4))",
               "mix-blend-mode": p.blend || "normal",
             }}
             width={p.w}
@@ -325,7 +322,7 @@ const { photos, caption } = Astro.props;
     ))}
 
     <div
-      class="pointer-events-none absolute z-[80] text-right font-['Dancing_Script',cursive] font-bold text-[#faf5e6]/95 text-[2rem] leading-snug whitespace-pre-line [text-shadow:0_2px_8px_rgba(0,0,0,0.8)] [transform:rotate(-2.5deg)]"
+      class="pointer-events-none absolute z-[80] [transform:rotate(-2.5deg)] text-right font-['Dancing_Script',cursive] text-[2rem] leading-snug font-bold whitespace-pre-line text-[#faf5e6]/95 [text-shadow:0_2px_8px_rgba(0,0,0,0.8)]"
       style={{ bottom: "15px", right: "35px" }}
     >
       {caption}

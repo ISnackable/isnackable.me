@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+
 import { webOrigin } from "../fixtures/browser-servers.mjs";
 import { createWorker } from "../fixtures/local-worker.mjs";
 
@@ -9,6 +10,7 @@ test.beforeAll(async () => {
   worker = await createWorker({
     outbound(request: Request) {
       requests.push(new URL(request.url));
+
       return Response.json({ result: null, syncTags: ["s1:missing"] });
     },
   });
@@ -31,9 +33,11 @@ for (const [path, reads] of [
   test(`the Worker makes ${reads} CMS requests for ${path}`, async () => {
     requests.length = 0;
     const response = await worker.dispatchFetch(webOrigin + path);
+
     expect(response.status).toBe(404);
     expect(await response.text()).toContain('id="error-title"');
     expect(requests).toHaveLength(reads);
+
     for (const url of requests) {
       expect(url.hostname).toMatch(/\.apicdn\.sanity\.io$/);
       expect(url.searchParams.get("$slug")).toBe('"missing"');

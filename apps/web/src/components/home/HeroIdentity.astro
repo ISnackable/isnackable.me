@@ -1,8 +1,10 @@
 ---
+import { stegaClean } from "@sanity/client/stega";
+
 import type { HeroSectionContent } from "@repo/cms/content/pages";
 import { contentText } from "@repo/cms/content/text";
 import { cn } from "@repo/design-system/lib/utils";
-import { stegaClean } from "@sanity/client/stega";
+
 import layout from "./hero-layout.module.css";
 import NameGraphic from "./NameGraphic.astro";
 
@@ -26,7 +28,7 @@ const { hero, name } = Astro.props;
       <span
         class={cn(
           layout.fallbackName,
-          "break-words font-bold text-5xl text-primary tracking-tight md:text-7xl",
+          "text-5xl font-bold tracking-tight break-words text-primary md:text-7xl",
         )}
       >
         {name}
@@ -34,12 +36,7 @@ const { hero, name } = Astro.props;
     )}
   </div>
   {contentText(hero?.tagline) ? (
-    <p
-      class={cn(
-        layout.tagline,
-        "text-center text-muted-foreground uppercase tracking-[0.2em]",
-      )}
-    >
+    <p class={cn(layout.tagline, "text-center tracking-[0.2em] text-muted-foreground uppercase")}>
       {hero?.tagline}
     </p>
   ) : null}

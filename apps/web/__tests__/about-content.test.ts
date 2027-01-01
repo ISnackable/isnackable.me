@@ -1,10 +1,9 @@
-import { resolveAbout } from "@repo/cms/content/about";
-import type { AboutSectionContent } from "@repo/cms/content/pages";
 import { expect, test } from "vitest";
 
-const document = (
-  overrides: Partial<AboutSectionContent> = {}
-): AboutSectionContent => ({
+import { resolveAbout } from "@repo/cms/content/about";
+import type { AboutSectionContent } from "@repo/cms/content/pages";
+
+const document = (overrides: Partial<AboutSectionContent> = {}): AboutSectionContent => ({
   _key: "about",
   _type: "aboutSection",
   attributes: null,
@@ -16,6 +15,7 @@ const document = (
 
 test("missing and incomplete About sections never invent personal content", () => {
   const empty = { headline: "", biography: "", interests: [] };
+
   expect(resolveAbout(null)).toEqual(empty);
   expect(resolveAbout(document({ biography: "   " }))).toEqual(empty);
 });
@@ -51,8 +51,9 @@ test("CMS interests preserve editorial order, stable keys, media, and useful dra
           image: null,
         },
       ],
-    })
+    }),
   );
+
   expect(result.biography).toBe("A revised introduction.");
   expect(result.interests.map((item) => item._key)).toEqual(["lab", "code"]);
   expect(result.interests[0]).toMatchObject({
@@ -73,12 +74,9 @@ test("custom topics can reuse styles and exceed the original three interests", (
     image: null,
   }));
   const result = resolveAbout(document({ interests }));
-  expect(result.interests.map((item) => item._key)).toEqual(
-    interests.map((item) => item._key)
-  );
-  expect(result.interests.every((item) => item.style === "software")).toBe(
-    true
-  );
+
+  expect(result.interests.map((item) => item._key)).toEqual(interests.map((item) => item._key));
+  expect(result.interests.every((item) => item.style === "software")).toBe(true);
 });
 
 test("duplicate keys and unfinished draft entries cannot create broken or repeated tabs", () => {
@@ -98,8 +96,9 @@ test("duplicate keys and unfinished draft entries cannot create broken or repeat
         { ...entry, _key: "empty", area: null },
         { ...entry, _key: "untitled", area: "software", title: " " },
       ],
-    })
+    }),
   );
+
   expect(result.interests).toHaveLength(1);
   expect(result.interests[0]._key).toBe("one");
 });

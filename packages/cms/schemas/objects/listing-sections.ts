@@ -1,6 +1,7 @@
 import { CodeIcon } from "@sanity/icons/Code";
 import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { defineField } from "sanity";
+
 import { defineModule } from "../../modules/define-module";
 import { sectionEditorOptions } from "../shared/editorial";
 

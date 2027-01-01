@@ -5,7 +5,5 @@ export const getBaseUrl = (publicUrl: string | undefined): URL => {
     return new URL("http://localhost:3001");
   }
 
-  return new URL(
-    HTTP_PROTOCOL.test(publicUrl) ? publicUrl : `https://${publicUrl}`
-  );
+  return new URL(HTTP_PROTOCOL.test(publicUrl) ? publicUrl : `https://${publicUrl}`);
 };

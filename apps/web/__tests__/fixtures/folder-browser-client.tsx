@@ -1,7 +1,9 @@
 import { createRoot } from "react-dom/client";
+
 import { Folder } from "../../src/components/home/folder/folder";
 
 const container = document.querySelector("#folder-fixture");
+
 if (container) {
   createRoot(container).render(
     <div className="flex w-full justify-end px-8 pt-[170px] pb-[360px] xl:justify-center">
@@ -26,6 +28,6 @@ if (container) {
           ))}
         </Folder>
       </div>
-    </div>
+    </div>,
   );
 }

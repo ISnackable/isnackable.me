@@ -1,4 +1,5 @@
 import { MathUtils, Vector3 } from "three";
+
 import { paintBadgeFace } from "./content";
 import { cardLayout as layout, VIEW_HEIGHT } from "./layout";
 import { createBadgePointer } from "./pointer";
@@ -21,7 +22,7 @@ const FACE_STEP = 32;
 /** Hold the first complete frame until the page releases the physics loop. */
 export function createLanyardRenderer(
   initial: Extract<LanyardCommand, { type: "init" }>,
-  emit: (event: LanyardEvent) => void
+  emit: (event: LanyardEvent) => void,
 ) {
   const { canvas } = initial;
   let { configuration: settings, size, revision } = initial;
@@ -50,14 +51,14 @@ export function createLanyardRenderer(
   const paintFaces = () => {
     // Match the displayed height closely. Large power-of-two jumps blur fine
     // strokes when mipmapped. Small steps still absorb fractional resizes.
-    const pixelHeight =
-      (size.height * layout.height * size.pixelRatio) / VIEW_HEIGHT;
+    const pixelHeight = (size.height * layout.height * size.pixelRatio) / VIEW_HEIGHT;
     const height = MathUtils.clamp(
       Math.ceil((pixelHeight * FACE_OVERSAMPLE) / FACE_STEP) * FACE_STEP,
       256,
-      MAX_FACE_SIZE
+      MAX_FACE_SIZE,
     );
     const width = Math.round((height * layout.width) / layout.height);
+
     if (frontCanvas.width !== width || frontCanvas.height !== height) {
       frontCanvas.width = width;
       frontCanvas.height = height;
@@ -66,49 +67,37 @@ export function createLanyardRenderer(
       frontTexture.dispose();
       backTexture.dispose();
     }
-    paintBadgeFace(
-      frontCanvas,
-      "front",
-      settings.dictionary,
-      settings.isDark,
-      avatar
-    );
-    paintBadgeFace(
-      backCanvas,
-      "back",
-      settings.dictionary,
-      settings.isDark,
-      null
-    );
+
+    paintBadgeFace(frontCanvas, "front", settings.dictionary, settings.isDark, avatar);
+    paintBadgeFace(backCanvas, "back", settings.dictionary, settings.isDark, null);
     frontTexture.needsUpdate = true;
     backTexture.needsUpdate = true;
   };
 
   const tick = (now: number) => {
     frameId = 0;
-    const elapsedSeconds = Math.min(
-      1 / 30,
-      Math.max(0, (now - lastFrameTime) / 1000)
-    );
+    const elapsedSeconds = Math.min(1 / 30, Math.max(0, (now - lastFrameTime) / 1000));
+
     lastFrameTime = now;
     accumulatedTime += elapsedSeconds;
     // Fixed physics steps keep numerical resting energy independent of frame
     // jitter, so a settled badge can actually sleep on variable-refresh phones.
     const steps = Math.floor((accumulatedTime + 1e-9) / PHYSICS_STEP);
+
     for (let step = 0; step < steps; step++) {
       stepSimulation(sim, PHYSICS_STEP, pointer.dragTarget);
     }
+
     accumulatedTime = Math.max(0, accumulatedTime - steps * PHYSICS_STEP);
     const body = sim.body;
-    if (
-      !Number.isFinite(
-        body.position.x + body.position.y + body.position.z + body.quaternion.w
-      )
-    ) {
+
+    if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
       placeHanging(sim);
     }
+
     render();
     const resting = sim.calm > 1.2;
+
     if (visible && !resting) {
       frameId = requestAnimationFrame(tick);
     }
@@ -118,6 +107,7 @@ export function createLanyardRenderer(
     if (frameId || !visible || !released || settings.reducedMotion) {
       return;
     }
+
     sim.calm = 0;
     accumulatedTime = 0;
     lastFrameTime = performance.now();
@@ -151,12 +141,14 @@ export function createLanyardRenderer(
 
   const resize = () => {
     const ratio = size.pixelRatio;
+
     camera.aspect = size.width / size.height;
     camera.updateProjectionMatrix();
     // Set the dimensions and density together: setPixelRatio() also resizes,
     // which otherwise allocates and clears the GPU buffer twice on startup.
     const width = Math.round(size.width * ratio);
     const height = Math.round(size.height * ratio);
+
     if (canvas.width !== width || canvas.height !== height) {
       renderer.setDrawingBufferSize(width / ratio, height / ratio, ratio);
     }
@@ -166,24 +158,31 @@ export function createLanyardRenderer(
   // finishes drawing the first real frame, even when reduced motion skips the fade.
   const waitForFirstFrame = async (current: number) => {
     const gl = renderer.getContext();
+
     if (!(gl instanceof WebGL2RenderingContext)) {
       throw new Error("WebGL 2 is unavailable");
     }
+
     const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+
     if (!fence) {
       throw new Error("Badge frame synchronization failed");
     }
+
     try {
       gl.flush();
+
       while (current === revision) {
         // Check one fence on successive frames without blocking the worker.
         await new Promise<number>((resolve) => {
           requestAnimationFrame(resolve);
         });
         const status = gl.clientWaitSync(fence, 0, 0);
+
         if (status === gl.WAIT_FAILED) {
           throw new Error("Badge frame unavailable");
         }
+
         if (status !== gl.TIMEOUT_EXPIRED) {
           return;
         }
@@ -199,9 +198,11 @@ export function createLanyardRenderer(
     if (settings.avatarUrl && !avatar) {
       return;
     }
+
     resize();
     setTheme(settings.isDark);
     paintFaces();
+
     if (released) {
       if (settings.reducedMotion) {
         renderReduced();
@@ -209,21 +210,28 @@ export function createLanyardRenderer(
         render();
         start();
       }
+
       return;
     }
+
     await renderer.compileAsync(scene, camera);
+
     if (current !== revision) {
       return;
     }
+
     placeStartup(sim, settings.reducedMotion, restPosition);
     render();
     await waitForFirstFrame(current);
+
     if (current === revision) {
       emit({ type: "ready", revision });
     }
   };
+
   const prepareFrame = () => {
     const current = revision;
+
     prepare(current).catch((error: unknown) => {
       if (current === revision) {
         emit({ type: "error", message: String(error) });
@@ -240,14 +248,17 @@ export function createLanyardRenderer(
     switch (command.type) {
       case "configure":
         pointer.cancel();
+
         if (command.configuration.reducedMotion) {
           cancelAnimationFrame(frameId);
           frameId = 0;
         }
+
         if (command.configuration.avatarUrl !== settings.avatarUrl) {
           avatar?.close();
           avatar = null;
         }
+
         settings = command.configuration;
         size = command.size;
         revision = command.revision;
@@ -263,6 +274,7 @@ export function createLanyardRenderer(
           released = true;
           start();
         }
+
         break;
       case "cancel":
         pointer.cancel();
@@ -271,12 +283,14 @@ export function createLanyardRenderer(
         if (released && !pointer.pressed) {
           flip();
         }
+
         break;
       case "pointer":
         pointer.handle(command.pointer);
         break;
       case "visibility":
         visible = command.visible;
+
         if (visible) {
           start();
         } else {
@@ -284,6 +298,7 @@ export function createLanyardRenderer(
           cancelAnimationFrame(frameId);
           frameId = 0;
         }
+
         break;
     }
   };

@@ -1,44 +1,46 @@
+import { beforeEach, expect, test } from "vitest";
+
 import { getPost } from "@repo/cms/data/blog";
 import { getLegalPage } from "@repo/cms/data/legal";
 import { getProject } from "@repo/cms/data/projects";
-import {
-  getEntryCard,
-  getPageCard,
-  getResumeCard,
-} from "@repo/cms/data/social";
+import { getEntryCard, getPageCard, getResumeCard } from "@repo/cms/data/social";
 import { sanityClient } from "@repo/cms/server/client";
 import { withSanity } from "@repo/cms/server/fetch";
-import { beforeEach, expect, test } from "vitest";
+
 import { siteUrl } from "@/lib/site-url";
 import { getReaderEntry } from "@/server/reader-layout";
 import { createWebMetadata } from "@/server/seo/page-metadata";
+
 import { evaluateSanityQuery } from "./fixtures/sanity-query";
 
 // Run real metadata reads and GROQ against a local dataset.
 let dataset: Record<string, unknown>[];
 const draftSiteName = "Unpublished site";
 const reads: URLSearchParams[] = [];
+
 sanityClient.config({
   resolveFetch: () => (input, init) => {
     const request = new Request(input, init);
     const params = new URL(request.url).searchParams;
+
     reads.push(params);
+
     if (params.get("perspective") === "drafts") {
       return evaluateSanityQuery(
         request,
         dataset.map((document) =>
-          document._type === "settings"
-            ? { ...document, title: draftSiteName }
-            : document
-        )
+          document._type === "settings" ? { ...document, title: draftSiteName } : document,
+        ),
       );
     }
+
     return evaluateSanityQuery(request, dataset);
   },
 });
 
 function expectPublishedReads(count: number) {
   expect(reads).toHaveLength(count);
+
   for (const params of reads) {
     expect(params.get("perspective")).toBe("published");
     expect(params.has("resultSourceMap")).toBe(false);
@@ -68,27 +70,23 @@ const entries = [
   {
     type: "project",
     legalLanguage: "en",
-    read: () =>
-      getReaderEntry("ja", { kind: "project", slug: "entry" }, getProject),
+    read: () => getReaderEntry("ja", { kind: "project", slug: "entry" }, getProject),
   },
   {
     type: "legalPage",
     legalLanguage: "ja",
-    read: () =>
-      getReaderEntry("ja", { kind: "legal", slug: "entry" }, getLegalPage),
+    read: () => getReaderEntry("ja", { kind: "legal", slug: "entry" }, getLegalPage),
   },
 ];
 
-test.each(entries)(
-  "missing $type only performs the document lookup",
-  async ({ read }) => {
-    await withSanity(undefined, async () => {
-      expect(await read()).toBeNull();
-      return new Response(null, { status: 404 });
-    });
-    expectPublishedReads(1);
-  }
-);
+test.each(entries)("missing $type only performs the document lookup", async ({ read }) => {
+  await withSanity(undefined, async () => {
+    expect(await read()).toBeNull();
+
+    return new Response(null, { status: 404 });
+  });
+  expectPublishedReads(1);
+});
 
 test.each(entries)(
   "published $type includes its layout and metadata in one request",
@@ -107,19 +105,21 @@ test.each(entries)(
         language: "en",
         slug: { current: "notice" },
         title: "Notice",
-      }
+      },
     );
     await withSanity(undefined, async () => {
       const result = await read();
+
       expect(result?.entry.title).toBe("記事");
       expect(result?.layout.site.name).toBe(settings.title);
       expect(result?.layout.meta?.siteName).toBe(settings.title);
       expect(result?.layout.legal.pages).toHaveLength(1);
       expect(result?.layout.legal.language).toBe(legalLanguage);
+
       return new Response();
     });
     expectPublishedReads(1);
-  }
+  },
 );
 
 test("preview uses draft layout settings and published metadata in separate reads", async () => {
@@ -133,20 +133,19 @@ test("preview uses draft layout settings and published metadata in separate read
   const response = await withSanity(
     { perspective: "drafts", token: "test-preview-token" },
     async () => {
-      const result = await getReaderEntry(
-        "en",
-        { kind: "post", slug: "entry" },
-        getPost
-      );
+      const result = await getReaderEntry("en", { kind: "post", slug: "entry" }, getPost);
+
       expect(result?.layout.site.name).toBe(draftSiteName);
       expect(result?.layout.meta?.siteName).toBe(settings.title);
+
       return new Response();
-    }
+    },
   );
+
   expect(response.headers.get("cache-control")).toBe("private, no-store");
   expect(reads).toHaveLength(2);
   expect(reads.map((params) => params.get("perspective"))).toEqual(
-    expect.arrayContaining(["drafts", "published"])
+    expect.arrayContaining(["drafts", "published"]),
   );
 });
 
@@ -161,8 +160,10 @@ test.each(["blog", "projects"] as const)(
       title: "Page heading",
       description: "",
     };
+
     dataset.push(page);
     const inherited = await createWebMetadata({ kind }, "en");
+
     expect(inherited?.description).toBe("Default site description");
     expect(inherited?.image).toBe(`${origin}/en/${kind}/opengraph-image`);
     dataset = [
@@ -178,34 +179,33 @@ test.each(["blog", "projects"] as const)(
       },
     ];
     const authored = await createWebMetadata({ kind }, "en");
+
     expect(authored?.description).toBe("SEO description");
     expect(authored?.noIndex).toBe(true);
-  }
+  },
 );
 
 test.each(["blog", "projects"] as const)(
   "%s pages have self-canonicals and share a collection image without guessing alternate pages",
   async (kind) => {
     const first = await createWebMetadata({ kind, page: 1 }, "en");
+
     expect(first?.canonical).toBe(`${origin}/en/${kind}`);
     expect(first?.languages).toHaveProperty("ja", `/ja/${kind}`);
     const next = await createWebMetadata({ kind, page: 2 }, "en");
+
     expect(next?.canonical).toBe(`${origin}/en/${kind}?page=2`);
     expect(next?.image).toBe(`${origin}/en/${kind}/opengraph-image`);
     expect(next?.languages).toEqual({});
     expect(next?.alternateLocales).toEqual([]);
     expect(next?.noIndex).toBeFalsy();
-  }
+  },
 );
 
 test("search and topic filters keep normalized URLs and stay out of the index", async () => {
-  const filtered = await createWebMetadata(
-    { kind: "blog", page: 2, q: "a & b", tag: "C++" },
-    "en"
-  );
-  expect(filtered?.canonical).toBe(
-    `${origin}/en/blog?q=a+%26+b&tag=C%2B%2B&page=2`
-  );
+  const filtered = await createWebMetadata({ kind: "blog", page: 2, q: "a & b", tag: "C++" }, "en");
+
+  expect(filtered?.canonical).toBe(`${origin}/en/blog?q=a+%26+b&tag=C%2B%2B&page=2`);
   expect(filtered?.noIndex).toBe(true);
   expect(filtered?.languages).toEqual({});
   expect(filtered?.image).toBe(`${origin}/en/blog/opengraph-image`);
@@ -230,13 +230,14 @@ test.each([
         noIndex: true,
       },
     };
+
     dataset.push(document);
     expect((await createWebMetadata(route, "en"))?.noIndex).toBe(true);
     document.seo.noIndex = false;
     expect((await createWebMetadata(route, "en"))?.noIndex).toBe(false);
     dataset = [settings];
     expect(await createWebMetadata(route, "en")).toBeNull();
-  }
+  },
 );
 
 test("post metadata declares the canonical URL and actual translations using published content", async () => {
@@ -257,16 +258,11 @@ test("post metadata declares the canonical URL and actual translations using pub
     },
     {
       _type: "translation.metadata",
-      translations: [
-        { value: { _ref: "source" } },
-        { value: { _ref: "target" } },
-      ],
-    }
+      translations: [{ value: { _ref: "source" } }, { value: { _ref: "target" } }],
+    },
   );
-  const metadata = await createWebMetadata(
-    { kind: "post", slug: "first post" },
-    "en"
-  );
+  const metadata = await createWebMetadata({ kind: "post", slug: "first post" }, "en");
+
   expect(metadata).toMatchObject({
     canonical: `${origin}/en/blog/first%20post`,
     languages: {
@@ -291,6 +287,7 @@ test("legal metadata only resolves published slugs for the requested language", 
     title: "お知らせ",
   });
   const route = { kind: "legal", slug: "oshirase" } as const;
+
   expect(await createWebMetadata(route, "en")).toBeNull();
   expect(await createWebMetadata(route, "ja")).toMatchObject({
     canonical: `${origin}/ja/legal/oshirase`,
@@ -307,6 +304,7 @@ test("the homepage upload stays on the homepage and page uploads stay on their o
     slug: { current: "privacy" },
     title: "Privacy",
   };
+
   dataset = [
     {
       ...settings,
@@ -317,6 +315,7 @@ test("the homepage upload stays on the homepage and page uploads stay on their o
     legal,
   ];
   const route = { kind: "legal", slug: "privacy" } as const;
+
   expect(await createWebMetadata({ kind: "home" }, "en")).toMatchObject({
     image: expect.stringContaining("/default-2400x1260.png?w=1200&h=630"),
     imageAlt: "Homepage artwork",
@@ -338,27 +337,26 @@ test.each([
   ["en", "Article"],
   ["ja", "開発記録"],
   ["zh", "开发记录"],
-] as const)(
-  "standalone %s cards select only published copy",
-  async (locale, title) => {
-    const slug = "entry";
-    const article = {
-      _type: "post",
-      language: locale,
-      slug: { current: slug },
-      title,
-      seo: { title: "SEO title", description: "Description" },
-      content: [{ _type: "block", children: [{ text: "long article" }] }],
-      authors: [],
-      tags: [],
-      image: {},
-    };
-    dataset.push(article);
-    const card = await getEntryCard("post", slug, locale);
-    expect(card).toEqual({ title, seo: { ...article.seo, noIndex: false } });
-    expectPublishedReads(1);
-  }
-);
+] as const)("standalone %s cards select only published copy", async (locale, title) => {
+  const slug = "entry";
+  const article = {
+    _type: "post",
+    language: locale,
+    slug: { current: slug },
+    title,
+    seo: { title: "SEO title", description: "Description" },
+    content: [{ _type: "block", children: [{ text: "long article" }] }],
+    authors: [],
+    tags: [],
+    image: {},
+  };
+
+  dataset.push(article);
+  const card = await getEntryCard("post", slug, locale);
+
+  expect(card).toEqual({ title, seo: { ...article.seo, noIndex: false } });
+  expectPublishedReads(1);
+});
 
 test("homepage and résumé images omit builder and profile details", async () => {
   dataset.push(
@@ -378,7 +376,7 @@ test("homepage and résumé images omit builder and profile details", async () =
       headerQuote: "Hello",
       experiences: [{}],
       pdf: {},
-    }
+    },
   );
   expect(await getPageCard("home", "en")).toEqual({
     title: "",

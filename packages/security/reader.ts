@@ -12,11 +12,7 @@ export const [, readerPolicy] = createContentSecurityPolicy({
     frameSrc: ["'self'", "https://giscus.app"],
     fontSrc: ["'self'"],
     styleSrc: ["'self'", "'unsafe-inline'"],
-    scriptSrc: [
-      "'self'",
-      "'unsafe-inline'",
-      "https://www.googletagmanager.com",
-    ],
+    scriptSrc: ["'self'", "'unsafe-inline'", "https://www.googletagmanager.com"],
     scriptSrcAttr: ["'none'"],
     workerSrc: ["'self'", "blob:"],
     imgSrc: [

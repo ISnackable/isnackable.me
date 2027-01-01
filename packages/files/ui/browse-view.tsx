@@ -1,8 +1,10 @@
-import type { FilesMessages } from "@repo/internationalization/dictionaries";
-import type { Locale } from "@repo/internationalization/locales";
 import { useEffect } from "react";
 import useSWRInfinite from "swr/infinite";
-import { type FilesError, filesErrorCode } from "../contracts/errors";
+
+import type { FilesMessages } from "@repo/internationalization/dictionaries";
+import type { Locale } from "@repo/internationalization/locales";
+
+import { filesErrorCode, type FilesError } from "../contracts/errors";
 import { browseHref, filesApiHref } from "../contracts/paths";
 import { canPreview, previewType } from "../contracts/preview";
 import type { BrowsePage, FilesErrorCode } from "../contracts/responses";
@@ -41,6 +43,7 @@ function BrowseError({
       />
     );
   }
+
   if (code === "unconfigured") {
     return (
       <FilesStatus
@@ -50,13 +53,10 @@ function BrowseError({
       />
     );
   }
+
   return (
     <FilesStatus
-      description={
-        code === "rate-limited"
-          ? messages.rateLimited
-          : messages.unavailableDescription
-      }
+      description={code === "rate-limited" ? messages.rateLimited : messages.unavailableDescription}
       title={messages.unavailable}
       unavailable
     />
@@ -72,6 +72,7 @@ export function BrowseView({ locale, messages, path }: BrowseProps) {
     if (index === 0) {
       return firstPage;
     }
+
     return previous?.kind === "folder" && previous.nextCursor
       ? filesApiHref("browse", path, { cursor: previous.nextCursor })
       : null;
@@ -85,18 +86,17 @@ export function BrowseView({ locale, messages, path }: BrowseProps) {
   }, [error, setSize, size]);
 
   const code = error?.code;
+
   if (code === "unconfigured" || code === "missing" || code === "invalid") {
     return <BrowseError code={code} locale={locale} messages={messages} />;
   }
+
   const pages = data ?? [];
   const first = pages[0];
   const location = (
-    <FileLocation
-      locale={locale}
-      messages={messages}
-      path={first?.entry.path ?? path}
-    />
+    <FileLocation locale={locale} messages={messages} path={first?.entry.path ?? path} />
   );
+
   if (!first) {
     return error ? (
       <BrowseError code={code} locale={locale} messages={messages} />
@@ -107,6 +107,7 @@ export function BrowseView({ locale, messages, path }: BrowseProps) {
       </>
     );
   }
+
   if (first.kind === "file") {
     return (
       <>
@@ -118,17 +119,16 @@ export function BrowseView({ locale, messages, path }: BrowseProps) {
 
   const folder = first.entry.path;
   const last = pages.at(-1);
-  const entries = pages.flatMap((page) =>
-    page.kind === "folder" ? page.entries : []
-  );
+  const entries = pages.flatMap((page) => (page.kind === "folder" ? page.entries : []));
   const hasMore = last?.kind === "folder" && last.nextCursor !== null;
   const readme = entries.find(
     (entry) =>
       entry.kind === "file" &&
       entry.name.toLowerCase() === "readme.md" &&
-      canPreview(previewType(entry.name), entry.size)
+      canPreview(previewType(entry.name), entry.size),
   );
   const loadError = Boolean(error && size > pages.length);
+
   return (
     <>
       {location}
@@ -140,9 +140,7 @@ export function BrowseView({ locale, messages, path }: BrowseProps) {
         locale={locale}
         messages={messages}
         onLoadMore={() => {
-          void (loadError ? mutate() : setSize(size + 1)).catch(
-            reportBrowseError
-          );
+          void (loadError ? mutate() : setSize(size + 1)).catch(reportBrowseError);
         }}
         pending={isValidating && size > pages.length}
       />

@@ -13,11 +13,9 @@ const { values, limit, variant = "secondary" } = Astro.props;
   {Array.from(new Set(values))
     .slice(0, limit)
     .map((value) => (
-      <li class="min-w-0 max-w-full">
+      <li class="max-w-full min-w-0">
         <span class={badgeVariants({ variant, class: "max-w-full" })}>
-          <span class="whitespace-normal [overflow-wrap:anywhere]">
-            {value}
-          </span>
+          <span class="[overflow-wrap:anywhere] whitespace-normal">{value}</span>
         </span>
       </li>
     ))}

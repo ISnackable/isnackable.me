@@ -1,12 +1,13 @@
 import { setTimeout as wait } from "node:timers/promises";
+
 import { z } from "zod";
+
 import { FilesError } from "../../contracts/errors";
 import { encodeFilePath } from "../../contracts/paths";
 import { contentHostname, oneDriveId } from "../settings";
 import { graphOrigin } from "./oauth";
 
-const metadataFields =
-  "id,name,size,folder,file,lastModifiedDateTime,parentReference,remoteItem";
+const metadataFields = "id,name,size,folder,file,lastModifiedDateTime,parentReference,remoteItem";
 const downloadField = "@microsoft.graph.downloadUrl";
 const folderPageSize = 200;
 const contentRequestLimit = 4;
@@ -42,14 +43,13 @@ const childrenSchema = z.object({
   value: z.array(driveItemSchema),
 });
 const thumbnailsSchema = z.object({
-  value: z.array(
-    z.object({ medium: z.object({ url: z.string() }).optional() })
-  ),
+  value: z.array(z.object({ medium: z.object({ url: z.string() }).optional() })),
 });
 const ownerDriveSchema = z.object({
   driveType: z.enum(["personal", "business"]),
   id: oneDriveId,
 });
+
 export type GraphItem = z.infer<typeof driveItemSchema>;
 
 interface GraphCredentials {
@@ -70,12 +70,9 @@ interface GraphRequestOptions {
   readonly signal?: AbortSignal;
 }
 
-function graphRequest(
-  url: URL,
-  token: string,
-  { signal }: GraphRequestOptions
-) {
+function graphRequest(url: URL, token: string, { signal }: GraphRequestOptions) {
   const timeout = AbortSignal.timeout(10_000);
+
   return fetch(url, {
     cache: "no-store",
     headers: { Authorization: `Bearer ${token}` },
@@ -87,19 +84,22 @@ function graphRequest(
 async function graphResponse(
   credentials: GraphCredentials,
   url: URL,
-  options: GraphRequestOptions = {}
+  options: GraphRequestOptions = {},
 ) {
   const { signal, allowDownloadRedirect } = options;
   let token = credentials.accessToken();
   let response = await graphRequest(url, token, options);
+
   if (response.status === 401 && credentials.refresh) {
     await response.body?.cancel();
     signal?.throwIfAborted();
     token = await credentials.refresh(token);
     response = await graphRequest(url, token, options);
   }
+
   if (response.status === 429 || response.status === 503) {
     const retryAfter = Number(response.headers.get("retry-after") ?? 1);
+
     if (retryAfter >= 0 && retryAfter <= 2) {
       await response.body?.cancel();
       await wait(retryAfter * 1000, undefined, { signal });
@@ -110,85 +110,87 @@ async function graphResponse(
   if (response.ok || (allowDownloadRedirect && response.status === 302)) {
     return response;
   }
+
   await response.body?.cancel();
+
   if (response.status === 404) {
     throw new FilesError("missing");
   }
-  throw new FilesError(
-    response.status === 429 ? "rate-limited" : "unavailable"
-  );
+
+  throw new FilesError(response.status === 429 ? "rate-limited" : "unavailable");
 }
 
 async function graphJson<T>(
   credentials: GraphCredentials,
   url: URL,
   schema: z.ZodType<T>,
-  options?: GraphRequestOptions
+  options?: GraphRequestOptions,
 ): Promise<T> {
   const response = await graphResponse(credentials, url, options);
+
   return schema.parse(await response.json());
 }
 
 function driveItemUrl(driveId: string, itemId: string) {
   return new URL(
     `/v1.0/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(itemId)}`,
-    graphOrigin
+    graphOrigin,
   );
 }
 
 export function getOwnerDrive(credentials: GraphCredentials) {
   const url = new URL("/v1.0/me/drive", graphOrigin);
+
   url.searchParams.set("$select", "driveType,id");
+
   return graphJson(credentials, url, ownerDriveSchema);
 }
 
-export function getOwnerFolder(
-  credentials: GraphCredentials,
-  path: readonly string[]
-) {
-  const url = new URL(
-    `/v1.0/me/drive/root:/${encodeFilePath(path)}`,
-    graphOrigin
-  );
+export function getOwnerFolder(credentials: GraphCredentials, path: readonly string[]) {
+  const url = new URL(`/v1.0/me/drive/root:/${encodeFilePath(path)}`, graphOrigin);
+
   url.searchParams.set("$select", metadataFields);
+
   return graphJson(credentials, url, driveItemSchema);
 }
 
 export function getGraphItem(
   drive: GraphDrive,
   path: readonly string[],
-  options?: { download?: boolean; signal?: AbortSignal }
+  options?: { download?: boolean; signal?: AbortSignal },
 ) {
   const url = driveItemUrl(drive.driveId, drive.rootId);
+
   if (path.length > 0) {
     url.pathname += `:/${encodeFilePath(path)}`;
   }
+
   // Personal OneDrive returns the download annotation with Graph's select syntax.
   url.searchParams.set(
     options?.download ? "select" : "$select",
-    options?.download ? `${metadataFields},${downloadField}` : metadataFields
+    options?.download ? `${metadataFields},${downloadField}` : metadataFields,
   );
+
   return graphJson(drive, url, driveItemSchema, { signal: options?.signal });
 }
 
-export async function getGraphDownloadUrl(
-  drive: GraphDrive,
-  fileId: string,
-  signal?: AbortSignal
-) {
+export async function getGraphDownloadUrl(drive: GraphDrive, fileId: string, signal?: AbortSignal) {
   const url = driveItemUrl(drive.driveId, fileId);
+
   url.pathname += "/content";
   // The signed URL is fetched separately after the content host is checked.
   const response = await graphResponse(drive, url, {
     allowDownloadRedirect: true,
     signal,
   });
-  const location =
-    response.status === 302 ? response.headers.get("location") : null;
+  const location = response.status === 302 ? response.headers.get("location") : null;
+
   await response.body?.cancel();
+
   if (!location) {
     throw new FilesError("unavailable");
   }
+
   return location;
 }
 
@@ -196,15 +198,17 @@ export function getGraphChildren(
   drive: GraphDrive,
   folderId: string,
   nextLink?: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ) {
   const listing = driveItemUrl(drive.driveId, folderId);
+
   listing.pathname += "/children";
   listing.searchParams.set("$select", metadataFields);
   listing.searchParams.set("$top", String(folderPageSize));
   listing.searchParams.set("$orderby", "name asc");
 
   const url = nextLink ? URL.parse(nextLink) : listing;
+
   if (
     !url ||
     url.origin !== listing.origin ||
@@ -215,26 +219,27 @@ export function getGraphChildren(
   ) {
     throw new FilesError("unavailable");
   }
+
   return graphJson(drive, url, childrenSchema, { signal });
 }
 
-export async function getGraphThumbnail(
-  drive: GraphDrive,
-  id: string,
-  signal?: AbortSignal
-) {
+export async function getGraphThumbnail(drive: GraphDrive, id: string, signal?: AbortSignal) {
   const url = driveItemUrl(drive.driveId, id);
+
   url.pathname += "/thumbnails";
   const result = await graphJson(drive, url, thumbnailsSchema, { signal });
   const location = result.value[0]?.medium?.url;
+
   if (!location) {
     throw new FilesError("missing");
   }
+
   return location;
 }
 
 export function parseContentUrl(location: string, base?: URL) {
   const url = URL.parse(location, base);
+
   if (
     url?.protocol !== "https:" ||
     url.port ||
@@ -244,16 +249,18 @@ export function parseContentUrl(location: string, base?: URL) {
   ) {
     return null;
   }
+
   return url;
 }
 
 export async function fetchGraphContent(
   contentHosts: ReadonlySet<string>,
   location: string,
-  options: { range?: string; signal?: AbortSignal } = {}
+  options: { range?: string; signal?: AbortSignal } = {},
 ) {
   let url = parseContentUrl(location);
   const headers = new Headers({ "Accept-Encoding": "identity" });
+
   if (options.range) {
     headers.set("Range", options.range);
   }
@@ -262,6 +269,7 @@ export async function fetchGraphContent(
     if (!contentHosts.has(url.hostname)) {
       break;
     }
+
     // Check the exact host at every redirect hop.
     const response = await fetch(url, {
       cache: "no-store",
@@ -269,12 +277,16 @@ export async function fetchGraphContent(
       redirect: "manual",
       signal: options.signal,
     });
+
     if (response.status < 300 || response.status >= 400) {
       return response;
     }
+
     await response.body?.cancel();
     const redirected = response.headers.get("location");
+
     url = redirected ? parseContentUrl(redirected, url) : null;
   }
+
   throw new FilesError("unavailable");
 }

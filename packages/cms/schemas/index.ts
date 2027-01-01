@@ -1,4 +1,5 @@
 import type { SchemaTypeDefinition } from "sanity";
+
 import { moduleSchemas } from "../modules/schema";
 import { author } from "./documents/author";
 import { legalPage } from "./documents/legal-page";

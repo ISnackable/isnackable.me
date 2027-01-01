@@ -1,12 +1,15 @@
 ---
 import { getSettings } from "@repo/cms/data/settings";
+
 import "@repo/files/styles.css";
-import FilesBrowser from "@repo/files/ui/browser";
-import { filesApiHref, filesPathname } from "@repo/files/contracts/paths";
+
 import { resolveSiteSettings } from "@repo/cms/content/site";
 import { filesCardPrefix, openGraphImageSuffix } from "@repo/config/routes";
 import { fonts } from "@repo/design-system/lib/fonts";
+import { filesApiHref, filesPathname } from "@repo/files/contracts/paths";
+import FilesBrowser from "@repo/files/ui/browser";
 import { getFilesDictionary } from "@repo/internationalization/dictionaries";
+
 import PortfolioHeader from "@/components/layout/PortfolioHeader.astro";
 import SiteHead from "@/components/layout/SiteHead.astro";
 
@@ -30,21 +33,11 @@ const image = new URL(filesCardPrefix + openGraphImageSuffix, Astro.url);
     <meta property="og:image" content={image.href} />
     <title>{dictionary.files.title}</title>
     {path && (
-      <link
-        rel="preload"
-        as="fetch"
-        href={filesApiHref("browse", path)}
-        crossorigin="anonymous"
-      />
+      <link rel="preload" as="fetch" href={filesApiHref("browse", path)} crossorigin="anonymous" />
     )}
   </head>
   <body class="portfolio-theme">
     <PortfolioHeader siteName={siteName} />
-    <FilesBrowser
-      client:load
-      dictionary={dictionary}
-      locale={locale}
-      pathname={pathname}
-    />
+    <FilesBrowser client:load dictionary={dictionary} locale={locale} pathname={pathname} />
   </body>
 </html>

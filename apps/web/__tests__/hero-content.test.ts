@@ -1,11 +1,10 @@
-import {
-  getDefaultHomeSections,
-  type HeroSectionContent,
-} from "@repo/cms/content/pages";
-import en from "@repo/internationalization/messages/en.json";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
+
+import { getDefaultHomeSections, type HeroSectionContent } from "@repo/cms/content/pages";
+import en from "@repo/internationalization/messages/en.json";
+
 import { HeroFolder } from "../src/components/home/folder/hero-folder";
 import { getHeroContent } from "../src/components/home/hero-content";
 
@@ -15,19 +14,15 @@ function heroContent(
   media: Pick<
     Partial<HeroSectionContent>,
     "gallery" | "folderItems" | "folderLabel" | "tracks"
-  > = {}
+  > = {},
 ) {
-  const hero = getDefaultHomeSections().find(
-    (section) => section._type === "heroSection"
-  );
+  const hero = getDefaultHomeSections().find((section) => section._type === "heroSection");
+
   if (!hero) {
     throw new Error("Expected the hero blueprint");
   }
-  return getHeroContent(
-    { ...hero, displayName, badge, ...media },
-    en.web.home,
-    ""
-  );
+
+  return getHeroContent({ ...hero, displayName, badge, ...media }, en.web.home, "");
 }
 
 function renderFolder(content: ReturnType<typeof heroContent>, locale = "en") {
@@ -38,18 +33,16 @@ function renderFolder(content: ReturnType<typeof heroContent>, locale = "en") {
       locale,
       preview: false,
       copy: en.web.home.folder,
-    })
+    }),
   );
 }
 
-test.each([null, "", "   "])(
-  "a missing hero name (%s) uses the generic label",
-  (value) => {
-    const content = heroContent(value);
-    expect(content.name).toBe(en.web.home.hero.placeholderName);
-    expect(content.hasDecorations).toBe(false);
-  }
-);
+test.each([null, "", "   "])("a missing hero name (%s) uses the generic label", (value) => {
+  const content = heroContent(value);
+
+  expect(content.name).toBe(en.web.home.hero.placeholderName);
+  expect(content.hasDecorations).toBe(false);
+});
 
 test("the hero's authored name is its only personal name source", () => {
   expect(heroContent("Hero identity").name).toBe("Hero identity");
@@ -70,6 +63,7 @@ const emptyBadge: NonNullable<HeroSectionContent["badge"]> = {
 
 test("an empty badge uses its own placeholder and never borrows the hero name", () => {
   const { badge } = heroContent("Central heading", emptyBadge);
+
   expect(badge?.dictionary.badgeProfile.name).toBe("Badge name");
   expect(badge?.avatarUrl).toBe("");
 });
@@ -89,8 +83,10 @@ test("the badge's name and portrait come from its own fields", () => {
       hotspot: null,
     },
   });
+
   expect(content.badge?.dictionary.badgeProfile.name).toBe("Badge identity");
   const portrait = new URL(content.badge?.avatarUrl ?? "");
+
   expect(portrait.hostname).toBe("cdn.sanity.io");
   expect(portrait.pathname).toContain("/badge-1024x1024.png");
   expect(Object.fromEntries(portrait.searchParams)).toEqual({
@@ -120,6 +116,7 @@ test("music artwork negotiates raster formats and preserves SVG originals", () =
       },
     })),
   });
+
   expect(new URL(tracks[0].cover).searchParams.get("auto")).toBe("format");
   expect(tracks[0].coverSrcSet).toContain(" 640w");
   expect(tracks[1].cover.endsWith("/cover-800x800.svg")).toBe(true);
@@ -186,6 +183,7 @@ test.each([
     gallery: collage ? [photoFixture("collage")] : [],
     folderItems: folder ? [projectEntry, articleEntry] : [],
   });
+
   expect(Boolean(content.folderItems.length)).toBe(folder);
   expect(Boolean(content.collagePhotos.length)).toBe(collage);
   expect(content.collagePhotos[0]?.asset?.url).toBe(expectedPhoto);
@@ -200,6 +198,7 @@ test.each([
     folderItems: [projectEntry, articleEntry],
   });
   const html = renderFolder(content);
+
   expect(html).toContain('href="/en/projects/selected-project"');
   expect(html).toContain('href="/en/blog/selected-article"');
   expect(html).toContain(projectEntry.document.summary);
@@ -214,6 +213,7 @@ test("the folder uses an authored label and links within the current locale", ()
     folderItems: [projectEntry, articleEntry],
   });
   const html = renderFolder(content, "ja");
+
   expect(html).toContain('aria-label="From my desk"');
   expect(html).toContain('href="/ja/projects/selected-project"');
   expect(html).toContain('href="/ja/blog/selected-article"');
@@ -226,6 +226,7 @@ test("the folder stays hidden when no usable content is selected", () => {
       { ...articleEntry, document: { ...articleEntry.document, slug: "" } },
     ],
   });
+
   expect(content.folderItems).toEqual([]);
   expect(content.hasDecorations).toBe(false);
 });

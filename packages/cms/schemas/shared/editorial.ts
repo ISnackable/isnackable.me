@@ -1,11 +1,13 @@
-import { defaultLocale } from "@repo/internationalization/locales";
 import {
   ALL_FIELDS_GROUP,
-  type ArrayOptions,
   defineField,
+  type ArrayOptions,
   type ObjectOptions,
   type PreviewValue,
 } from "sanity";
+
+import { defaultLocale } from "@repo/internationalization/locales";
+
 import { i18nLocales } from "../../studio/localization";
 
 /** Keep the initial form focused; Studio still reveals deep-linked fields. */

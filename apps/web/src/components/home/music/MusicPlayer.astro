@@ -1,7 +1,9 @@
 ---
 import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
+
 import type { Track } from "./player";
 import styles from "./player.module.css";
+
 interface Props {
   tracks: Track[];
   labels: PortfolioDictionary["web"]["home"]["music"];
@@ -17,12 +19,7 @@ const range = Array.from({ length: 10 }, (_, index) => index);
   data-tracks={JSON.stringify(tracks)}
 >
   <audio crossorigin="anonymous" preload="metadata" src={track.src}></audio>
-  <button
-    aria-label={labels.toggleZoom}
-    aria-pressed="false"
-    class="mask"
-    type="button"
-  >
+  <button aria-label={labels.toggleZoom} aria-pressed="false" class="mask" type="button">
     <div class="spin">
       <img
         alt={`${track.title} — ${track.artist}`}
@@ -104,12 +101,7 @@ const range = Array.from({ length: 10 }, (_, index) => index);
           <path d="M3 3l7 7"></path>
         </svg>
       </button>
-      <button
-        aria-label={labels.previous}
-        class="ctrl"
-        data-action="prev"
-        type="button"
-      >
+      <button aria-label={labels.previous} class="ctrl" data-action="prev" type="button">
         <svg fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
           <title>{labels.previous}</title>
           <path d="M19 5L8 12l11 7zM5 5h2v14H5z"></path>
@@ -136,12 +128,7 @@ const range = Array.from({ length: 10 }, (_, index) => index);
           </svg>
         </span>
       </button>
-      <button
-        aria-label={labels.next}
-        class="ctrl"
-        data-action="next"
-        type="button"
-      >
+      <button aria-label={labels.next} class="ctrl" data-action="next" type="button">
         <svg fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
           <title>{labels.next}</title>
           <path d="M5 5l11 7L5 19zM17 5h2v14h-2z"></path>

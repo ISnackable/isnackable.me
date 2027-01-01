@@ -1,12 +1,14 @@
+import { evaluate, parse } from "groq-js";
+import { JSDOM } from "jsdom";
+import { expect, test } from "vitest";
+
 import { resolveSiteSettings } from "@repo/cms/content/site";
 import { selectLegalLinks } from "@repo/cms/data/navigation";
 import { LEGAL_PAGE_QUERY } from "@repo/cms/queries/legal";
 import { LEGAL_LINKS_QUERY } from "@repo/cms/queries/navigation";
 import { LEGAL_CARD_QUERY } from "@repo/cms/queries/social";
 import ja from "@repo/internationalization/messages/ja.json";
-import { evaluate, parse } from "groq-js";
-import { JSDOM } from "jsdom";
-import { expect, test } from "vitest";
+
 import Footer from "../src/components/layout/Footer.astro";
 import { render } from "./render";
 
@@ -36,6 +38,7 @@ async function renderFooterNavigation(dataset: object[]) {
     legal,
   });
   const document = new DOMParser().parseFromString(footer, "text/html");
+
   return document.querySelector("footer nav");
 }
 
@@ -47,17 +50,17 @@ test("the footer omits Legal when the CMS has no legal pages", async () => {
 });
 
 test("a document missing its language is excluded from the footer, legal page and share card", async () => {
-  const dataset = [
-    { ...notice, _type: "legalPage", slug: { current: notice.slug } },
-  ];
+  const dataset = [{ ...notice, _type: "legalPage", slug: { current: notice.slug } }];
   const navigation = await renderFooterNavigation(dataset);
+
   expect(navigation?.textContent).not.toContain(notice.title);
   const params = { locale: "en", slug: notice.slug };
   const results = await Promise.all(
     [LEGAL_PAGE_QUERY, LEGAL_CARD_QUERY].map(async (query) =>
-      (await evaluate(parse(query), { dataset, params })).get()
-    )
+      (await evaluate(parse(query), { dataset, params })).get(),
+    ),
   );
+
   expect(results).toEqual([null, null]);
 });
 
@@ -65,6 +68,7 @@ test("the footer links to the English policy until a translation is published", 
   const navigation = await renderFooterNavigation([localizedDataset[0]]);
 
   const link = navigation?.querySelector('a[href="/en/legal/site-notice"]');
+
   expect(link?.textContent).toBe(notice.title);
   expect(link?.getAttribute("hreflang")).toBe("en");
   expect(navigation?.querySelector("details")).toBeNull();
@@ -104,13 +108,15 @@ const localizedDataset = [
 
 test("a single legal page uses its translated document title and slug", async () => {
   const navigation = await renderFooterNavigation(localizedDataset);
-  expect(
-    navigation?.querySelector('a[href="/ja/legal/oshirase"]')?.textContent
-  ).toBe(localizedNotice);
+
+  expect(navigation?.querySelector('a[href="/ja/legal/oshirase"]')?.textContent).toBe(
+    localizedNotice,
+  );
 });
 
 test("legal detail queries return the localized document and expose its translations", async () => {
   const query = parse(LEGAL_PAGE_QUERY);
+
   const read = async (locale: string, slug: string) =>
     (
       await evaluate(query, {
@@ -140,18 +146,16 @@ test("multiple legal pages are listed under a localized disclosure", async () =>
       _type: "legalPage",
       language: "ja",
       slug: { current: page.slug },
-    }))
+    })),
   );
   const details = navigation?.querySelector("details");
 
-  expect(details?.querySelector("summary")?.textContent).toBe(
-    ja.web.footer.legal
-  );
+  expect(details?.querySelector("summary")?.textContent).toBe(ja.web.footer.legal);
   expect(
     [...(details?.querySelectorAll("a") ?? [])].map((link) => [
       link.getAttribute("href"),
       link.textContent,
-    ])
+    ]),
   ).toEqual([
     ["/ja/legal/site-notice", localizedNotice],
     ["/ja/legal/disclaimer", "Disclaimer"],

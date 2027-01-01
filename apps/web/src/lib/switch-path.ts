@@ -6,6 +6,7 @@ const detailPath = /^\/([^/]+)\/[^/]+\/?$/;
 
 function detailCollection(path: string) {
   const match = detailPath.exec(path);
+
   return match && collectionForSegment(match[1]);
 }
 
@@ -13,19 +14,19 @@ function detailCollection(path: string) {
 export function getPortfolioLanguageSwitchPath(
   pathname: string,
   targetLocale: Locale,
-  alternate?: string
+  alternate?: string,
 ) {
   const collection = detailCollection(pathname);
+
   if (!collection) {
     return pathname;
   }
+
   if (alternate) {
     try {
       const url = new URL(alternate, "https://local.invalid");
-      const translatedPath = getPathnameWithoutLocale(
-        url.pathname,
-        targetLocale
-      );
+      const translatedPath = getPathnameWithoutLocale(url.pathname, targetLocale);
+
       if (translatedPath && detailCollection(translatedPath) === collection) {
         return translatedPath;
       }
@@ -33,5 +34,6 @@ export function getPortfolioLanguageSwitchPath(
       // A malformed alternate must not produce a broken language switch.
     }
   }
+
   return collection === "legal" ? "/" : routes[collection];
 }

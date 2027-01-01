@@ -1,6 +1,7 @@
 import Code2Icon from "@lucide/astro/icons/code-xml";
 import ScanLineIcon from "@lucide/astro/icons/scan-line";
 import ServerCogIcon from "@lucide/astro/icons/server-cog";
+
 import type { InterestStyle } from "@repo/cms/content/about";
 
 export type ArtifactKind = "workspace" | "phone" | "flow" | "timeline";

@@ -1,7 +1,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
+
 import Analytics from "@/components/layout/Analytics.astro";
 import { getMeasurementId, getSentryDsn } from "@/lib/telemetry/config";
 import { browserError } from "@/lib/telemetry/filter";
+
 import { render } from "./render";
 
 const mocks = vi.hoisted(() => ({
@@ -24,31 +26,29 @@ test("analytics accepts only measurement identifiers and public DSNs", () => {
   expect(getMeasurementId("G-ABC1234567&key=private")).toBeUndefined();
   expect(getMeasurementId("   ")).toBeUndefined();
   expect(getSentryDsn(" https://public@example.com/sentry/1 ")).toBe(
-    "https://public@example.com/sentry/1"
+    "https://public@example.com/sentry/1",
   );
   expect(getSentryDsn("https://public:private@example.com/1")).toBeUndefined();
-  expect(
-    getSentryDsn("https://public@example.com/1?token=secret")
-  ).toBeUndefined();
+  expect(getSentryDsn("https://public@example.com/1?token=secret")).toBeUndefined();
   expect(getSentryDsn("https://example.com/1")).toBeUndefined();
   expect(getSentryDsn("https://public@example.com/no-project")).toBeUndefined();
 });
 
 test("GA uses Partytown and excludes query strings, fragments and referrers", async () => {
   const html = await render(Analytics, { analytics: "G-ABC1234567" });
+
   expect(html).toContain('type="text/partytown"');
   expect(html).toContain("gtag/js?id=G-ABC1234567");
   expect(html).toContain('const analytics = "G-ABC1234567"');
   expect(html).toContain("page_location: location.origin + location.pathname");
   expect(html).toContain('page_referrer: ""');
   expect(html).toContain('analytics_storage: "denied"');
-  expect(html.indexOf('gtag("consent"')).toBeLessThan(
-    html.indexOf('gtag("config"')
-  );
+  expect(html.indexOf('gtag("consent"')).toBeLessThan(html.indexOf('gtag("config"'));
 });
 
 test("unconfigured monitoring does not initialize Sentry", async () => {
   const { initializeSentry } = await import("@/lib/telemetry/sentry");
+
   expect(initializeSentry()).toBeUndefined();
   expect(initializeSentry("invalid")).toBeUndefined();
   expect(initializeSentry("   ")).toBeUndefined();
@@ -57,6 +57,7 @@ test("unconfigured monitoring does not initialize Sentry", async () => {
 
 test("Sentry initializes once with only global error handlers", async () => {
   const { initializeSentry } = await import("@/lib/telemetry/sentry");
+
   await Promise.all([initializeSentry(dsn), initializeSentry(dsn)]);
   expect(mocks.sentryInit).toHaveBeenCalledTimes(1);
   expect(mocks.sentryInit).toHaveBeenCalledWith(
@@ -71,7 +72,7 @@ test("Sentry initializes once with only global error handlers", async () => {
         httpHeaders: false,
         urlQueryParams: false,
       }),
-    })
+    }),
   );
 });
 
@@ -91,8 +92,7 @@ test("reports retain build locations without URLs, credentials or console data",
             frames: [
               { filename: url },
               {
-                filename:
-                  "https://private.example/_astro/widget.hash.js?private",
+                filename: "https://private.example/_astro/widget.hash.js?private",
                 lineno: 12,
                 colno: 34,
                 vars: { token: "private" },
@@ -103,14 +103,12 @@ test("reports retain build locations without URLs, credentials or console data",
       ],
     },
   });
+
   expect(JSON.stringify(report)).not.toContain("private");
   expect(report?.exception?.values?.[0]).toMatchObject({
     type: "TypeError",
     stacktrace: {
-      frames: [
-        {},
-        { filename: "/_astro/widget.hash.js", lineno: 12, colno: 34 },
-      ],
+      frames: [{}, { filename: "/_astro/widget.hash.js", lineno: 12, colno: 34 }],
     },
   });
   expect(browserError({ type: undefined, message: url })).toBeNull();
@@ -121,6 +119,7 @@ test("failed Sentry initialization leaves startup usable and can retry", async (
     throw new Error("Monitoring unavailable");
   });
   const { initializeSentry } = await import("@/lib/telemetry/sentry");
+
   await expect(initializeSentry(dsn)).resolves.toBeUndefined();
   await initializeSentry(dsn);
   expect(mocks.sentryInit).toHaveBeenCalledTimes(2);

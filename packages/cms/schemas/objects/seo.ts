@@ -33,16 +33,14 @@ export const seo = defineType({
       title: "Description",
       type: "text",
       fieldset: "metadata",
-      description:
-        "Leave empty to use the page description, then the site default.",
+      description: "Leave empty to use the page description, then the site default.",
       rows: 3,
     }),
     defineField({
       name: "image",
       title: "Image",
       fieldset: "sharing",
-      hidden: ({ document }) =>
-        document?._type === "post" || document?._type === "project",
+      hidden: ({ document }) => document?._type === "post" || document?._type === "project",
       description:
         "1200×630 recommended. Leave empty to generate a card for this page. The homepage can also use the image from Site Settings.",
       type: "image",
@@ -60,8 +58,7 @@ export const seo = defineType({
       title: "Hide from search engines",
       type: "boolean",
       fieldset: "indexing",
-      description:
-        "The published URL stays accessible to anyone with the link.",
+      description: "The published URL stays accessible to anyone with the link.",
       initialValue: false,
     }),
   ],

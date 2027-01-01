@@ -1,8 +1,10 @@
-import { routes } from "@repo/config/routes";
 import { BlockContentIcon } from "@sanity/icons/BlockContent";
 import { DocumentIcon } from "@sanity/icons/Document";
 import { SearchIcon } from "@sanity/icons/Search";
 import { defineField, defineType } from "sanity";
+
+import { routes } from "@repo/config/routes";
+
 import { blockContentField } from "../objects/block-content";
 import { hiddenAllFieldsGroup, languageField } from "../shared/editorial";
 import { isUniqueSlug, validateContentSlug } from "../utils/slug";

@@ -25,8 +25,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 import { fetchContributions } from "@/components/home/contributions/calendar";
-import { colors, left, size, step, top, viewBox, weeks } from "./layout";
+
 import ContributionFrame from "./ContributionFrame.astro";
+import { colors, left, size, step, top, viewBox, weeks } from "./layout";
 
 interface Props {
   label: string;
@@ -40,11 +41,7 @@ const now = new Date();
 const dayMs = 86_400_000;
 const today = Math.floor(now.getTime() / dayMs);
 const first = today - ((now.getUTCDay() + 6) % 7) - (weeks - 1) * 7;
-const byDate = await fetchContributions(
-  username,
-  new Date(first * dayMs),
-  now,
-).catch(() => null);
+const byDate = await fetchContributions(username, new Date(first * dayMs), now).catch(() => null);
 const dateFormat = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
   month: "short",
@@ -56,42 +53,41 @@ const monthFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
   timeZone: "UTC",
 });
-const days = Array.from(
-  { length: byDate ? today - first + 1 : 0 },
-  (_, index) => {
-    const date = new Date((first + index) * dayMs);
-    const count = byDate?.get(date.toISOString().slice(0, 10)) ?? 0;
-    return {
-      date,
-      count,
-      week: Math.floor(index / 7),
-      row: index % 7,
-    };
-  },
-);
+const days = Array.from({ length: byDate ? today - first + 1 : 0 }, (_, index) => {
+  const date = new Date((first + index) * dayMs);
+  const count = byDate?.get(date.toISOString().slice(0, 10)) ?? 0;
+
+  return {
+    date,
+    count,
+    week: Math.floor(index / 7),
+    row: index % 7,
+  };
+});
 const counts = days
   .map((day) => day.count)
   .filter(Boolean)
   .sort((a, b) => a - b);
 const total = counts.reduce((a, b) => a + b, 0);
 const peak = days.find((day) => day.count === counts.at(-1));
-const thresholds = [0.25, 0.5, 0.75].map(
-  (q) => counts[Math.floor(q * counts.length)],
-);
+const thresholds = [0.25, 0.5, 0.75].map((q) => counts[Math.floor(q * counts.length)]);
+
 function level(value: number) {
-  return value === 0
-    ? 0
-    : 1 + thresholds.filter((threshold) => value > threshold).length;
+  return value === 0 ? 0 : 1 + thresholds.filter((threshold) => value > threshold).length;
 }
+
 let lastLabel = -3;
 const months = days.filter(({ row, week, date }, index) => {
   if (row || week >= weeks - 1 || week - lastLabel < 3) {
     return false;
   }
+
   if (index && days[index - 7].date.getUTCMonth() === date.getUTCMonth()) {
     return false;
   }
+
   lastLabel = week;
+
   return true;
 });
 const x = (week: number) => (left + week * step).toFixed(2);
@@ -104,7 +100,7 @@ const y = (row: number) => (top + row * step).toFixed(2);
   >
     <Fragment slot="peak">
       {peak && (
-        <p class="text-muted-foreground text-xs @max-lg:absolute @max-lg:bottom-0 @max-lg:left-0">
+        <p class="text-xs text-muted-foreground @max-lg:absolute @max-lg:bottom-0 @max-lg:left-0">
           Peak {dateFormat.format(peak.date)} ·{" "}
           <span class="tabular-nums">{peak.count.toLocaleString("en-US")}</span>
         </p>
@@ -165,11 +161,10 @@ const y = (row: number) => (top + row * step).toFixed(2);
           hidden
           data-tip
           aria-hidden="true"
-          class="pointer-events-none absolute top-0 left-0 z-20 min-w-28 w-max rounded-lg border bg-popover px-3 py-2 text-popover-foreground text-xs shadow-lg motion-safe:transition-transform"
+          class="pointer-events-none absolute top-0 left-0 z-20 w-max min-w-28 rounded-lg border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-lg motion-safe:transition-transform"
         >
           <p class="text-muted-foreground">
-            <span class="font-medium tabular-nums text-foreground" />{" "}
-            contributions
+            <span class="font-medium text-foreground tabular-nums" /> contributions
           </p>
           <p class="mt-0.5 text-muted-foreground" />
         </div>
@@ -188,8 +183,7 @@ const y = (row: number) => (top + row * step).toFixed(2);
   }
   @media (prefers-reduced-motion: no-preference) {
     contribution-calendar rect[data-level]:not([data-level="0"]) {
-      animation: activity-heatmap-enter 0.55s cubic-bezier(0.23, 1, 0.32, 1)
-        backwards;
+      animation: activity-heatmap-enter 0.55s cubic-bezier(0.23, 1, 0.32, 1) backwards;
     }
   }
 </style>

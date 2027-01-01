@@ -12,21 +12,21 @@ import {
   weavePattern,
   WIDTH,
 } from "./face";
+import styles from "./lanyard.module.css";
 import {
   ANCHOR_OFFSET,
   CARD_TOP,
   cardLayout,
   CLAMP_BODY,
   EYELET_RADIUS,
+  LANYARD_ENTRANCE_RISE,
+  LANYARD_ENTRANCE_TILT,
   RING_ANGLE,
   RING_RADIUS,
   RING_TUBE,
-  LANYARD_ENTRANCE_RISE,
-  LANYARD_ENTRANCE_TILT,
   STRAP_STRETCH,
   VIEW_HEIGHT,
 } from "./layout";
-import styles from "./lanyard.module.css";
 
 interface Props {
   profile: LanyardDictionary["badgeProfile"];
@@ -66,9 +66,11 @@ const id = crypto.randomUUID().slice(0, 8);
 const diameter = portrait.radius * 2;
 const imageSize = diameter / portrait.cropSize;
 const { light, dark } = frontColors;
+
 function color(key: keyof typeof light) {
   return `light-dark(${light[key]}, ${dark[key]})`;
 }
+
 const summaryTop = front.summary.y - front.name.y - front.summaryGap;
 ---
 
@@ -104,11 +106,7 @@ const summaryTop = front.summary.y - front.name.y - front.summaryGap;
       height={weavePattern.height}
       patternUnits="userSpaceOnUse"
     >
-      <rect
-        width={band}
-        height={weavePattern.height}
-        fill={weavePattern.fabric}
-      />
+      <rect width={band} height={weavePattern.height} fill={weavePattern.fabric} />
       {weavePattern.threads.map(({ path, color, width }) => (
         <path d={path} stroke={color} stroke-width={width} />
       ))}
@@ -142,12 +140,7 @@ const summaryTop = front.summary.y - front.name.y - front.summaryGap;
               stroke={`url(#metal-${id})`}
               stroke-width="6"
             />
-            <circle
-              r={eyelet}
-              fill="none"
-              stroke={`url(#metal-${id})`}
-              stroke-width="10"
-            />
+            <circle r={eyelet} fill="none" stroke={`url(#metal-${id})`} stroke-width="10" />
           </g>
         </g>
         <ellipse
@@ -168,12 +161,7 @@ const summaryTop = front.summary.y - front.name.y - front.summaryGap;
           stroke-width="2"
           mask={`url(#slot-${id})`}
         />
-        <rect
-          {...slot}
-          fill="none"
-          stroke="light-dark(#c7c7ca, #49494a)"
-          stroke-width="2"
-        />
+        <rect {...slot} fill="none" stroke="light-dark(#c7c7ca, #49494a)" stroke-width="2" />
         <path
           d={`M${center} ${hangY} a${ringWidth} ${ringHeight} 0 0 0 0 ${2 * ringHeight}`}
           fill="none"
@@ -215,9 +203,7 @@ const summaryTop = front.summary.y - front.name.y - front.summaryGap;
             </foreignObject>
           </g>
         )}
-        {profile.status && (
-          <circle cx="428" cy="243" r="11" fill={color("status")} />
-        )}
+        {profile.status && <circle cx="428" cy="243" r="11" fill={color("status")} />}
         {(["status", "pass"] as const).map((field) => {
           const { x, y, maxWidth, size } = front[field];
           return (
@@ -228,10 +214,7 @@ const summaryTop = front.summary.y - front.name.y - front.summaryGap;
                   style={{
                     color: color(field),
                     "font-size": `${size}px`,
-                    "letter-spacing":
-                      field === "pass"
-                        ? `${front.pass.letterSpacing}px`
-                        : "normal",
+                    "letter-spacing": field === "pass" ? `${front.pass.letterSpacing}px` : "normal",
                   }}
                 >
                   {profile[field]}
@@ -277,12 +260,7 @@ const summaryTop = front.summary.y - front.name.y - front.summaryGap;
               profile.details[index] && (
                 <g>
                   <rect {x} {y} {width} height="46" rx="23" />
-                  <foreignObject
-                    x={x + 12}
-                    y={y + 12}
-                    width={width - 24}
-                    height="32"
-                  >
+                  <foreignObject x={x + 12} y={y + 12} width={width - 24} height="32">
                     <div
                       class={styles.single}
                       style={{

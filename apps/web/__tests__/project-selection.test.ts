@@ -1,10 +1,11 @@
+import { evaluate, parse } from "groq-js";
+import { expect, test } from "vitest";
+
 import {
   PROJECT_QUERY,
   PROJECTS_INDEX_QUERY,
   PROJECTS_META_QUERY,
 } from "@repo/cms/queries/projects";
-import { evaluate, parse } from "groq-js";
-import { expect, test } from "vitest";
 
 test("older featured projects survive the homepage limit alongside legacy records without a featured flag", async () => {
   const dataset = [
@@ -46,10 +47,8 @@ test("older featured projects survive the homepage limit alongside legacy record
   const result = await (
     await evaluate(parse(PROJECTS_META_QUERY, { params }), { dataset, params })
   ).get();
-  expect(result.map((project: { _id: string }) => project._id)).toEqual([
-    "featured",
-    "recent-3",
-  ]);
+
+  expect(result.map((project: { _id: string }) => project._id)).toEqual(["featured", "recent-3"]);
 
   const detail = await (
     await evaluate(parse(PROJECT_QUERY), {
@@ -57,9 +56,11 @@ test("older featured projects survive the homepage limit alongside legacy record
       params: { locale: "en", defaultLocale: "en", slug: "recent-3" },
     })
   ).get();
-  expect(detail.related.map((project: { _id: string }) => project._id)).toEqual(
-    ["featured", "recent-2"]
-  );
+
+  expect(detail.related.map((project: { _id: string }) => project._id)).toEqual([
+    "featured",
+    "recent-2",
+  ]);
 });
 
 test("the projects directory includes older projects beyond 50 and excludes hidden entries", async () => {
@@ -74,6 +75,7 @@ test("the projects directory includes older projects beyond 50 and excludes hidd
   const result = await (
     await evaluate(parse(PROJECTS_INDEX_QUERY, { params }), { dataset, params })
   ).get();
+
   expect(result.total).toBe(51);
   expect(result.items.map((item: { _id: string }) => item._id)).toEqual([
     "project-49",

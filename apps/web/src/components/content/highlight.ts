@@ -44,5 +44,6 @@ export function highlight(code: string, language: string) {
   const lang = isSupportedLanguage(language)
     ? language
     : (aliases.get(language.toLowerCase()) ?? "plain");
+
   return decoder.decode(codeToHtml(code, { lang, theme }));
 }

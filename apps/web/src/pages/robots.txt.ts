@@ -1,10 +1,6 @@
-import {
-  localizedPath,
-  previewPrefix,
-  routes,
-  studioPrefix,
-} from "@repo/config/routes";
+import { localizedPath, previewPrefix, routes, studioPrefix } from "@repo/config/routes";
 import { locales } from "@repo/internationalization/locales";
+
 import { siteUrl } from "@/lib/site-url";
 
 export function GET() {
@@ -15,6 +11,7 @@ export function GET() {
     routes.files,
     ...locales.map((locale) => localizedPath(locale, routes.files)),
   ];
+
   return new Response(
     [
       "User-Agent: *",
@@ -24,6 +21,6 @@ export function GET() {
       `Sitemap: ${new URL("/sitemap.xml", siteUrl).href}`,
       "",
     ].join("\n"),
-    { headers: { "Content-Type": "text/plain; charset=utf-8" } }
+    { headers: { "Content-Type": "text/plain; charset=utf-8" } },
   );
 }

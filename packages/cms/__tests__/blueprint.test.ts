@@ -1,5 +1,6 @@
 import { evaluate, parse } from "groq-js";
 import { afterAll, expect, test, vi } from "vitest";
+
 import blueprint from "../sanity.blueprint";
 
 vi.hoisted(() => {
@@ -10,6 +11,7 @@ afterAll(() => vi.unstubAllEnvs());
 
 test("both Functions subscribe only to the configured dataset", () => {
   const resource = { type: "dataset", id: "example.editorial-test" };
+
   expect(blueprint().resources).toMatchObject([
     {
       name: "invalidate-sync-tags",
@@ -24,12 +26,12 @@ test("both Functions subscribe only to the configured dataset", () => {
   ]);
 });
 
-const resource = blueprint().resources?.find(
-  (item) => item.name === "auto-tag"
-);
+const resource = blueprint().resources?.find((item) => item.name === "auto-tag");
+
 if (resource?.type !== "sanity.function.document") {
   throw new Error("Expected the auto-tag document function resource.");
 }
+
 // BlueprintModule erases resource-specific properties from its return type.
 const eventConfig = (
   resource as typeof resource & {
@@ -48,33 +50,23 @@ test.each(["post", "project"])(
       tags: ["security"],
     };
     const trigger = parse(eventConfig.filter, { mode: "delta" });
+
     const matches = async (before: unknown, value: unknown) =>
-      await (
-        await evaluate(trigger, { root: value, before, after: value })
-      ).get();
+      await (await evaluate(trigger, { root: value, before, after: value })).get();
+
     expect(await matches(null, after)).toBe(true);
-    expect(await matches(after, { ...after, title: "Changed title" })).toBe(
-      true
-    );
-    expect(await matches(after, { ...after, summary: "Changed summary" })).toBe(
-      true
-    );
-    expect(
-      await matches(after, { ...after, description: "Changed description" })
-    ).toBe(true);
+    expect(await matches(after, { ...after, title: "Changed title" })).toBe(true);
+    expect(await matches(after, { ...after, summary: "Changed summary" })).toBe(true);
+    expect(await matches(after, { ...after, description: "Changed description" })).toBe(true);
     expect(
       await matches(after, {
         ...after,
         content: [{ _type: "block", children: [] }],
-      })
+      }),
     ).toBe(true);
-    expect(
-      await matches(after, { ...after, tags: ["security", "docker"] })
-    ).toBe(false);
-    expect(
-      await matches(after, { ...after, technologies: ["TypeScript", "React"] })
-    ).toBe(false);
-  }
+    expect(await matches(after, { ...after, tags: ["security", "docker"] })).toBe(false);
+    expect(await matches(after, { ...after, technologies: ["TypeScript", "React"] })).toBe(false);
+  },
 );
 
 test("the trigger excludes other document types and includes revision metadata", async () => {
@@ -85,12 +77,13 @@ test("the trigger excludes other document types and includes revision metadata",
     title: "Settings",
   };
   const trigger = parse(eventConfig.filter, { mode: "delta" });
-  expect(
-    await (
-      await evaluate(trigger, { root: value, before: null, after: value })
-    ).get()
-  ).toBe(false);
-  expect(
-    await (await evaluate(parse(eventConfig.projection), { root: value })).get()
-  ).toEqual({ _id: "item", _rev: "rev", _type: "settings" });
+
+  expect(await (await evaluate(trigger, { root: value, before: null, after: value })).get()).toBe(
+    false,
+  );
+  expect(await (await evaluate(parse(eventConfig.projection), { root: value })).get()).toEqual({
+    _id: "item",
+    _rev: "rev",
+    _type: "settings",
+  });
 });

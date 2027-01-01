@@ -12,9 +12,7 @@ import { draftResumePdf, draftTitle, previewToken } from "./preview.mjs";
 const bindings = {
   ...filesBindings,
   SANITY_API_READ_TOKEN: previewToken,
-  ...Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => key.startsWith("GISCUS_"))
-  ),
+  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => key.startsWith("GISCUS_"))),
 };
 
 // Article HTML embeds settings in its projection. Share cards fetch them separately.
@@ -31,16 +29,14 @@ function outbound(request) {
     const y = Number(new URL(request.url).searchParams.get("y"));
     // Keep the peak in the visible 37 weeks, including across New Year.
     const date = new Date(Math.min(Date.now(), Date.UTC(y, 11, 31)));
+
     return Response.json({
-      contributions: [
-        { date: date.toISOString().slice(0, 10), count: 2, level: 2 },
-      ],
+      contributions: [{ date: date.toISOString().slice(0, 10), count: 2, level: 2 }],
       total: { [y]: 2 },
     });
   }
-  return hostname.endsWith(".sanity.io")
-    ? sanityFetch(request)
-    : filesFetch(request);
+
+  return hostname.endsWith(".sanity.io") ? sanityFetch(request) : filesFetch(request);
 }
 
 function articleContent(slug) {
@@ -58,7 +54,9 @@ function articleContent(slug) {
       code,
     }));
   }
+
   const [note, gallery, quote, accordion] = moduleFixtures;
+
   return [
     { ...note, attributes: { uid: "reader-note", hidden: false } },
     { ...gallery, columns: 3, images: [] },
@@ -72,9 +70,11 @@ function draftResult(query, param) {
   if (query?.includes('"posts":') && query.includes('"total":')) {
     return { posts: [], tags: [], total: 0 };
   }
+
   if (query?.includes('_type == "project"') && query.includes('"total":')) {
     return { items: [], total: 0 };
   }
+
   if (param("route")) {
     return {
       _type: "page",
@@ -84,9 +84,11 @@ function draftResult(query, param) {
       title: draftTitle,
     };
   }
+
   if (param("slug")) {
     return null;
   }
+
   return param("locale") ? [] : null;
 }
 
@@ -95,8 +97,10 @@ async function sanityFetch(request) {
   const body = request.method === "POST" ? await request.clone().json() : null;
   const variables = body?.params;
   const query = body?.query ?? url.searchParams.get("query");
+
   const param = (name) =>
     variables?.[name] ?? JSON.parse(url.searchParams.get(`$${name}`) ?? "null");
+
   if (param("secret")) {
     return Response.json({
       result: {
@@ -109,9 +113,10 @@ async function sanityFetch(request) {
       },
     });
   }
+
   const isFixtureDraft =
-    !process.env.SANITY_API_READ_TOKEN &&
-    url.searchParams.get("perspective") === "drafts";
+    !process.env.SANITY_API_READ_TOKEN && url.searchParams.get("perspective") === "drafts";
+
   if (query?.trimStart().startsWith(settingsFilter)) {
     return Response.json({
       ms: 1,
@@ -119,32 +124,31 @@ async function sanityFetch(request) {
       result: settings,
     });
   }
+
   const slug = param("slug");
-  if (
-    slug === "__upgrade-regression-missing__" ||
-    slug === "no-such-preview-fixture"
-  ) {
+
+  if (slug === "__upgrade-regression-missing__" || slug === "no-such-preview-fixture") {
     return Response.json({ ms: 1, syncTags: ["s1:missing"], result: null });
   }
+
   if (
-    [
-      "test-module-fixture",
-      "test-languages",
-      localizedSlug,
-      "test-missing-tags",
-    ].includes(slug)
+    ["test-module-fixture", "test-languages", localizedSlug, "test-missing-tags"].includes(slug)
   ) {
     const title = localizedTitles[param("locale")] ?? "Module tests";
     const syncTags = ["s1:post/+"];
+
     if (query.includes("authors[]->")) {
       syncTags.push("s1:author", "s1:translations");
     }
+
     if (query.includes(settingsFilter)) {
       syncTags.push("s1:settings");
     }
+
     if (query.includes('"legalLinks":')) {
       syncTags.push("s1:legal");
     }
+
     return Response.json({
       ms: 1,
       syncTags: slug === "test-missing-tags" ? undefined : syncTags,
@@ -183,10 +187,13 @@ async function sanityFetch(request) {
   if (isFixtureDraft) {
     return Response.json({ ms: 1, result: draftResult(query, param) });
   }
+
   const headers = new Headers(request.headers);
+
   if (!process.env.SANITY_API_READ_TOKEN) {
     headers.delete("authorization");
   }
+
   return fetch(request.url, {
     method: request.method,
     headers,
@@ -195,5 +202,6 @@ async function sanityFetch(request) {
 }
 
 const server = await createWorker({ outbound, port: webPort, bindings });
+
 await server.ready;
 console.log(`Test worker ready at ${webOrigin}`);

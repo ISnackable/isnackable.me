@@ -1,10 +1,13 @@
+import { stegaClean } from "@sanity/client/stega";
+import { ArrowUpRightIcon, FileCode2Icon, FileTextIcon } from "lucide-react";
+
 import type { HeroSectionContent } from "@repo/cms/content/pages";
 import { contentText } from "@repo/cms/content/text";
 import { contentPath } from "@repo/config/routes";
 import type { PortfolioDictionary } from "@repo/internationalization/dictionaries";
-import { stegaClean } from "@sanity/client/stega";
-import { ArrowUpRightIcon, FileCode2Icon, FileTextIcon } from "lucide-react";
+
 import { readerHref } from "@/lib/routes";
+
 import { Folder } from "./folder";
 
 export function HeroFolder({
@@ -26,18 +29,16 @@ export function HeroFolder({
         if (!document?.slug) {
           return null;
         }
+
         const isProject = document._type === "project";
         const Icon = isProject ? FileCode2Icon : FileTextIcon;
+
         return (
           <a
             className="hero-folder-card"
             href={readerHref(
-              contentPath(
-                locale,
-                isProject ? "projects" : "blog",
-                stegaClean(document.slug)
-              ),
-              preview
+              contentPath(locale, isProject ? "projects" : "blog", stegaClean(document.slug)),
+              preview,
             )}
             key={_key}
           >
@@ -48,9 +49,7 @@ export function HeroFolder({
             </span>
             <span className="hero-folder-card-title">{document.title}</span>
             {contentText(document.summary) ? (
-              <span className="hero-folder-card-summary">
-                {document.summary}
-              </span>
+              <span className="hero-folder-card-summary">{document.summary}</span>
             ) : null}
           </a>
         );

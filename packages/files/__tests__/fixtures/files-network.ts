@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+
 import { createRedisFixture, redisHost, redisToken } from "./files-redis.mjs";
 import { clientId } from "./files-token-cache.mjs";
 
@@ -21,14 +22,18 @@ export function filesNetwork(baseDirectory: string) {
 
   async function fetch(url: RequestInfo | URL, init?: RequestInit) {
     const request = new Request(url, init);
+
     if (new URL(request.url).hostname === redisHost) {
       return await redis.handle(request);
     }
+
     requests.push(request);
     const reply = replies.shift();
+
     if (!reply) {
       throw new Error("Unexpected OneDrive request");
     }
+
     return typeof reply === "function" ? reply(request) : reply;
   }
 

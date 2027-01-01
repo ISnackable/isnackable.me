@@ -1,13 +1,15 @@
-import { siteConfig } from "@repo/config/site";
 import { codeInput } from "@sanity/code-input";
 import { colorInput } from "@sanity/color-input";
 import { documentInternationalization } from "@sanity/document-internationalization";
 import { visionTool } from "@sanity/vision";
 import { defineConfig } from "sanity";
-import { presentationTool } from "sanity/presentation";
-import { structureTool } from "sanity/structure";
 import { unsplashImageAsset } from "sanity-plugin-asset-source-unsplash";
 import { media } from "sanity-plugin-media";
+import { presentationTool } from "sanity/presentation";
+import { structureTool } from "sanity/structure";
+
+import { siteConfig } from "@repo/config/site";
+
 import { apiVersion } from "./api-version";
 import { getSanityConfig } from "./config";
 import { schemaTypes } from "./schemas/index";
@@ -21,8 +23,7 @@ import { previewUrl, resolve } from "./studio/presentation";
 import { pageSingletons, structure } from "./studio/structure";
 
 // The Studio build exposes these two public values to the client.
-const { PUBLIC_SANITY_PROJECT_ID: projectId, PUBLIC_SANITY_DATASET: dataset } =
-  getSanityConfig();
+const { PUBLIC_SANITY_PROJECT_ID: projectId, PUBLIC_SANITY_DATASET: dataset } = getSanityConfig();
 
 export default defineConfig({
   name: "default",
@@ -62,8 +63,6 @@ export default defineConfig({
   document: {
     singletons: ["settings", ...pageSingletons],
     actions: (prev, context) =>
-      context.singleton === "settings"
-        ? prev.filter((action) => action.action !== "delete")
-        : prev,
+      context.singleton === "settings" ? prev.filter((action) => action.action !== "delete") : prev,
   },
 });

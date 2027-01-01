@@ -3,6 +3,7 @@ import { CodeIcon } from "@sanity/icons/Code";
 import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { UserIcon } from "@sanity/icons/User";
 import { defineArrayMember, defineField } from "sanity";
+
 import { collectionEditorOptions } from "../shared/editorial";
 
 const descriptionFields = [
@@ -97,15 +98,7 @@ const credentialFields = [
 
 const entryPreview = {
   select: { title: "title", society: "society", date: "date" },
-  prepare({
-    title,
-    society,
-    date,
-  }: {
-    title?: string;
-    society?: string;
-    date?: string;
-  }) {
+  prepare({ title, society, date }: { title?: string; society?: string; date?: string }) {
     return {
       title,
       subtitle: [society, date].filter(Boolean).join(" · "),
@@ -119,15 +112,7 @@ const certificatePreview = {
     issuer: "issuer",
     date: "date",
   },
-  prepare({
-    title,
-    issuer,
-    date,
-  }: {
-    title?: string;
-    issuer?: string;
-    date?: string;
-  }) {
+  prepare({ title, issuer, date }: { title?: string; issuer?: string; date?: string }) {
     return {
       title,
       subtitle: [issuer, date].filter(Boolean).join(" · "),
@@ -164,10 +149,7 @@ export const resumeEntryFields = [
         type: "object",
         icon: CodeIcon,
         options: { collapsible: false },
-        fields: [
-          ...entryFields,
-          defineField({ name: "url", title: "URL", type: "url" }),
-        ],
+        fields: [...entryFields, defineField({ name: "url", title: "URL", type: "url" })],
         preview: entryPreview,
       }),
     ],

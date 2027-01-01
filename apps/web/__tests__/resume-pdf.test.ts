@@ -1,10 +1,12 @@
+import { evaluate, parse } from "groq-js";
+import { JSDOM } from "jsdom";
+import { expect, test } from "vitest";
+
 import { RESUME_QUERY } from "@repo/cms/queries/resume";
 import en from "@repo/internationalization/messages/en.json";
 import ja from "@repo/internationalization/messages/ja.json";
 import zh from "@repo/internationalization/messages/zh.json";
-import { evaluate, parse } from "groq-js";
-import { JSDOM } from "jsdom";
-import { expect, test } from "vitest";
+
 import StandardResume from "../src/components/resume/StandardResume.astro";
 import { render } from "./render";
 
@@ -40,6 +42,7 @@ test.each([
     const profile = await (
       await evaluate(parse(RESUME_QUERY), { dataset, params: { locale } })
     ).get();
+
     expect(profile.pdf).toEqual({ url: pdfUrl, mimeType: "application/pdf" });
     const html = await render(StandardResume, {
       profile,
@@ -48,11 +51,12 @@ test.each([
     });
     const { document } = new JSDOM(html).window;
     const link = document.querySelector<HTMLAnchorElement>("a#download-resume");
+
     expect(link?.href).toBe(`${pdfUrl}?dl=resume-${locale}.pdf`);
     expect(link?.download).toBe(`resume-${locale}.pdf`);
     expect(link?.textContent?.trim()).toBe(dictionary.web.resume.downloadPdf);
     expect(html).not.toContain("private-path.pdf");
-  }
+  },
 );
 
 test.each([
@@ -75,6 +79,7 @@ test.each([
     profile: { displayName: "Author", pdf },
   });
   const { document } = new JSDOM(html).window;
+
   expect(document.querySelector("h1")?.textContent?.trim()).toBe("Author");
   expect(document.querySelector("#download-resume")).toBeNull();
 });

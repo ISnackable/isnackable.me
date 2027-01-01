@@ -1,9 +1,10 @@
 import {
-  type BlueprintFunctionResourceEventResourceDataset,
   defineBlueprint,
   defineDocumentFunction,
   defineSyncTagInvalidateFunction,
+  type BlueprintFunctionResourceEventResourceDataset,
 } from "@sanity/blueprints";
+
 import { sanityEnvSchema } from "./env";
 
 const { PUBLIC_SANITY_PROJECT_ID: projectId, PUBLIC_SANITY_DATASET: dataset } =
