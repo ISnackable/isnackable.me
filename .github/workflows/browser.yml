@@ -25,7 +25,7 @@ jobs:
       - run: pnpm build:browser
       - run: pnpm exec playwright install --with-deps --only-shell chromium webkit
       - name: Exercise the built Worker
-        run: pnpm test:browser --project="$DEVICE" --project="webkit-$DEVICE"
+        run: pnpm test:browser --workers=2 --project="$DEVICE" --project="webkit-$DEVICE"
       - name: Exercise configured Giscus without contacting GitHub
         env:
           GISCUS_REPO: owner/public.site
