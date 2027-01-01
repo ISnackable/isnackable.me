@@ -21,7 +21,7 @@
     "@embedpdf/plugin-tiling": "2.15.1",
     "@embedpdf/plugin-viewport": "2.15.1",
     "@embedpdf/plugin-zoom": "2.15.1",
-    "@extend-ai/react-docx": "0.16.1",
+    "@extend-ai/react-docx": "0.16.2",
     "@extend-ai/react-pptx": "0.8.0",
     "@extend-ai/react-xlsx": "0.27.0",
     "@pierre/trees": "1.5.0",
