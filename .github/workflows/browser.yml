@@ -25,7 +25,12 @@ jobs:
       - run: pnpm build:browser
       - run: pnpm exec playwright install --with-deps --only-shell chromium webkit
       - name: Exercise the built Worker
-        run: pnpm test:browser --workers=2 --project="$DEVICE" --project="webkit-$DEVICE"
+        run: |
+          projects=(--project="$DEVICE" --project="webkit-$DEVICE")
+          # Software WebGL needs the runner to itself for the badge's frame deadlines.
+          badge='lanyard\.spec\.ts'
+          pnpm test:browser "${projects[@]}" --workers=2 --grep-invert "$badge"
+          pnpm test:browser "${projects[@]}" --grep "$badge"
       - name: Exercise configured Giscus without contacting GitHub
         env:
           GISCUS_REPO: owner/public.site
