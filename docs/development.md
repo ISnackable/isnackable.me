@@ -147,8 +147,10 @@ Run `node --test .github/scripts/web-changes.test.mjs` when changing the rules.
    tests. Web changes also require fresh Sanity types and a Worker dry run
    with a temporary Astro key.
 2. [Browser tests](../.github/workflows/browser.yml) run alongside quality when
-   web checks are required. Desktop and mobile jobs each run Chromium, WebKit
-   and a second pass for configured comments.
+   web checks are required. For each device, the badge suite runs separately
+   so software WebGL does not compete with other tests for CPU time.
+   Both jobs use the device's Chromium and WebKit project filters. Only the
+   site job runs the second pass for configured comments.
 3. **verify** is the required check. It requires a successful change plan and
    quality job. It accepts a skipped browser job only when the plan explicitly
    skips web checks and deployment.
