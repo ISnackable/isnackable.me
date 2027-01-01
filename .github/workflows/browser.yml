@@ -9,6 +9,10 @@ jobs:
   playwright:
     name: playwright (${{ matrix.device }}, ${{ matrix.suite.name }})
     runs-on: ubuntu-24.04
+    container:
+      # Update the tag and digest together with @playwright/test in pnpm-lock.yaml.
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      options: --user 1001 --init --shm-size=1g
     timeout-minutes: 35
     strategy:
       fail-fast: false
@@ -29,7 +33,6 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-workspace
       - run: pnpm build:browser
-      - run: pnpm exec playwright install --with-deps --only-shell chromium webkit
       - name: Exercise the built Worker
         run: pnpm test:browser --project="$DEVICE" --project="webkit-$DEVICE" "$FILTER" 'lanyard\.spec\.ts'
       - name: Exercise configured Giscus without contacting GitHub

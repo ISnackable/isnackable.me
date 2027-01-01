@@ -23,10 +23,14 @@ After changing Sanity schemas or GROQ projections, run
 The Worker build does not need a browser. For browser tests, run
 `pnpm build:browser`, then `pnpm test:browser`. Install [Playwright's browsers](https://playwright.dev/docs/browsers)
 with `pnpm exec playwright install chromium webkit` before the first test or
-after upgrading Playwright. Linux CI uses
-`pnpm exec playwright install --with-deps --only-shell chromium webkit`.
-This installs the [headless Chromium shell](https://playwright.dev/docs/browsers#chromium-headless-shell)
-and WebKit. For an explicit local Chromium binary, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+after upgrading Playwright. For an explicit local Chromium binary, set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+
+The [browser workflow](../.github/workflows/browser.yml) uses the
+[Playwright image](https://playwright.dev/docs/docker#image-tags) with browsers
+and system dependencies preinstalled. When upgrading Playwright, match the
+Noble image tag to the resolved `@playwright/test` version in `pnpm-lock.yaml`
+and update its manifest digest in the same change.
 
 The [test build](../tests/fixtures/browser-servers.mjs) sets the local Worker
 origin on port 3101 and enables live invalidation. Only Playwright's isolated
