@@ -24,6 +24,7 @@ jobs:
     outputs:
       web: ${{ steps.plan.outputs.web }}
       deploy: ${{ steps.plan.outputs.deploy }}
+      browser: ${{ steps.plan.outputs.browser }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,6 +53,8 @@ jobs:
         id: plan
         env:
           CHANGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          # Use the PR author so a human re-running a Dependabot check keeps the same schedule.
+          PULL_REQUEST_AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || '' }}
           RELEASE_ENABLED: ${{ steps.production.outcome == 'success' }}
           DEPLOYED_SHA: ${{ steps.production.outputs.sha }}
         run: node .github/scripts/web-changes.mjs
@@ -71,13 +74,18 @@ jobs:
 
   browser:
     needs: changes
-    if: needs.changes.outputs.web == 'true'
+    if: needs.changes.outputs.browser == 'parallel'
+    uses: ./.github/workflows/browser.yml
+
+  dependabot-browser:
+    needs: [changes, quality]
+    if: needs.changes.outputs.browser == 'after-quality'
     uses: ./.github/workflows/browser.yml
 
   # Keep one required check, even for changes that intentionally skip Playwright.
   verify:
     if: always()
-    needs: [changes, quality, browser]
+    needs: [changes, quality, browser, dependabot-browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
@@ -86,17 +94,22 @@ jobs:
         env:
           CHANGES: ${{ needs.changes.result }}
           QUALITY: ${{ needs.quality.result }}
+          SCHEDULE: ${{ needs.changes.outputs.browser }}
           BROWSER: ${{ needs.browser.result }}
+          DEPENDABOT_BROWSER: ${{ needs.dependabot-browser.result }}
           WEB: ${{ needs.changes.outputs.web }}
           DEPLOY: ${{ needs.changes.outputs.deploy }}
         run: |
-          echo "Changes $CHANGES, quality $QUALITY, browser $BROWSER"
+          echo "Changes $CHANGES, quality $QUALITY, browser schedule $SCHEDULE"
+          echo "Parallel browser $BROWSER, Dependabot browser $DEPENDABOT_BROWSER"
           if [[ "$CHANGES" != success || "$QUALITY" != success ]]; then
             echo "::error::Change detection and workspace quality must both pass."
             exit 1
           fi
-          case "$WEB/$DEPLOY/$BROWSER" in
-            true/true/success|true/false/success|false/false/skipped) exit 0 ;;
+          case "$WEB/$DEPLOY/$SCHEDULE/$BROWSER/$DEPENDABOT_BROWSER" in
+            true/true/parallel/success/skipped|true/false/parallel/success/skipped) exit 0 ;;
+            true/false/after-quality/skipped/success) exit 0 ;;
+            false/false/skip/skipped/skipped) exit 0 ;;
             *) echo "::error::The web checks did not match the plan."; exit 1 ;;
           esac
 

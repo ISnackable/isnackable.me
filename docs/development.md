@@ -150,14 +150,17 @@ Run `node --test .github/scripts/web-changes.test.mjs` when changing the rules.
    dependencies and runs formatting, lint, boundaries, type checks and unit
    tests. Web changes also require fresh Sanity types and a Worker dry run
    with a temporary Astro key.
-2. [Browser tests](../.github/workflows/browser.yml) run alongside quality when
-   web checks are required. For each device, the badge suite runs separately
+2. When web checks are required, [browser tests](../.github/workflows/browser.yml)
+   run alongside quality except on PRs authored by `dependabot[bot]`.
+   Those PRs start the same browser jobs only after quality passes, even when
+   a person reruns the checks. For each device, the badge suite runs separately
    so software WebGL does not compete with other tests for CPU time.
    Both jobs use the device's Chromium and WebKit project filters. Only the
    site job runs the second pass for configured comments.
 3. **verify** is the required check. It requires a successful change plan and
-   quality job. It accepts a skipped browser job only when the plan explicitly
-   skips web checks and deployment.
+   quality job. The selected browser workflow must succeed and the other must
+   be skipped. Both may be skipped only when the plan excludes web checks and
+   deployment.
 4. For a release, **schema** extracts the Studio manifest on a fresh runner.
    The [sync script](../.github/scripts/sync-schema.sh) verifies the manifest
    project and dataset against the repository variables. It reads the live

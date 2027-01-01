@@ -1,12 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { webPlan } from "./web-changes.mjs";
+import { browserSchedule, webPlan } from "./web-changes.mjs";
 
 const workspaces = ["apps/web", "packages/cms", "packages/shared"];
 const quality = { web: false, deploy: false };
 const checks = { web: true, deploy: false };
 const release = { web: true, deploy: true };
+
+for (const [name, web, pullRequestAuthor, expected] of [
+  ["Dependabot PR", true, "dependabot[bot]", "after-quality"],
+  ["regular PR", true, "contributor", "parallel"],
+  ["other bot PR", true, "renovate[bot]", "parallel"],
+  ["push or manual run", true, "", "parallel"],
+  ["docs-only PR", false, "contributor", "skip"],
+  ["quality-only Dependabot PR", false, "dependabot[bot]", "skip"],
+]) {
+  await test(`browser schedule for ${name}`, () => {
+    assert.equal(browserSchedule({ web, pullRequestAuthor }), expected);
+  });
+}
 
 for (const [path, expected] of [
   ["README.md", quality],

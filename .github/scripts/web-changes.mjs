@@ -110,12 +110,21 @@ export function webPlan({ event, enabled, changed, unreleased, workspaces }) {
   return { web, deploy };
 }
 
+export function browserSchedule({ web, pullRequestAuthor }) {
+  if (!web) {
+    return "skip";
+  }
+
+  return pullRequestAuthor === "dependabot[bot]" ? "after-quality" : "parallel";
+}
+
 if (import.meta.main) {
   const {
     GITHUB_EVENT_NAME: event,
     CHANGE_BASE,
     DEPLOYED_SHA,
     RELEASE_ENABLED,
+    PULL_REQUEST_AUTHOR,
     GITHUB_OUTPUT,
     GITHUB_STEP_SUMMARY,
   } = process.env;
@@ -127,11 +136,13 @@ if (import.meta.main) {
     unreleased: enabled ? changesSince(DEPLOYED_SHA) : null,
     workspaces: webWorkspaces(),
   });
+  const browser = browserSchedule({ web: plan.web, pullRequestAuthor: PULL_REQUEST_AUTHOR });
 
-  appendFileSync(GITHUB_OUTPUT, `web=${plan.web}\ndeploy=${plan.deploy}\n`);
+  appendFileSync(GITHUB_OUTPUT, `web=${plan.web}\ndeploy=${plan.deploy}\nbrowser=${browser}\n`);
   const summary = [
     "Workspace quality checks always run.",
     `Web checks: ${plan.web ? "run" : "skip"}.`,
+    `Browser schedule: ${browser}.`,
     `Web release: ${plan.deploy ? "run" : "skip"}.`,
   ];
 
